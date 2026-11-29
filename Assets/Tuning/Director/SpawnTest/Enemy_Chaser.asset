@@ -29,4 +29,8 @@ MonoBehaviour:
     _minCount: 10
     _maxCount: 20
     _weight: 1
+  - _formation: {fileID: 11400000, guid: 64db22d93d3584045976b6a9be14d8d5, type: 2}
+    _minCount: 5
+    _maxCount: 20
+    _weight: 1
   _entries: []
