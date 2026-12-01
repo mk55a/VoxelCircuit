@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- Home, panel 1. Enter opens the Play screen (OpenScreenAction on the "Play" object in the scene). -->
+    <ui:VisualElement class="panel">
+        <ui:Label name="header" text="ARCADE MODE" class="header" />
+        <ui:VisualElement class="button">
+            <ui:Label text="PLAY" class="button-label" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

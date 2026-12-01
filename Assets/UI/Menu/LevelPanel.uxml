@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- Play screen, one per level. MainMenu.uxml sets the header text per copy. Both buttons exist; the USS shows
+         START normally and LOCKED when the panel has the class "locked" (set by MenuPanel). -->
+    <ui:VisualElement class="panel">
+        <ui:Label name="header" text="LEVEL" class="header" />
+        <ui:VisualElement class="button start-button">
+            <ui:Label text="START" class="button-label" />
+        </ui:VisualElement>
+        <ui:VisualElement class="button locked-button">
+            <ui:Label text="LOCKED" class="button-label" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

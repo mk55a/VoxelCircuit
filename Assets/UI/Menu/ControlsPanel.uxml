@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- Home, panel 2: information only, Enter does nothing. -->
+    <ui:VisualElement class="panel">
+        <ui:Label name="header" text="CONTROLS" class="header" />
+        <ui:VisualElement class="controls-list">
+            <ui:VisualElement class="row">
+                <ui:Label text="MOVE" class="row-action" />
+                <ui:Label text="WASD  /  UP, DOWN ARROWS" class="row-keys" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label text="FIRE LEFT" class="row-action" />
+                <ui:Label text="LEFT MOUSE  /  J  /  LEFT ARROW" class="row-keys" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label text="FIRE RIGHT" class="row-action" />
+                <ui:Label text="RIGHT MOUSE  /  L  /  RIGHT ARROW" class="row-keys" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label text="BOOST" class="row-action" />
+                <ui:Label text="SPACE" class="row-keys" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Label text="SHOCKWAVE" class="row-action" />
+                <ui:Label text="K  /  E  /  MIDDLE MOUSE" class="row-keys" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

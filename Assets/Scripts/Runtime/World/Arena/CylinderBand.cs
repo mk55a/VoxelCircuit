@@ -54,6 +54,31 @@ namespace CylinderShooter.Arena
 
         public CylinderConfig Cylinder => _cylinder;
 
+        /// <summary>The band's radius: the cylinder's radius plus the offset.</summary>
+        public float Radius => (_cylinder != null ? _cylinder.Radius : 0f) + _radiusOffset;
+
+        /// <summary>
+        /// Reshapes the band as a wall strip from code (used by the menu ring, whose panels follow a tuning asset).
+        /// Only rebuilds when a value really changed, so it is safe to call every frame.
+        /// </summary>
+        public void SetWall(float startAngleDegrees, float arcDegrees, float bottom, float top, float tileWidth)
+        {
+            arcDegrees = Mathf.Clamp(arcDegrees, 1f, 360f);
+            tileWidth = Mathf.Max(0.1f, tileWidth);
+            if (_shape == CylinderBandShape.Wall && Mathf.Approximately(_startAngleDegrees, startAngleDegrees) &&
+                Mathf.Approximately(_arcDegrees, arcDegrees) && Mathf.Approximately(_bottom, bottom) &&
+                Mathf.Approximately(_top, top) && Mathf.Approximately(_tileWidth, tileWidth))
+                return;
+            _shape = CylinderBandShape.Wall;
+            _startAngleDegrees = startAngleDegrees;
+            _arcDegrees = arcDegrees;
+            _bottom = bottom;
+            _top = top;
+            _tileWidth = tileWidth;
+            _tileHeight = 0f;
+            _dirty = true;
+        }
+
         private void OnEnable()
         {
             _dirty = true;

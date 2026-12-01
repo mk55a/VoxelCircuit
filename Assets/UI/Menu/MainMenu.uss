@@ -1,0 +1,115 @@
+/*
+ * Styles for the curved main menu (UI Toolkit). Everything here is drawn flat into the menu image
+ * (UI/Menu/Menu_Capture, 4096 x 640 px) and then bent round the glass panels, so sizes are in image pixels.
+ * The image is ADDED to the glass as light: black means "nothing", so backgrounds stay transparent or very faint.
+ */
+
+/* ---- layout: 4 slots side by side, one screen visible at a time ---- */
+
+.menu {
+    flex-grow: 1;
+}
+
+/* Every screen covers the whole image; MenuScreen shows one and hides the rest (display: none). */
+.screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+}
+
+/* One panel = one slot = a quarter of the image. Order in the UXML = order on the ring. */
+.slot {
+    width: 25%;
+    height: 100%;
+}
+
+.panel {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---- text ---- */
+
+.header {
+    font-size: 40px;
+    color: rgb(111, 191, 221);
+    letter-spacing: 8px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-bottom: 56px;
+}
+
+/* ---- buttons: a frame made from the element's own border ---- */
+
+.button {
+    width: 480px;
+    height: 170px;
+    border-width: 6px;
+    border-color: rgb(111, 227, 255);
+    background-color: rgba(79, 209, 255, 0.05);
+    align-items: center;
+    justify-content: center;
+}
+
+.button-label {
+    font-size: 96px;
+    color: rgb(223, 249, 255);
+    letter-spacing: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+/* ---- locked panels: MenuPanel adds the class "locked" to the panel ---- */
+
+.locked-button {
+    display: none;
+    border-color: rgb(90, 88, 112);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.locked-button > .button-label {
+    font-size: 64px;
+    color: rgb(138, 136, 160);
+}
+
+.locked .start-button {
+    display: none;
+}
+
+.locked .locked-button {
+    display: flex;
+}
+
+/* ---- controls list ---- */
+
+.controls-list {
+    width: 820px;
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.row-action {
+    width: 240px;
+    font-size: 30px;
+    color: rgb(111, 191, 221);
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+}
+
+.row-keys {
+    flex-grow: 1;
+    font-size: 30px;
+    color: rgb(158, 238, 255);
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+}

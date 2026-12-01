@@ -38,6 +38,23 @@ namespace CylinderShooter.Editor
         public const string LevelTestScene = "Assets/Scenes/LevelTest.unity";
         public const string LookTestScene = "Assets/Scenes/LookTest.unity";
         public const string PlayArenaScene = "Assets/Scenes/PlayArena.unity";
+        public const string MainMenuScene = "Assets/Scenes/MainMenuScene.unity";
+        public const string GameDirectorScene = "Assets/Scenes/GameDirector.unity";
+
+        public const string UiTuningFolder = TuningFolder + "/UI";
+        public const string MenuRingProfile = UiTuningFolder + "/MenuRingProfile.asset";
+        public const string MenuCylinder = UiTuningFolder + "/Menu_Cylinder.asset";
+        public const string UiMaterialsFolder = MaterialsFolder + "/UI";
+        public const string MenuGlassMaterial = UiMaterialsFolder + "/Menu_Glass.mat";
+        public const string UiFolder = "Assets/UI";                       // UI Toolkit: UXML, USS, PanelSettings, theme
+        public const string UiTheme = UiFolder + "/UnityDefaultRuntimeTheme.tss";
+        public const string MenuUiFolder = UiFolder + "/Menu";
+        public const string MenuUxml = MenuUiFolder + "/MainMenu.uxml";
+        public const string KeyHintsUxml = MenuUiFolder + "/KeyHints.uxml";
+        public const string MenuCaptureTexture = MenuUiFolder + "/Menu_Capture.renderTexture";
+        public const string MenuCapturePanel = MenuUiFolder + "/Menu_Capture_Panel.asset";
+        public const string ScreenPanel = UiFolder + "/Screen_Panel.asset";
+        public const string SkyMaterial = EnvironmentMaterialsFolder + "/Sky_LowCloud.mat";
 
         /// <summary>Creates a folder and any missing parents, e.g. "Assets/Tuning/Player".</summary>
         public static void EnsureFolder(string path)

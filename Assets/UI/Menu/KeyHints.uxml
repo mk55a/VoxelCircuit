@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- Flat on the screen (not on the glass): the menu keys, bottom right. MenuKeyHints shows "hint-back" only
+         when there is somewhere to go back to. -->
+    <Style src="KeyHints.uss" />
+    <ui:VisualElement name="hints" class="hints" picking-mode="Ignore">
+        <ui:VisualElement class="hint">
+            <ui:Label text="LEFT / RIGHT" class="key" />
+            <ui:Label text="Select" class="meaning" />
+        </ui:VisualElement>
+        <ui:VisualElement class="hint">
+            <ui:Label text="ENTER" class="key" />
+            <ui:Label text="Confirm" class="meaning" />
+        </ui:VisualElement>
+        <ui:VisualElement name="hint-back" class="hint">
+            <ui:Label text="BACKSPACE" class="key" />
+            <ui:Label text="Back" class="meaning" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

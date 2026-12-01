@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- The whole menu image (4096 x 640): every screen, each a row of panels in slots 1-4.
+         Element names here are what the MenuScreen / MenuPanel objects in MainMenuScene look up. -->
+    <Style src="MainMenu.uss" />
+    <ui:Template name="PlayPanel" src="PlayPanel.uxml" />
+    <ui:Template name="ControlsPanel" src="ControlsPanel.uxml" />
+    <ui:Template name="LevelPanel" src="LevelPanel.uxml" />
+    <ui:VisualElement name="menu" class="menu">
+        <ui:VisualElement name="screen-home" class="screen">
+            <ui:Instance template="PlayPanel" name="panel-play" class="slot" />
+            <ui:Instance template="ControlsPanel" name="panel-controls" class="slot" />
+        </ui:VisualElement>
+        <ui:VisualElement name="screen-play" class="screen">
+            <ui:Instance template="LevelPanel" name="panel-level-1" class="slot">
+                <ui:AttributeOverrides element-name="header" text="LEVEL 1" />
+            </ui:Instance>
+            <ui:Instance template="LevelPanel" name="panel-level-2" class="slot">
+                <ui:AttributeOverrides element-name="header" text="LEVEL 2" />
+            </ui:Instance>
+            <ui:Instance template="LevelPanel" name="panel-level-3" class="slot">
+                <ui:AttributeOverrides element-name="header" text="LEVEL 3" />
+            </ui:Instance>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
