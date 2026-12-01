@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Scoring;
 using CylinderShooter.Formations;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace CylinderShooter.Enemies
     /// of creating them. Also counts who is alive, per type, for the spawn gate. Enemies come back by themselves when
     /// they deactivate (killed, or removed by a skip).
     /// </summary>
-    public sealed class EnemyPool : MonoBehaviour, IEnemyCensus, IKillFeed
+    public sealed class EnemyPool : MonoBehaviour, IEnemyCensus, IKillFeed, IKillReport
     {
         [Tooltip("An inactive child object that holds unused enemies (inactive, so they don't wake up).")]
         [SerializeField] private Transform _inactiveRoot;
@@ -27,6 +28,9 @@ namespace CylinderShooter.Enemies
 
         /// <summary>An enemy from this pool was destroyed in play (not removed by a skip or a clear).</summary>
         public event System.Action EnemyDestroyed;
+
+        /// <summary>The same kills, with the enemy's kill score and why it died (for scoring).</summary>
+        public event System.Action<int, DestructionCause> EnemyKilled;
 
         public int TotalAlive { get; private set; }
         public bool IsReady { get; private set; }
@@ -107,7 +111,12 @@ namespace CylinderShooter.Enemies
             instance.gameObject.SetActive(false);
             _home.Add(instance, enemy);
             // Subscribed once for the instance's whole life, so kills are counted without allocating per kill.
-            if (instance is IDestructible destructible) destructible.Destroyed += _destroyedHandler;
+            if (instance is IDestructible destructible)
+            {
+                destructible.Destroyed += _destroyedHandler;
+                // Reads the score at kill time, so changing it in the Inspector during play takes effect.
+                destructible.Destroyed += e => EnemyKilled?.Invoke(enemy.KillScore, e.Cause);
+            }
             return instance;
         }
 

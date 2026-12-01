@@ -22,6 +22,9 @@ namespace CylinderShooter.Enemies
         [SerializeField, Min(0)] private int _maxAlive;
         [Tooltip("How many the pool creates when the scene starts. Set it to the most you expect alive at once.")]
         [SerializeField, Min(0)] private int _prewarm = 25;
+        [Tooltip("Points for destroying one of these (before the bonus). Only kills by the player score: not crashes " +
+                 "into the ship, not mines going off by themselves.")]
+        [SerializeField, Min(0)] private int _killScore = 50;
 
         [Header("Director")]
         [Tooltip("Formations this enemy may fly in. The director picks one by weight, then a count between Min and Max.")]
@@ -32,6 +35,7 @@ namespace CylinderShooter.Enemies
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public int MaxAlive => _maxAlive;
         public int Prewarm => _prewarm;
+        public int KillScore => _killScore;
         public IReadOnlyList<IFormationOption> Formations => _formations;
         public IReadOnlyList<IEntryOption> Entries => _entries;
         public IReadOnlyList<EnemyFormationOption> FormationOptions => _formations;

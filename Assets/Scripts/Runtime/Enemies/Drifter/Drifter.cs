@@ -82,21 +82,21 @@ namespace CylinderShooter.Enemies
                 return;
             }
 
-            DestroyInPlay();
+            DestroyInPlay(DestructionCause.Shot);
         }
 
         public void DestroyOnContact()
         {
             if (IsAlive)
             {
-                DestroyInPlay();
+                DestroyInPlay(DestructionCause.Contact);
             }
         }
 
-        private void DestroyInPlay()
+        private void DestroyInPlay(DestructionCause cause)
         {
             // Drifters don't track the player, so their debris bursts evenly.
-            Destroyed?.Invoke(new DestructionEvent(_position));
+            Destroyed?.Invoke(new DestructionEvent(_position, cause));
             gameObject.SetActive(false);
         }
 

@@ -1,0 +1,85 @@
+/*
+ * In-game HUD. Sizes are for a 1920 x 1080 screen; UI/Screen_Panel scales them to any screen.
+ * Player colours are cyan; the bonus colours say how long it has left (HudView switches the classes).
+ */
+
+.hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.caption {
+    font-size: 16px;
+    color: rgb(111, 191, 221);
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+/* ---- score, top right ---- */
+
+.score-box {
+    position: absolute;
+    right: 48px;
+    top: 28px;
+    align-items: flex-end;
+}
+
+.digits {
+    flex-direction: row;
+}
+
+/* Every digit has the same width, so the number does not jiggle while it rolls. */
+.digit {
+    width: 38px;
+    font-size: 56px;
+    color: rgb(223, 249, 255);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+/* ---- bonus, top centre ---- */
+
+.bonus-box {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 24px;
+    align-items: center;
+}
+
+.bonus {
+    font-size: 52px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    letter-spacing: 2px;
+    margin: 0;
+    padding: 0;
+    transform-origin: center;
+}
+
+.bonus--idle {
+    color: rgb(255, 255, 255);
+}
+
+.bonus--building {
+    color: rgb(95, 224, 138);
+}
+
+.bonus--warning {
+    color: rgb(255, 210, 74);
+}
+
+.bonus--critical {
+    color: rgb(255, 74, 74);
+}
+
+.bonus--critical.bonus--blink-off {
+    color: rgba(255, 74, 74, 0.2);
+}

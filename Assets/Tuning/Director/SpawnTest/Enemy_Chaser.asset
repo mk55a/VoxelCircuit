@@ -16,6 +16,7 @@ MonoBehaviour:
   _prefab: {fileID: 1004, guid: 0468af5f852a4e0188ce64fed67097b1, type: 3}
   _maxAlive: 0
   _prewarm: 120
+  _killScore: 50
   _formations:
   - _formation: {fileID: 11400000, guid: 4deebfb462592e846a5e0d0aad401fee, type: 2}
     _minCount: 6

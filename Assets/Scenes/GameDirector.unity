@@ -8538,6 +8538,51 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8bee209948e45b545a2d87c4dfc9ddd6, type: 3}
+--- !u!1 &447665821
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 447665823}
+  - component: {fileID: 447665822}
+  m_Layer: 0
+  m_Name: Score
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &447665822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447665821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c54e982238367c84e9063560d0ef48fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Scoring.ScoreService
+  _profile: {fileID: 11400000, guid: b0817184af2f9b843a98c1de3cf2bc44, type: 2}
+--- !u!4 &447665823
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447665821}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &461985972 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8bee209948e45b545a2d87c4dfc9ddd6, type: 3}
@@ -20618,6 +20663,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8bee209948e45b545a2d87c4dfc9ddd6, type: 3}
+--- !u!1001 &1643556433
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5923844799203941421, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_Name
+      value: Hud
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7523051003044468278, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6ac26bbf9e0d97d4ba2a195cdc799ec7, type: 3}
 --- !u!4 &1652037073 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 43b5fd89d43677c40aaedd001fb63dbe, type: 3}
@@ -22514,6 +22616,7 @@ MonoBehaviour:
   _levelManager: {fileID: 1044037593}
   _enemyPool: {fileID: 1080967967}
   _enemySpawner: {fileID: 1392071313}
+  _score: {fileID: 447665822}
 --- !u!4 &1945493274
 Transform:
   m_ObjectHideFlags: 0
@@ -28278,3 +28381,5 @@ SceneRoots:
   - {fileID: 1044037594}
   - {fileID: 1080967968}
   - {fileID: 1392071314}
+  - {fileID: 447665823}
+  - {fileID: 1643556433}

@@ -101,11 +101,11 @@ namespace CylinderShooter.Editor
                 return;
             }
 
-            var chaser = Enemy("Enemy_Chaser", chaserPrefab, 120,
+            var chaser = Enemy("Enemy_Chaser", chaserPrefab, 120, 50,
                 new EnemyFormationOption(waveQueue, 6, 20, 2f),
                 new EnemyFormationOption(line, 5, 12),
                 new EnemyFormationOption(grid, 10, 20));
-            var bomber = Enemy("Enemy_Bomber", bomberPrefab, 50,
+            var bomber = Enemy("Enemy_Bomber", bomberPrefab, 50, 100,
                 new EnemyFormationOption(line, 4, 10),
                 new EnemyFormationOption(column, 3, 6));
 
@@ -147,7 +147,7 @@ namespace CylinderShooter.Editor
         private static FormationDefinition Formation(string name) =>
             AssetDatabase.LoadAssetAtPath<FormationDefinition>($"{ProjectPaths.FormationsFolder}/{name}.asset");
 
-        private static EnemyDefinition Enemy(string name, MonoBehaviour prefab, int prewarm,
+        private static EnemyDefinition Enemy(string name, MonoBehaviour prefab, int prewarm, int killScore,
             params EnemyFormationOption[] formations)
         {
             var enemy = DirectorSetup.LoadOrCreate<EnemyDefinition>($"{Folder}/{name}.asset", out _);
@@ -155,6 +155,7 @@ namespace CylinderShooter.Editor
             {
                 so.FindProperty("_prefab").objectReferenceValue = prefab;
                 so.FindProperty("_prewarm").intValue = prewarm;
+                so.FindProperty("_killScore").intValue = killScore;
                 var list = so.FindProperty("_formations");
                 list.arraySize = formations.Length;
                 for (int i = 0; i < formations.Length; i++)

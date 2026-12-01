@@ -138,7 +138,7 @@ namespace CylinderShooter.Enemies
             _health -= damage;
             if (_health <= 0)
             {
-                DestroyInPlay();
+                DestroyInPlay(DestructionCause.Shot);
             }
         }
 
@@ -146,16 +146,16 @@ namespace CylinderShooter.Enemies
         {
             if (IsAlive)
             {
-                DestroyInPlay();
+                DestroyInPlay(DestructionCause.Contact);
             }
         }
 
-        private void DestroyInPlay()
+        private void DestroyInPlay(DestructionCause cause)
         {
             // The ship is the instigator: effects are pushed away from it.
             Destroyed?.Invoke(_target != null
-                ? new DestructionEvent(_position, _target.Angle)
-                : new DestructionEvent(_position));
+                ? new DestructionEvent(_position, _target.Angle, cause)
+                : new DestructionEvent(_position, cause));
             gameObject.SetActive(false);
         }
 

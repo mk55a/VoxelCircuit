@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- The in-game HUD, drawn flat on the screen (UI/Screen_Panel). HudView looks up "bonus" and "digit-0".."digit-6".
+         Digits run right to left in value: digit-0 is the ones, digit-6 the millions. Unused high digits are hidden. -->
+    <Style src="Hud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="bonus-box" class="bonus-box" picking-mode="Ignore">
+            <ui:Label name="bonus" text="1.00x" class="bonus bonus--idle" />
+            <ui:Label text="BONUS" class="caption" />
+        </ui:VisualElement>
+        <ui:VisualElement name="score-box" class="score-box" picking-mode="Ignore">
+            <ui:VisualElement name="score-digits" class="digits" picking-mode="Ignore">
+                <ui:Label name="digit-6" text="0" class="digit" />
+                <ui:Label name="digit-5" text="0" class="digit" />
+                <ui:Label name="digit-4" text="0" class="digit" />
+                <ui:Label name="digit-3" text="0" class="digit" />
+                <ui:Label name="digit-2" text="0" class="digit" />
+                <ui:Label name="digit-1" text="0" class="digit" />
+                <ui:Label name="digit-0" text="0" class="digit" />
+            </ui:VisualElement>
+            <ui:Label text="SCORE" class="caption" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

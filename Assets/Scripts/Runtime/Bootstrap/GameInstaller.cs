@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Scoring;
 using CylinderShooter.Effects;
 using CylinderShooter.Enemies;
 using CylinderShooter.Levels;
+using CylinderShooter.Scoring;
 using CylinderShooter.Ship;
 using UnityEngine;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -28,6 +30,8 @@ namespace CylinderShooter.Combat
         [SerializeField] private EnemyPool _enemyPool;
         [Tooltip("Optional: brings the director's groups into the arena. Needs the Enemy Pool.")]
         [SerializeField] private EnemySpawner _enemySpawner;
+        [Tooltip("Optional: keeps the score and bonus (the HUD reads it). Scores the Enemy Pool's kills.")]
+        [SerializeField] private ScoreService _score;
 
         TargetRegistry _targets;
         ContactHazardRegistry _hazards;
@@ -77,6 +81,12 @@ namespace CylinderShooter.Combat
                 ServiceLocator.Register(_runDebug);
 #endif
             }
+
+            if (_score != null)
+            {
+                _score.Initialize(canSpawn ? _enemyPool : null, _playerWatch);
+                ServiceLocator.Register<IScoreReadout>(_score);
+            }
         }
 
         void OnDestroy()
@@ -89,6 +99,7 @@ namespace CylinderShooter.Combat
             if (_pulses != null) ServiceLocator.Unregister<IPulseEmitter>(_pulses);
             if (_shockwave != null) ServiceLocator.Unregister<IShockwaveEmitter>(_shockwave);
             if (_runEvents != null) ServiceLocator.Unregister(_runEvents);
+            if (_score != null) ServiceLocator.Unregister<IScoreReadout>(_score);
             _playerWatch?.Dispose();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (_runDebug != null) ServiceLocator.Unregister(_runDebug);

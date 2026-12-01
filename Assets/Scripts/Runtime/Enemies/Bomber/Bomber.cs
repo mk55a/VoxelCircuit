@@ -130,7 +130,7 @@ namespace CylinderShooter.Enemies
             var player = new CylinderPosition(_target.Angle, _target.Height);
             float distance = CylinderSpace.SurfaceDistance(_position, player, _cylinder.Radius);
             if (_fuse.Tick(Time.deltaTime, distance, _playerLife.CanControl))
-                Explode(causedByShot: false);
+                Explode(DestructionCause.Self);
         }
 
         private void OnDisable()
@@ -152,7 +152,7 @@ namespace CylinderShooter.Enemies
             if (!IsAlive || damage <= 0) return;
             if (_fuse.IsArmed)
             {
-                Explode(causedByShot: true);
+                Explode(DestructionCause.Shot);
                 return;
             }
             _health -= damage;
@@ -161,23 +161,24 @@ namespace CylinderShooter.Enemies
 
         public void DestroyOnContact()
         {
-            if (IsAlive) Explode(causedByShot: false);
+            if (IsAlive) Explode(DestructionCause.Contact);
         }
 
         private void Pop()
         {
             _fuse.MarkDetonated();
-            Destroyed?.Invoke(new DestructionEvent(_position, _target.Angle));
+            Destroyed?.Invoke(new DestructionEvent(_position, _target.Angle, DestructionCause.Shot));
             gameObject.SetActive(false);
         }
 
-        private void Explode(bool causedByShot)
+        private void Explode(DestructionCause cause)
         {
+            bool causedByShot = cause == DestructionCause.Shot;
             // Mark first, so a chain reaction that reaches back to this mine can't set it off twice.
             _exploding = true;
             _fuse.MarkDetonated();
             Detonated?.Invoke(new BlastEvent(transform.position, _tuning.BlastRadius, causedByShot));
-            Destroyed?.Invoke(new DestructionEvent(_position));
+            Destroyed?.Invoke(new DestructionEvent(_position, cause));
 
             if ((!causedByShot || _tuning.ShotBlastHurtsPlayer) && _playerLife.CanControl)
             {

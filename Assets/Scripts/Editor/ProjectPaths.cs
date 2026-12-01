@@ -55,6 +55,10 @@ namespace CylinderShooter.Editor
         public const string MenuCapturePanel = MenuUiFolder + "/Menu_Capture_Panel.asset";
         public const string ScreenPanel = UiFolder + "/Screen_Panel.asset";
         public const string SkyMaterial = EnvironmentMaterialsFolder + "/Sky_LowCloud.mat";
+        public const string ScoreProfile = TuningFolder + "/Scoring/ScoreProfile.asset";
+        public const string HudProfile = UiTuningFolder + "/HudProfile.asset";
+        public const string HudUxml = UiFolder + "/Hud/Hud.uxml";
+        public const string HudPrefab = PrefabsFolder + "/UI/Hud.prefab";
 
         /// <summary>Creates a folder and any missing parents, e.g. "Assets/Tuning/Player".</summary>
         public static void EnsureFolder(string path)
