@@ -18,7 +18,7 @@ namespace CylinderShooter.Enemies
     /// - Rammed by the player: explodes (the crash itself costs the player a life through PlayerContact).
     /// </summary>
     public sealed class Bomber : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IBlastSource,
-        IFuseSource, IFormationMember
+        IFuseSource, IFormationMember, IBlastTarget
     {
         [Header("Configuration")]
         [SerializeField] private BomberTuning _tuning;
@@ -156,7 +156,7 @@ namespace CylinderShooter.Enemies
                 return;
             }
             _health -= damage;
-            if (_health <= 0) Pop();
+            if (_health <= 0) Pop(DestructionCause.Shot);
         }
 
         public void DestroyOnContact()
@@ -164,10 +164,16 @@ namespace CylinderShooter.Enemies
             if (IsAlive) Explode(DestructionCause.Contact);
         }
 
-        private void Pop()
+        /// <summary>Cleared by the player's death explosion: it pops without going off (no chain, no blast).</summary>
+        public void DestroyByBlast()
+        {
+            if (IsAlive) Pop(DestructionCause.Blast);
+        }
+
+        private void Pop(DestructionCause cause)
         {
             _fuse.MarkDetonated();
-            Destroyed?.Invoke(new DestructionEvent(_position, _target.Angle, DestructionCause.Shot));
+            Destroyed?.Invoke(new DestructionEvent(_position, _target.Angle, cause));
             gameObject.SetActive(false);
         }
 

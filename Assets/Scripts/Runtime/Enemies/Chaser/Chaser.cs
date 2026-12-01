@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CylinderShooter.Enemies
 {
-    public sealed class Chaser : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IFormationMember
+    public sealed class Chaser : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IFormationMember, IBlastTarget
     {
         [Header("Configuration")]
         [SerializeField] private ChaserTuning _tuning;
@@ -148,6 +148,11 @@ namespace CylinderShooter.Enemies
             {
                 DestroyInPlay(DestructionCause.Contact);
             }
+        }
+
+        public void DestroyByBlast()
+        {
+            if (IsAlive) DestroyInPlay(DestructionCause.Blast);
         }
 
         private void DestroyInPlay(DestructionCause cause)

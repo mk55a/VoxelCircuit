@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CylinderShooter.Enemies
 {
-    public sealed class Drifter : MonoBehaviour, IDamageable, IContactHazard, IDestructible
+    public sealed class Drifter : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IBlastTarget
     {
         [Header("Configuration")]
         [SerializeField] private DrifterTuning _tuning;
@@ -91,6 +91,11 @@ namespace CylinderShooter.Enemies
             {
                 DestroyInPlay(DestructionCause.Contact);
             }
+        }
+
+        public void DestroyByBlast()
+        {
+            if (IsAlive) DestroyInPlay(DestructionCause.Blast);
         }
 
         private void DestroyInPlay(DestructionCause cause)

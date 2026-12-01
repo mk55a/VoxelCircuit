@@ -22,8 +22,9 @@ from real notes instead of memory.
 |---|---|---|---|
 | — | Game director (spawning, waves, credits) | Built, not playtested | [Case study](../CaseStudies/GameDirector/decision-log.md) (older format, kept as it is) |
 | 01 | Front-end UI: curved menu and in-game HUD | Menu built, not played by hand; HUD not started | [log](01-front-end-ui/log.md) |
-| 02 | Scoring and the in-game HUD | Built, not played by hand | [log](02-scoring-hud/log.md) |
-| 03 | First itch.io release (build and upload) | Planned | (created when the work starts) |
+| 02 | Scoring and the in-game HUD | Built, works in play (owner, 2026-12-01) | [log](02-scoring-hud/log.md) |
+| 03 | Player death, explosion and game over | Built, not played by hand | [log](03-player-death/log.md) |
+| 04 | First itch.io release (build and upload) | Planned | (created when the work starts) |
 
 Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
 progress GIFs. They can be written up later from those.

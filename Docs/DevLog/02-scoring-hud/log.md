@@ -62,6 +62,10 @@ display grows past it). Lives: later.
   else in the scene.
 - **Result:**
 
+### 7. Lives on the HUD
+2026-12-01 · **Accepted** · Owner: top left, "Livesx3, Livesx2, Livesx1, Livesx0". Shown as `LIVES x3` in the HUD's
+caption style (Claude). The death sequence and game over that go with it are dev log 03.
+
 ## Optimisation
 
 The HUD must cost nothing noticeable: text changes only when a value changes (no string building every frame), one
@@ -92,7 +96,8 @@ UI Toolkit panel drawn on the screen. Measured in a build: *not yet*.
   keeper, so Initialize returned without subscribing to kills. The tests had missed it because they woke the service
   first and initialized it after, the opposite of the real scene. Fix: Initialize sets the service up itself
   (`EnsureReady`), whichever runs first. New test `InitializedBeforeItsAwake_StillScores` uses the scene's order.
-  Lesson: test services in the order the composition root really calls them. Not yet re-run (Unity was open).
+  Lesson: test services in the order the composition root really calls them. **Owner confirmed in play: the score
+  updates.** The automated tests were not re-run after the fix (Unity was open).
 
 ## Shots
 

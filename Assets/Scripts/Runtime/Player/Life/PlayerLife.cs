@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CylinderShooter.Ship
 {
-    public sealed class PlayerLife : MonoBehaviour, IDestructible
+    public sealed class PlayerLife : MonoBehaviour, IDestructible, ILivesReadout
     {
         [SerializeField] private PlayerLifeTuning _tuning;
         [SerializeField] private ShipController _ship;
@@ -18,9 +18,16 @@ namespace CylinderShooter.Ship
         /// <summary>Raised each time the ship loses a life (not on respawn).</summary>
         public event Action<DestructionEvent> Destroyed;
 
+        event Action<int> ILivesReadout.LivesChanged
+        {
+            add => OnLivesChanged += value;
+            remove => OnLivesChanged -= value;
+        }
+
         public int Lives => _state.Lives;
         public PlayerStatus Status => _state.Status;
-        public bool CanControl => Status != PlayerStatus.Respawning;
+        public bool CanControl => Status != PlayerStatus.Respawning && Status != PlayerStatus.Dead;
+        public ShipController Ship => _ship;
         public float ContactRadius => _tuning.ContactRadius;
 
         private void Awake()
@@ -32,7 +39,8 @@ namespace CylinderShooter.Ship
                 enabled = false;
                 return;
             }
-            _state = new PlayerLifeState(_tuning.StartingLives, _tuning.RespawnDelay, _tuning.InvulnerabilityDuration);
+            _state = new PlayerLifeState(_tuning.StartingLives, _tuning.RespawnDelay, _tuning.InvulnerabilityDuration,
+                _tuning.EndRunWhenOutOfLives);
             _state.OnLivesChanged += lives => OnLivesChanged?.Invoke(lives);
             _state.OnStatusChanged += HandleStatusChanged;
         }
@@ -45,6 +53,9 @@ namespace CylinderShooter.Ship
         public void AddLives(int count) => _state.AddLives(count);
         public void RemoveLives(int count) => _state.RemoveLives(count);
         public void GrantInvulnerability(float seconds) => _state.GrantInvulnerability(seconds);
+
+        /// <summary>Brings the ship back now instead of after the respawn delay (the death sequence calls this).</summary>
+        public bool CompleteRespawn() => _state.CompleteRespawn();
         /// <summary>Destroys the ship with no known cause: effects burst evenly.</summary>
         public bool TryDestroy() => TryDestroy(new DestructionEvent(_ship.Position));
 
@@ -61,7 +72,7 @@ namespace CylinderShooter.Ship
 
         private void HandleStatusChanged(PlayerStatus status)
         {
-            if (status == PlayerStatus.Respawning)
+            if (status == PlayerStatus.Respawning || status == PlayerStatus.Dead)
             {
                 _ship.StopAtCurrentPosition();
                 _visual.SetActive(false);

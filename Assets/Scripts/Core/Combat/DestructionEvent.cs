@@ -8,7 +8,18 @@ namespace CylinderShooter.Core
         /// <summary>It crashed into the player.</summary>
         Contact,
         /// <summary>It destroyed itself, e.g. a mine whose fuse ran out next to the player.</summary>
-        Self
+        Self,
+        /// <summary>The player's death explosion cleared it: debris only, no pulse, no score.</summary>
+        Blast
+    }
+
+    /// <summary>
+    /// Something the player's death explosion can clear. It breaks apart quietly (debris, no pulse, no blast of its
+    /// own) and does not score.
+    /// </summary>
+    public interface IBlastTarget
+    {
+        void DestroyByBlast();
     }
 
     /// <summary>

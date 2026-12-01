@@ -20,6 +20,8 @@ namespace CylinderShooter.Hud
         public const int DigitCount = 7;
         public const string DigitPrefix = "digit-";
         public const string BonusName = "bonus";
+        public const string LivesName = "lives";
+        private const string LivesPrefix = "LIVES x";
 
         private const string IdleClass = "bonus--idle";
         private const string BuildingClass = "bonus--building";
@@ -28,6 +30,7 @@ namespace CylinderShooter.Hud
         private const string BlinkOffClass = "bonus--blink-off";
 
         private static readonly string[] DigitText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+        private static readonly string[] LivesText = new string[10];
 
         [Tooltip("How the HUD rolls, bounces and blinks (Tuning/UI/HudProfile).")]
         [SerializeField] private HudProfile _profile;
@@ -36,9 +39,12 @@ namespace CylinderShooter.Hud
         private readonly RollingCounter _roll = new RollingCounter();
         private readonly BounceTrain _bounce = new BounceTrain();
         private IScoreReadout _score;
+        private ILivesReadout _lives;
         private Label _bonus;
+        private Label _livesLabel;
         private Action<int> _onRaised;
         private Action _onLost;
+        private Action<int> _onLivesChanged;
         private BonusPhase _phase = (BonusPhase)(-1);
         private bool _blinkOff;
         private float _lastScale = 1f;
@@ -75,13 +81,39 @@ namespace CylinderShooter.Hud
             _score.BonusLost += _onLost;
             ShowDigits(0);
             ShowBonusText();
+
+            // Lives are optional: a scene without a player life simply hides them.
+            _livesLabel = root.Q<Label>(LivesName);
+            if (_livesLabel != null && ServiceLocator.TryGet(out _lives))
+            {
+                _onLivesChanged = ShowLives;
+                _lives.LivesChanged += _onLivesChanged;
+                ShowLives(_lives.Lives);
+            }
+            else if (_livesLabel != null)
+            {
+                _livesLabel.style.display = DisplayStyle.None;
+            }
         }
 
         void OnDestroy()
         {
+            if (_lives != null && _onLivesChanged != null) _lives.LivesChanged -= _onLivesChanged;
             if (_score == null) return;
             _score.BonusRaised -= _onRaised;
             _score.BonusLost -= _onLost;
+        }
+
+        /// <summary>"LIVES x3". Strings for 0-9 lives are made once and reused.</summary>
+        private void ShowLives(int lives)
+        {
+            if (lives < 0) lives = 0;
+            if (lives >= LivesText.Length)
+            {
+                _livesLabel.text = LivesPrefix + lives;
+                return;
+            }
+            _livesLabel.text = LivesText[lives] ??= LivesPrefix + lives;
         }
 
         void Update()

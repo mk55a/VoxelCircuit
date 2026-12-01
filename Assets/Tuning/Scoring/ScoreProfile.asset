@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Scoring.ScoreProfile
   _bonusPerKill: 0.01
   _roundTo: 10
-  _greenSeconds: 5
-  _yellowSeconds: 7
-  _keepSeconds: 10
+  _greenSeconds: 4
+  _yellowSeconds: 6.5
+  _keepSeconds: 9.5

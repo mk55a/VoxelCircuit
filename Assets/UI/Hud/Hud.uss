@@ -20,6 +20,20 @@
     padding: 0;
 }
 
+/* ---- lives, top left ---- */
+
+.lives {
+    position: absolute;
+    left: 48px;
+    top: 36px;
+    font-size: 36px;
+    color: rgb(223, 249, 255);
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
 /* ---- score, top right ---- */
 
 .score-box {

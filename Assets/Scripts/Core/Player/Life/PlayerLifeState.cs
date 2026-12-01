@@ -6,16 +6,32 @@ namespace CylinderShooter.Core
     {
         Alive,
         Respawning,
-        Invulnerable
+        Invulnerable,
+        /// <summary>The last life was lost: no respawn (game over).</summary>
+        Dead
+    }
+
+    /// <summary>What the HUD reads about the player's lives.</summary>
+    public interface ILivesReadout
+    {
+        int Lives { get; }
+        event Action<int> LivesChanged;
     }
 
     public sealed class PlayerLifeState
     {
         private readonly float _respawnDelay;
         private readonly float _invulnerabilityDuration;
+        private readonly bool _endWhenOutOfLives;
         private float _remaining;
 
-        public PlayerLifeState(int startingLives, float respawnDelay, float invulnerabilityDuration)
+        /// <param name="endWhenOutOfLives">
+        /// True: lives count the ships left, including the one flying (LIVES x3 = three ships). Losing the last one
+        /// (lives reach 0) ends the run (<see cref="PlayerStatus.Dead"/>). False: the ship always respawns (the old
+        /// behaviour, handy for test scenes).
+        /// </param>
+        public PlayerLifeState(int startingLives, float respawnDelay, float invulnerabilityDuration,
+            bool endWhenOutOfLives = false)
         {
             if (startingLives < 0 || respawnDelay < 0f || invulnerabilityDuration < 0f
                 || float.IsNaN(respawnDelay) || float.IsInfinity(respawnDelay)
@@ -27,6 +43,7 @@ namespace CylinderShooter.Core
             Lives = startingLives;
             _respawnDelay = respawnDelay;
             _invulnerabilityDuration = invulnerabilityDuration;
+            _endWhenOutOfLives = endWhenOutOfLives;
         }
 
         public event Action<int> OnLivesChanged;
@@ -61,8 +78,26 @@ namespace CylinderShooter.Core
             }
 
             RemoveLives(1);
+            if (Lives == 0 && _endWhenOutOfLives)
+            {
+                _remaining = 0f;
+                SetStatus(PlayerStatus.Dead);
+                return true;
+            }
             _remaining = _respawnDelay;
             SetStatus(PlayerStatus.Respawning);
+            return true;
+        }
+
+        /// <summary>
+        /// Ends the respawn wait now (the death sequence brings the ship back as its explosion fades). Returns false
+        /// when the ship is not waiting to respawn.
+        /// </summary>
+        public bool CompleteRespawn()
+        {
+            if (Status != PlayerStatus.Respawning) return false;
+            _remaining = _invulnerabilityDuration;
+            SetStatus(_remaining > 0f ? PlayerStatus.Invulnerable : PlayerStatus.Alive);
             return true;
         }
 
@@ -76,7 +111,7 @@ namespace CylinderShooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(seconds));
             }
-            if (Status == PlayerStatus.Respawning || seconds == 0f)
+            if (Status == PlayerStatus.Respawning || Status == PlayerStatus.Dead || seconds == 0f)
             {
                 return;
             }
@@ -95,7 +130,7 @@ namespace CylinderShooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaTime));
             }
-            if (Status == PlayerStatus.Alive)
+            if (Status == PlayerStatus.Alive || Status == PlayerStatus.Dead)
             {
                 return;
             }

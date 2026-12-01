@@ -32,12 +32,16 @@ namespace CylinderShooter.Combat
         [SerializeField] private EnemySpawner _enemySpawner;
         [Tooltip("Optional: keeps the score and bonus (the HUD reads it). Scores the Enemy Pool's kills.")]
         [SerializeField] private ScoreService _score;
+        [Tooltip("Optional: the player's life (on the Ship), so the HUD can show lives. Empty = taken from the Enemy " +
+                 "Spawner's ship.")]
+        [SerializeField] private PlayerLife _playerLife;
 
         TargetRegistry _targets;
         ContactHazardRegistry _hazards;
         // Kept separately: LevelManager may already be destroyed when this is.
         IRunEvents _runEvents;
         PlayerWatch _playerWatch;
+        ILivesReadout _lives;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         IRunDebug _runDebug;
 #endif
@@ -87,6 +91,14 @@ namespace CylinderShooter.Combat
                 _score.Initialize(canSpawn ? _enemyPool : null, _playerWatch);
                 ServiceLocator.Register<IScoreReadout>(_score);
             }
+
+            var life = _playerLife != null ? _playerLife
+                : _enemySpawner != null && _enemySpawner.Ship != null ? _enemySpawner.Ship.GetComponent<PlayerLife>() : null;
+            if (life != null)
+            {
+                _lives = life;
+                ServiceLocator.Register(_lives);
+            }
         }
 
         void OnDestroy()
@@ -100,6 +112,7 @@ namespace CylinderShooter.Combat
             if (_shockwave != null) ServiceLocator.Unregister<IShockwaveEmitter>(_shockwave);
             if (_runEvents != null) ServiceLocator.Unregister(_runEvents);
             if (_score != null) ServiceLocator.Unregister<IScoreReadout>(_score);
+            if (_lives != null) ServiceLocator.Unregister(_lives);
             _playerWatch?.Dispose();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (_runDebug != null) ServiceLocator.Unregister(_runDebug);

@@ -1,0 +1,106 @@
+/*
+ * Game over. Sizes for a 1920 x 1080 screen (UI/Screen_Panel scales them). Same look as the main menu's glass
+ * panels: dark glass, a thin cyan frame, cyan text.
+ */
+
+.game-over {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(8, 6, 18, 0.55);
+    align-items: center;
+    justify-content: center;
+}
+
+.panel {
+    width: 760px;
+    padding: 48px 40px 32px 40px;
+    border-width: 2px;
+    border-color: rgb(111, 227, 255);
+    background-color: rgba(10, 14, 32, 0.85);
+    align-items: center;
+}
+
+.title {
+    font-size: 72px;
+    color: rgb(223, 249, 255);
+    letter-spacing: 12px;
+    -unity-font-style: bold;
+    margin-bottom: 28px;
+}
+
+.caption {
+    font-size: 18px;
+    color: rgb(111, 191, 221);
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+}
+
+.final-score {
+    font-size: 88px;
+    color: rgb(223, 249, 255);
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+}
+
+.new-best {
+    font-size: 26px;
+    color: rgb(255, 210, 74);
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+.best {
+    font-size: 26px;
+    color: rgb(158, 238, 255);
+    letter-spacing: 4px;
+    margin-bottom: 36px;
+}
+
+.choices {
+    flex-direction: row;
+    margin-bottom: 28px;
+}
+
+.choice {
+    width: 240px;
+    height: 76px;
+    margin: 0 14px;
+    font-size: 34px;
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(138, 136, 160);
+    border-width: 2px;
+    border-color: rgb(90, 88, 112);
+}
+
+.choice--selected {
+    color: rgb(223, 249, 255);
+    border-width: 4px;
+    border-color: rgb(111, 227, 255);
+    background-color: rgba(79, 209, 255, 0.12);
+}
+
+.hints {
+    flex-direction: row;
+    align-items: center;
+}
+
+.key {
+    font-size: 18px;
+    color: rgb(223, 249, 255);
+    -unity-font-style: bold;
+    border-width: 2px;
+    border-color: rgb(111, 227, 255);
+    padding: 3px 10px;
+    margin: 0 10px 0 24px;
+}
+
+.meaning {
+    font-size: 18px;
+    color: rgb(158, 238, 255);
+}

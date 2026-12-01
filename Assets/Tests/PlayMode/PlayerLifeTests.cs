@@ -17,6 +17,45 @@ namespace CylinderShooter.Tests
         public int FireDirection => 0;
     }
 
+    /// <summary>Something the death blast can clear, standing still where a test puts it.</summary>
+    public sealed class FakeBlastTarget : MonoBehaviour, IDamageable, IBlastTarget
+    {
+        public bool Cleared { get; private set; }
+        public bool IsAlive => !Cleared;
+        public Vector3 Position => transform.position;
+        public float Radius => 0.5f;
+        public void TakeHit(int damage) { }
+        public void DestroyByBlast() => Cleared = true;
+    }
+
+    /// <summary>A hazard whose destruction also destroys others (like a mine's blast hitting its formation).</summary>
+    public sealed class FakeChainHazard : IContactHazard
+    {
+        private readonly ContactHazardRegistry _registry;
+        public readonly System.Collections.Generic.List<FakeChainHazard> TakesWithIt =
+            new System.Collections.Generic.List<FakeChainHazard>();
+
+        public FakeChainHazard(ContactHazardRegistry registry, CylinderPosition position)
+        {
+            _registry = registry;
+            ContactPosition = PreviousContactPosition = position;
+            registry.Register(this);
+        }
+
+        public bool IsAlive { get; private set; } = true;
+        public float Radius => 0.5f;
+        public CylinderPosition PreviousContactPosition { get; }
+        public CylinderPosition ContactPosition { get; }
+
+        public void DestroyOnContact()
+        {
+            if (!IsAlive) return;
+            IsAlive = false;
+            _registry.Unregister(this);
+            foreach (var other in TakesWithIt) other.DestroyOnContact();
+        }
+    }
+
     public class PlayerLifeTests
     {
         private GameObject _shipObject;
@@ -250,6 +289,110 @@ namespace CylinderShooter.Tests
             SetField(chaser, "_target", _ship);
             enemy.SetActive(true);
             return enemy;
+        }
+
+        /// <summary>The bug the owner hit: a mine's blast removed other hazards while contact was still looping.</summary>
+        [UnityTest]
+        public IEnumerator Contact_WhereOneHazardDestroysOthers_DoesNotBreak()
+        {
+            var at = _ship.Position;
+            var mine = new FakeChainHazard(_hazards, at);
+            var mateA = new FakeChainHazard(_hazards, at);
+            var mateB = new FakeChainHazard(_hazards, at);
+            mine.TakesWithIt.Add(mateA);
+            mine.TakesWithIt.Add(mateB);
+            mateA.TakesWithIt.Add(mine);
+            yield return null;   // PlayerContact.LateUpdate runs; it used to throw here
+
+            Assert.IsFalse(mine.IsAlive);
+            Assert.IsFalse(mateA.IsAlive);
+            Assert.IsFalse(mateB.IsAlive);
+            Assert.AreEqual(0, _hazards.Hazards.Count);
+            Assert.AreEqual(2, _life.Lives, "one life lost, not one per hazard");
+        }
+
+        private PlayerDeathSequence CreateDeathSequence(out MeshRenderer fireball)
+        {
+            var go = new GameObject("Player Death");
+            go.SetActive(false);
+            var ball = new GameObject("Fireball", typeof(MeshFilter), typeof(MeshRenderer));
+            ball.transform.SetParent(go.transform);
+            fireball = ball.GetComponent<MeshRenderer>();
+            var sequence = go.AddComponent<PlayerDeathSequence>();
+            SetField(sequence, "_life", _life);
+            SetField(sequence, "_profile", ScriptableObject.CreateInstance<DeathProfile>());
+            SetField(sequence, "_fireball", fireball);
+            go.SetActive(true);
+            return sequence;
+        }
+
+        private FakeBlastTarget CreateBlastTarget(Vector3 offset)
+        {
+            var target = new GameObject("Blast target").AddComponent<FakeBlastTarget>();
+            target.transform.position = _ship.Position.ToWorld(_cylinder.Radius) + offset;
+            _targets.Register(target);
+            return target;
+        }
+
+        [UnityTest]
+        public IEnumerator DeathSequence_SlowsTime_ClearsNearbyEnemies_AndBringsTheShipBack()
+        {
+            var sequence = CreateDeathSequence(out var fireball);
+            var near = CreateBlastTarget(new Vector3(0f, 3f, 0f));
+            var far = CreateBlastTarget(new Vector3(0f, 40f, 0f));
+            bool? runOver = null;
+            sequence.Finished += over => runOver = over;
+            yield return null;   // Start finds the target registry
+
+            try
+            {
+                Assert.IsTrue(_life.TryDestroy());
+                Assert.IsTrue(sequence.IsPlaying);
+                Assert.IsTrue(fireball.enabled);
+                yield return null;
+                Assert.Less(Time.timeScale, 0.5f, "slow motion at impact");
+                yield return new WaitForSecondsRealtime(1.5f);
+
+                Assert.IsTrue(near.Cleared, "an enemy 3 m away is caught by the blast");
+                Assert.IsFalse(far.Cleared, "one 40 m away is not");
+                Assert.AreEqual(false, runOver, "lives left: the run goes on");
+                Assert.AreNotEqual(PlayerStatus.Respawning, _life.Status, "the ship is back");
+                Assert.AreEqual(1f, Time.timeScale, "normal speed again");
+                Assert.IsFalse(fireball.enabled);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                Object.DestroyImmediate(sequence.gameObject);
+                Object.DestroyImmediate(near.gameObject);
+                Object.DestroyImmediate(far.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DeathSequence_OnTheLastLife_EndsTheRun()
+        {
+            var sequence = CreateDeathSequence(out _);
+            bool? runOver = null;
+            sequence.Finished += over => runOver = over;
+            _life.RemoveLives(_life.Lives - 1);   // LIVES x1: the last ship
+            yield return null;
+
+            try
+            {
+                Assert.IsTrue(_life.TryDestroy());
+                Assert.AreEqual(0, _life.Lives);
+                Assert.AreEqual(PlayerStatus.Dead, _life.Status);
+                yield return new WaitForSecondsRealtime(1.5f);
+                Assert.AreEqual(true, runOver);
+                Assert.AreEqual(PlayerStatus.Dead, _life.Status, "no respawn");
+                Assert.IsFalse(_visual.activeSelf);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                Object.DestroyImmediate(sequence.gameObject);
+            }
         }
 
         private static void SetField(object target, string name, object value)

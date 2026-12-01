@@ -59,6 +59,11 @@ namespace CylinderShooter.Editor
         public const string HudProfile = UiTuningFolder + "/HudProfile.asset";
         public const string HudUxml = UiFolder + "/Hud/Hud.uxml";
         public const string HudPrefab = PrefabsFolder + "/UI/Hud.prefab";
+        public const string GameOverUxml = UiFolder + "/GameOver/GameOver.uxml";
+        public const string GameOverPrefab = PrefabsFolder + "/UI/GameOver.prefab";
+        public const string DeathProfile = PlayerTuningFolder + "/DeathProfile.asset";
+        public const string DeathBlastMaterial = MaterialsFolder + "/VFX/Death_Blast.mat";
+        public const string PlayerDeathPrefab = PrefabsFolder + "/Player/PlayerDeath.prefab";
 
         /// <summary>Creates a folder and any missing parents, e.g. "Assets/Tuning/Player".</summary>
         public static void EnsureFolder(string path)

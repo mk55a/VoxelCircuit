@@ -44,6 +44,8 @@ namespace CylinderShooter.Effects
 
         private void HandleDestroyed(DestructionEvent destruction)
         {
+            // Cleared by the player's death explosion: debris only, no pulse (owner's choice).
+            if (destruction.Cause == DestructionCause.Blast) return;
             if (!ServiceLocator.TryGet<IPulseEmitter>(out var pulses)) return;
             pulses.Emit(transform.position, _radius, _profile);
         }
