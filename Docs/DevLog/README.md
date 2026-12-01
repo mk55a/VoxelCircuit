@@ -1,0 +1,29 @@
+# Dev log
+
+How VoxelCircuit was actually built: one folder per feature, written as the work happens, so the write-ups can be made
+from real notes instead of memory.
+
+## How it works
+
+- Every feature gets a folder `NN-feature-name/` with a `log.md` and a `media/` folder.
+- `log.md` has five parts:
+  1. **Requirements**: what was asked for, and by whom (owner or Claude), in the words used at the time.
+  2. **Decisions**: numbered, dated, with who proposed and who decided, the options that were weighed and why one won.
+     Old decisions are never rewritten; they are marked *Superseded by N*.
+  3. **Optimisation**: what it costs (ms per frame, memory, draw calls), measured in a build, before and after.
+  4. **Progress**: dated notes of what got built, what broke and how it was fixed.
+  5. **Shots**: the screenshots and recordings to take, what each must show, its file name, and whether it is done.
+- *Result* lines stay empty until there is real evidence (a playtest, a measurement, a build).
+- Media goes in the feature's `media/` folder, named `NN-short-description.png` / `.gif` / `.mp4`.
+
+## Features
+
+| # | Feature | Status | Log |
+|---|---|---|---|
+| — | Game director (spawning, waves, credits) | Built, not playtested | [Case study](../CaseStudies/GameDirector/decision-log.md) (older format, kept as it is) |
+| 01 | Front-end UI: curved menu and in-game HUD | Menu built, not played by hand; HUD not started | [log](01-front-end-ui/log.md) |
+| 02 | Scoring and the in-game HUD | Built, not played by hand | [log](02-scoring-hud/log.md) |
+| 03 | First itch.io release (build and upload) | Planned | (created when the work starts) |
+
+Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
+progress GIFs. They can be written up later from those.
