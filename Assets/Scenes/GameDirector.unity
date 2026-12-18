@@ -7560,7 +7560,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 44
+  field of view: 47
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -7651,7 +7651,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Cam.FovBoostEffect
   _targetSource: {fileID: 1702172657}
-  _boostFovAdd: 18
+  _boostFovAdd: 5
   _smoothing: 8
 --- !u!114 &330585549
 MonoBehaviour:

@@ -213,6 +213,50 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
   playtest of `Level_SpawnTest` with the Level Debugger open, showing the plan, the credits graph and the lane line while
   you deliberately stay in the top lane.
 
+### 24. Enemies arrive just off-screen, not a quarter of the ring away
+2026-12-18 · **Accepted, built, not playtested** · Owner (problem, direction), Claude (cause, fix)
+- **Problem (Owner, first tuning session):** enemies spawned very far away on both sides. The player had to fly
+  towards one side to reach them, which carried them away from the other side. "Enemies closing in on the player should
+  be the reason the player moves the ship, not the way where player moves the ship to reach the enemies."
+- **Cause (Claude):** the spawner counted a spot as off-screen only if it was also outside the *boost* view (field of
+  view 44 + 18 degrees), so nothing would pop in while boosting. The cylinder curves away from the camera, and its
+  sides never leave that wider view, so no spot ever passed. Every group fell back to the other rule, "hidden in the fog
+  more than 102 m from the camera": about 95 m along the ring, a quarter of the way round. With the normal view, the
+  first off-screen spot is about 20 m from the ship.
+- **Options:** spawn just off the normal screen (Owner's suggestion: less warning, the music will later announce
+  intensity); keep a fixed distance per enemy (the *At Distance* entry already exists); lower Hidden Beyond Distance.
+- **Decision:** a setting on `SpawnPlacement`, *Hide From Boost View*, **off by default**: groups arrive just past the
+  screen edge as it is at that moment. Everything else unchanged, to feel the effect on its own (Owner).
+- **Trade-off:** while boosting the view is wider, so spots near the edge count as on-screen and groups spawned then
+  go far again; a group spawned just before a boost may pop in at the edge of the widening view.
+- **Result:**
+- **Recording:** before: play `GameDirector` with the setting **on** and show a group arriving far away and the ship
+  chasing it; after: the same with it off.
+
+### 25. A director timeline you can read without the text
+2026-12-18 · **Accepted, built, not tried in Unity** · Owner (problem, requests), Claude (cause, design)
+- **Problem (Owner, first tuning session):** the Level Debugger graph didn't explain itself. Orange vanished under
+  cyan, the spawn ticks couldn't be seen, nothing was labelled, so the text below it had to be read to know what was
+  happening. "It's not serving its purpose entirely."
+- **Cause (Claude):** both lines were fractions of a limit with no scale; ticks were thin white lines under the
+  lines; the graph cleared at every stage, so a run's rise and fall never showed.
+- **Decision:** two charts on one time axis, kept for the whole run (Claude proposed; Owner accepted and added two
+  requests):
+  - Credits with the **cap** and the **next group's price** dashed: it buys when the credits reach the price.
+  - A **strip** of what the director is doing (saving, cooling down, full, no place, stuck, stopped).
+  - **Enemies alive** in real numbers, falling as they die (Owner), the **limit in force**, with a marker and the
+    new value where a stage changes it (Owner), and a bar per group, sized and coloured by enemy type.
+  - Stage boundaries with names, seconds along the bottom, a "last 60 s" toggle for long runs, and a legend.
+- **Trade-off:** a 10-minute run squeezed into one window gets dense; the toggle is the answer for now.
+- **Follow-up (Owner, same day, after seeing it work):** the controls regrouped by purpose, nothing added or removed
+  except Restart wave (Owner asked "if it's possible"; it jumps to the wave's first stage): Jump to at the top right
+  beside the run's status; then the timeline; Enemy spawning; Stage and wave (Skip / Finish / Restart in two matching
+  rows); Run and time (restart, fail, clear enemies, pause, game speed); Spawn a group now; Log. Titled, spaced boxes,
+  so the titles are what you scan for.
+- **Result:** the owner checked the timeline in play (2026-12-18): "looks good and better now".
+- **Recording:** before: the old graph during a stage (the owner's screenshot of 2026-12-18 shows it); after: the new
+  one over a whole SpawnTest run.
+
 ---
 
 ## Template

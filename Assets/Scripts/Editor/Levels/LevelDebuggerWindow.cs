@@ -33,6 +33,7 @@ namespace CylinderShooter.Editor
         private Toggle _freezeCredits;
         private int _graphStage = -1;
         private int _graphWave = -1;
+        private float _graphTime = -1f;
         private Label _notice;
         private Label _changesLabel;
         private Label _headline;
@@ -64,15 +65,16 @@ namespace CylinderShooter.Editor
             BuildChanges(scroll);
             _playing = new VisualElement();
             scroll.Add(_playing);
-            BuildStatus();
-            BuildDirector();
-            BuildControls();
-            BuildSpawn();
-            _playing.Add(Title("Jump to"));
-            _jumpList = new VisualElement();
-            _playing.Add(_jumpList);
-            _playing.Add(Title("Log (newest first)"));
-            _logLabel = AddLabel(_playing, "log");
+            BuildOverview();
+            BuildTimeline();
+            BuildDirector(Section(_playing, "Enemy spawning",
+                "Push the director while it runs: credits, its planned group, earning on or off."));
+            BuildStageAndWave();
+            BuildRunAndTime(Section(_playing, "Run and time",
+                "The whole run, the enemies on screen, and the clocks."));
+            BuildSpawn(Section(_playing, "Spawn a group now",
+                "Free, just off-screen, in the player's lane. Doesn't touch the director's credits or plan."));
+            _logLabel = AddLabel(Section(_playing, "Log", "Newest first."), "log");
 
             rootVisualElement.schedule.Execute(Refresh).Every(RefreshMilliseconds);
             Refresh();
@@ -106,19 +108,36 @@ namespace CylinderShooter.Editor
             row.Add(new Button(() => { DirectorTuningSnapshot.Revert(); Refresh(); }) { text = "Revert changes" });
         }
 
-        private void BuildStatus()
+        /// <summary>Where the run is (left) and the stages to jump to (right), side by side at the top.</summary>
+        private void BuildOverview()
         {
-            _headline = AddLabel(_playing, "headline");
-            _status = AddLabel(_playing, "status");
-            _playing.Add(Title("Director (orange: credits / cap, cyan: alive / limit, ticks: groups)"));
-            _graph = new DirectorGraph();
-            _playing.Add(_graph);
-            _director = AddLabel(_playing, "status");
+            var overview = new VisualElement();
+            overview.AddToClassList("overview");
+            _playing.Add(overview);
+
+            var where = new VisualElement();
+            where.AddToClassList("overview-column");
+            overview.Add(where);
+            _headline = AddLabel(where, "headline");
+            _status = AddLabel(where, "status");
+
+            var jump = Section(overview, "Jump to", "Start any wave or stage now.");
+            jump.AddToClassList("overview-column");
+            _jumpList = new VisualElement();
+            jump.Add(_jumpList);
         }
 
-        private void BuildDirector()
+        private void BuildTimeline()
         {
-            var row = Row(_playing);
+            var timeline = Section(_playing, "Director timeline", "The whole run; restarting the run clears it.");
+            _graph = new DirectorGraph();
+            timeline.Add(_graph);
+            _director = AddLabel(timeline, "status");
+        }
+
+        private void BuildDirector(VisualElement section)
+        {
+            var row = Row(section);
             row.Add(Director("Give 10 credits", d => { d.GiveCredits(10f); return true; }));
             row.Add(Director("Spawn plan now", d => d.SpawnPlanNow()));
             row.Add(Director("New plan", d => { d.NewPlan(); return true; }));
@@ -127,7 +146,7 @@ namespace CylinderShooter.Editor
             {
                 if (_debug?.Director != null) _debug.Director.FreezeCredits = e.newValue;
             });
-            _playing.Add(_freezeCredits);
+            section.Add(_freezeCredits);
         }
 
         private Button Director(string text, System.Func<SpawnDirector, bool> command)
@@ -141,21 +160,28 @@ namespace CylinderShooter.Editor
             }) { text = text };
         }
 
-        private void BuildControls()
+        /// <summary>Stage and wave share one layout: Skip (move on, no rewards), Finish (as if the player did it), Restart.</summary>
+        private void BuildStageAndWave()
         {
-            _playing.Add(Title("Skip: move on, no rewards"));
-            var skip = Row(_playing);
-            skip.Add(Command("Skip stage", d => d.SkipStage()));
-            skip.Add(Command("Skip wave", d => d.SkipWave()));
+            var section = Section(_playing, "Stage and wave",
+                "Skip = move on, no rewards.   Finish = end as if the player did it.   Restart = play it again.");
+            var stage = Row(section);
+            stage.Add(RowLabel("Stage"));
+            stage.Add(Command("Skip stage", d => d.SkipStage()));
+            stage.Add(Command("Finish stage", d => d.FinishStage()));
+            stage.Add(Command("Restart stage", d => d.RestartStage()));
 
-            _playing.Add(Title("Finish: end as if the player did it"));
-            var finish = Row(_playing);
-            finish.Add(Command("Finish stage", d => d.FinishStage()));
-            finish.Add(Command("Finish wave", d => d.FinishWave()));
+            var wave = Row(section);
+            wave.Add(RowLabel("Wave"));
+            wave.Add(Command("Skip wave", d => d.SkipWave()));
+            wave.Add(Command("Finish wave", d => d.FinishWave()));
+            // No restart of its own: jumping to the wave's first stage starts it again.
+            wave.Add(Command("Restart wave", d => d.Run.State == RunState.Running && d.JumpTo(d.Run.WaveIndex, 0)));
+        }
 
-            _playing.Add(Title("Run"));
-            var run = Row(_playing);
-            run.Add(Command("Restart stage", d => d.RestartStage()));
+        private void BuildRunAndTime(VisualElement section)
+        {
+            var run = Row(section);
             run.Add(Command("Restart run", d => d.RestartRun()));
             run.Add(Command("Fail run", d => d.FailRun()));
             run.Add(Command("Clear enemies", d => { d.ClearEnemies(); return true; }));
@@ -165,19 +191,18 @@ namespace CylinderShooter.Editor
                 tooltip = "Stops the level's time. The game itself keeps running."
             };
             _pause.RegisterValueChangedCallback(e => { if (_debug != null) _debug.IsPaused = e.newValue; });
-            _playing.Add(_pause);
+            section.Add(_pause);
 
             _timeScale = new Slider("Game speed", 0f, 4f) { value = 1f, showInputField = true };
             _timeScale.RegisterValueChangedCallback(e =>
             {
                 if (EditorApplication.isPlaying) Time.timeScale = Mathf.Max(0f, e.newValue);
             });
-            _playing.Add(_timeScale);
+            section.Add(_timeScale);
         }
 
-        private void BuildSpawn()
+        private void BuildSpawn(VisualElement section)
         {
-            _playing.Add(Title("Spawn a group now (free, just off-screen, in the player's lane)"));
             var enemies = new List<EnemyDefinition>();
             foreach (string guid in AssetDatabase.FindAssets("t:EnemyDefinition"))
             {
@@ -186,26 +211,26 @@ namespace CylinderShooter.Editor
             }
             if (enemies.Count == 0)
             {
-                AddLabel(_playing, "status").text = "No enemy assets yet (Cylinder Shooter > Director > Create Spawn Test Level).";
+                AddLabel(section, "status").text = "No enemy assets yet (Cylinder Shooter > Director > Create Spawn Test Level).";
                 return;
             }
             _enemyPicker = new PopupField<EnemyDefinition>("Enemy", enemies, 0, e => e.DisplayName, e => e.DisplayName);
             _enemyPicker.RegisterValueChangedCallback(_ => BuildFormationPicker());
-            _playing.Add(_enemyPicker);
+            section.Add(_enemyPicker);
             _formationHolder = new VisualElement();
-            _playing.Add(_formationHolder);
+            section.Add(_formationHolder);
             BuildFormationPicker();
             _count = new IntegerField("Count") { value = 8 };
-            _playing.Add(_count);
+            section.Add(_count);
             _ignoreStageList = new Toggle("Ignore the stage's enemy list")
             {
                 tooltip = "Spawn it even where the stage doesn't switch this enemy on. The enemy's own limit and the " +
                           "level's limit still apply."
             };
-            _playing.Add(_ignoreStageList);
-            var row = Row(_playing);
+            section.Add(_ignoreStageList);
+            var row = Row(section);
             row.Add(new Button(SpawnSelected) { text = "Spawn" });
-            _spawnMessage = AddLabel(_playing, "status");
+            _spawnMessage = AddLabel(section, "status");
         }
 
         private void BuildFormationPicker()
@@ -311,18 +336,28 @@ namespace CylinderShooter.Editor
             _freezeCredits.SetValueWithoutNotify(director.FreezeCredits);
             int waveIndex = run.WaveIndex;
             int stageIndex = run.CurrentWave?.StageIndex ?? -1;
-            if (waveIndex != _graphWave || stageIndex != _graphStage)
-            {
-                _graph.Clear();
-                _graphWave = waveIndex;
-                _graphStage = stageIndex;
-            }
             var settings = stage?.Settings;
             if (settings != null && run.State == RunState.Running)
             {
-                float cap = settings.CreditCap > 0f ? settings.CreditCap : Mathf.Max(1f, director.Credits);
-                int limit = settings.MaxAlive > 0 ? settings.MaxAlive : director.MaxEnemiesAlive;
-                _graph.Add(run.RunTime, director.Credits / cap, _debug.AliveEnemies / (float)Mathf.Max(1, limit));
+                int limit = settings.MaxAlive > 0
+                    ? Mathf.Min(settings.MaxAlive, director.MaxEnemiesAlive)
+                    : director.MaxEnemiesAlive;
+                float planCost = director.Plan.IsSet ? director.Plan.Cost : 0f;
+                if (run.RunTime < _graphTime)
+                {
+                    // A restarted run: the graph starts over, so the first stage needs its mark again.
+                    _graphWave = -1;
+                    _graphStage = -1;
+                }
+                _graphTime = run.RunTime;
+                _graph.AddSample(run.RunTime, director.Credits, settings.CreditCap, planCost, _debug.AliveEnemies,
+                    limit, director.State);
+                if (waveIndex != _graphWave || stageIndex != _graphStage)
+                {
+                    _graph.MarkStage(run.RunTime, settings.DisplayName);
+                    _graphWave = waveIndex;
+                    _graphStage = stageIndex;
+                }
             }
 
             var text = new StringBuilder();
@@ -408,6 +443,7 @@ namespace CylinderShooter.Editor
             _graph?.Clear();
             _graphWave = -1;
             _graphStage = -1;
+            _graphTime = -1f;
         }
 
         private void BuildJumpList()
@@ -458,7 +494,7 @@ namespace CylinderShooter.Editor
 
         private void LogGroupSpawned(GroupPlan plan)
         {
-            _graph?.MarkSpawn(_debug != null ? _debug.Run.RunTime : 0f);
+            _graph?.MarkGroup(_debug != null ? _debug.Run.RunTime : 0f, plan.Count, plan.Enemy.DisplayName);
             Log($"    {plan.Count} {plan.Enemy.DisplayName} in {plan.Formation.DisplayName} ({plan.Cost:0.#} credits), " +
                 $"{LaneName(plan.Lane)} lane, {(plan.ScreenSide > 0 ? "right" : "left")}");
         }
@@ -473,10 +509,23 @@ namespace CylinderShooter.Editor
             if (_logLabel != null) _logLabel.text = string.Join("\n", _log);
         }
 
-        private static Label Title(string text)
+        /// <summary>A titled, spaced box of related controls, so the title is what you scan for.</summary>
+        private static VisualElement Section(VisualElement parent, string title, string hint)
+        {
+            var section = new VisualElement();
+            section.AddToClassList("section");
+            var label = new Label(title);
+            label.AddToClassList("section-title");
+            section.Add(label);
+            if (!string.IsNullOrEmpty(hint)) AddLabel(section, "section-hint").text = hint;
+            parent.Add(section);
+            return section;
+        }
+
+        private static Label RowLabel(string text)
         {
             var label = new Label(text);
-            label.AddToClassList("section-title");
+            label.AddToClassList("row-label");
             return label;
         }
 
