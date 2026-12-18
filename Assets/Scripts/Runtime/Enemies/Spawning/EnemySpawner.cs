@@ -124,7 +124,7 @@ namespace CylinderShooter.Enemies
             float radius = _cylinder.Radius;
             Vector3 cameraPosition = _camera.transform.position;
             float cameraAngle = Mathf.Atan2(cameraPosition.x, cameraPosition.z);
-            float widestFov = _fovBoost == null ? _camera.fieldOfView
+            float widestFov = _fovBoost == null || !_placement.HideFromBoostView ? _camera.fieldOfView
                 : Mathf.Max(_camera.fieldOfView, _fovBoost.MaximumFieldOfView);
             float viewportScale = _camera.orthographic ? 1f
                 : Mathf.Tan(_camera.fieldOfView * Mathf.Deg2Rad * 0.5f) /

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using CylinderShooter.Cam;
 using CylinderShooter.Core;
 using CylinderShooter.Enemies;
 using CylinderShooter.Formations;
@@ -116,6 +117,35 @@ namespace CylinderShooter.Tests
             var camera = _camera.GetComponent<Camera>();
             foreach (var chaser in _pool.GetComponentsInChildren<Chaser>())
                 Assert.Less(camera.WorldToViewportPoint(chaser.Position).x, 0f, "Entering from the left, off-screen.");
+        }
+
+        /// <summary>
+        /// With a boost camera in the scene, groups still arrive just off the normal screen (not a quarter of the ring
+        /// away), unless the placement asks to hide them from the boost view too.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Spawn_WithBoostCamera_ArrivesJustOffScreen_UnlessHidingFromTheBoostView(
+            [Values(false, true)] bool hideFromBoostView)
+        {
+            _camera.SetActive(false);
+            var boost = _camera.AddComponent<FovBoostEffect>();
+            Set(boost, "_targetSource", _ship);
+            _camera.SetActive(true);
+            Set(Get(_spawner, "_placement"), "_hideFromBoostView", hideFromBoostView);
+            Set(_spawner, "_fovBoost", boost);
+
+            var outcome = _spawner.TrySpawn(Request(), new AllowAll());
+            Assert.AreEqual(SpawnStatus.Spawned, outcome.Status, outcome.Reason);
+            yield return null;
+            var camera = _camera.GetComponent<Camera>();
+            float nearest = float.MaxValue;
+            foreach (var chaser in _pool.GetComponentsInChildren<Chaser>())
+            {
+                Assert.Less(camera.WorldToViewportPoint(chaser.Position).x, 0f, "Off-screen on the left.");
+                nearest = Mathf.Min(nearest, Mathf.Abs(Mathf.Atan2(chaser.Position.x, chaser.Position.z)) * 60f);
+            }
+            if (hideFromBoostView) Assert.Greater(nearest, 80f, "Hidden from the boost view = far round the ring.");
+            else Assert.Less(nearest, 30f, "Just off the normal screen, metres along the ring from the camera.");
         }
 
         [UnityTest]
