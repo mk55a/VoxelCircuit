@@ -3,70 +3,92 @@ using UnityEngine;
 namespace CylinderShooter.Core.UI
 {
     /// <summary>
-    /// Where the menu ring is: which panel is chosen and how far the turn toward it has got. Panels are not fixed
-    /// around the ring. Each one sits at <c>(its index - Position) * spacing</c> degrees, so with a spacing bigger than
-    /// a panel's own bend the neighbours wait round the back of the ring, out of view, and only the chosen panel and
-    /// the one turning in are ever on screen. Pure maths, so it is unit tested without Unity.
+    /// Where the menu ring is. The ring is a cylinder with a fixed number of glass slots evenly round it, always all
+    /// drawn. Slots are counted without wrapping (0, 1, 2 ... past the slot count), so the ring can keep turning the
+    /// same way; a slot's place on the cylinder is that number modulo the slot count. The open screen's panels sit in
+    /// a run of slots (<see cref="First"/>, <see cref="Count"/> of them); the player can choose only those, and the
+    /// ring turns toward the chosen one. Pure maths, so it is unit tested without Unity.
     /// </summary>
     public sealed class MenuRingState
     {
-        /// <summary>Below this distance from the chosen panel the turn is treated as finished.</summary>
+        /// <summary>Below this distance from the chosen slot the turn is treated as finished.</summary>
         public const float SettleDistance = 0.0005f;
 
+        /// <summary>First slot of the open screen (unwrapped).</summary>
+        public int First { get; private set; }
+
+        /// <summary>How many panels the open screen has.</summary>
         public int Count { get; private set; }
 
-        /// <summary>The chosen panel. Left/Right change it at once; the ring then turns toward it.</summary>
+        /// <summary>The chosen slot (unwrapped). Left/Right change it at once; the ring then turns toward it.</summary>
         public int Index { get; private set; }
 
-        /// <summary>The ring's position in panels: 1.5 means halfway from panel 1 to panel 2.</summary>
+        /// <summary>The ring's position in slots: 1.5 means halfway from slot 1 to slot 2.</summary>
         public float Position { get; private set; }
 
         public bool IsSettled => Mathf.Abs(Index - Position) < SettleDistance;
+        public bool CanTurnLeft => Index > First;
+        public bool CanTurnRight => Index < First + Count - 1;
 
-        /// <summary>Shows a new list of panels, starting on the first, with no turn.</summary>
+        /// <summary>The chosen panel within the open screen (0 = its first panel).</summary>
+        public int PanelIndex => Index - First;
+
+        /// <summary>Starts over at slot 0 with a screen of <paramref name="count"/> panels, no turn.</summary>
         public void Reset(int count)
         {
-            Count = Mathf.Max(0, count);
-            Index = 0;
             Position = 0f;
+            Show(0, count, 0);
+        }
+
+        /// <summary>
+        /// Opens a screen whose panels sit in slots <paramref name="first"/> onward and chooses slot
+        /// <paramref name="select"/>. The ring keeps its position and turns there.
+        /// </summary>
+        public void Show(int first, int count, int select)
+        {
+            First = first;
+            Count = Mathf.Max(0, count);
+            Index = Count == 0 ? first : Mathf.Clamp(select, first, first + Count - 1);
         }
 
         /// <summary>Chooses the next (+1) or previous (-1) panel. Returns false at either end, where nothing happens.</summary>
         public bool Move(int direction)
         {
             if (Count == 0 || direction == 0) return false;
-            int next = Mathf.Clamp(Index + (direction > 0 ? 1 : -1), 0, Count - 1);
+            int next = Mathf.Clamp(Index + (direction > 0 ? 1 : -1), First, First + Count - 1);
             if (next == Index) return false;
             Index = next;
             return true;
         }
 
-        /// <summary>Turns toward the chosen panel. Frame-rate independent: <c>1 - exp(-rate * dt)</c> of the gap closes per frame.</summary>
+        /// <summary>Turns toward the chosen slot. Frame-rate independent: <c>1 - exp(-rate * dt)</c> of the gap closes per frame.</summary>
         public void Tick(float deltaTime, float turnRate)
         {
-            if (Count == 0) return;
             float k = 1f - Mathf.Exp(-Mathf.Max(0f, turnRate) * Mathf.Max(0f, deltaTime));
             Position += (Index - Position) * k;
             if (IsSettled) Position = Index;
         }
 
-        /// <summary>The ring angle of a panel, in degrees. Positive is screen-left, as everywhere on the cylinder.</summary>
-        public float AngleOf(int panel, float spacingDegrees) => -(panel - Position) * spacingDegrees;
+        /// <summary>Degrees from one slot's centre to the next: the full circle shared by the slots.</summary>
+        public static float SpacingFor(int slotCount) => 360f / Mathf.Max(1, slotCount);
+
+        /// <summary>Which of the cylinder's slots an unwrapped slot number lands on (0 .. slotCount - 1).</summary>
+        public static int WrapSlot(int slot, int slotCount)
+        {
+            int n = Mathf.Max(1, slotCount);
+            return ((slot % n) + n) % n;
+        }
 
         /// <summary>
-        /// Only the chosen panel and the one turning in need to be drawn: anything a whole step or more away is
-        /// round the back of the ring.
+        /// The ring angle of cylinder slot <paramref name="surface"/> now, in degrees between -180 and 180: 0 = in
+        /// front, positive = screen-left (as everywhere on the cylinder), so the next slot waits on the right.
         /// </summary>
-        public bool IsInView(int panel) => panel >= 0 && panel < Count && Mathf.Abs(panel - Position) < 1f;
+        public float AngleOfSurface(int surface, int slotCount) =>
+            Mathf.DeltaAngle(0f, -(surface - Position) * SpacingFor(slotCount));
 
-        /// <summary>
-        /// Degrees from one panel's centre to the next: the panel's own bend plus a gap. At rest a neighbour's near
-        /// edge is then <c>bend / 2 + gap</c> round the ring. A camera outside the ring only sees the front up to its
-        /// "horizon" (<c>acos(radius / camera distance from the centre)</c>, about 70 degrees in the menu), so any gap
-        /// that puts the near edge past that keeps neighbours fully out of view.
-        /// </summary>
-        public static float SpacingFor(float panelBendDegrees, float gapDegrees) =>
-            Mathf.Max(0f, panelBendDegrees) + Mathf.Max(0f, gapDegrees);
+        /// <summary>How many slot steps round the ring a cylinder slot is from the front (0 = in front, 3 = behind for 6).</summary>
+        public float StepsFromFront(int surface, int slotCount) =>
+            Mathf.Abs(AngleOfSurface(surface, slotCount)) / SpacingFor(slotCount);
 
         /// <summary>How far round the ring (degrees) a camera at <paramref name="cameraDistanceFromCentre"/> can see.</summary>
         public static float HorizonDegrees(float radius, float cameraDistanceFromCentre) =>

@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3218763bcb3dd974397a113d1d48a4bd, type: 3}
   m_Name: MenuRingProfile
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Menu.MenuRingProfile
-  _panelBendDegrees: 66
-  _gapDegrees: 100
+  _slotCount: 6
+  _gapDegrees: 6
   _turnRate: 9
+  _neighbourBrightness: 0.4
+  _cameraDistance: 14

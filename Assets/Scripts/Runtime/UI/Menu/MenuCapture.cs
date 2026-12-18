@@ -12,7 +12,8 @@ namespace CylinderShooter.Menu
     [RequireComponent(typeof(UIDocument))]
     public sealed class MenuCapture : MonoBehaviour
     {
-        [Tooltip("How many panel slots the image is split into, side by side. Must match the .slot width in MainMenu.uss.")]
+        [Tooltip("How many slot regions the image is split into, side by side: one per glass slot on the ring, so it " +
+                 "must equal the Menu Ring Profile's Slot Count.")]
         [SerializeField, Min(1)] private int _slots = 4;
 
         private UIDocument _document;
@@ -49,6 +50,9 @@ namespace CylinderShooter.Menu
                 Debug.LogWarning($"{nameof(MenuCapture)}: the UI Document has no Source Asset; set it to " +
                                  "UI/Menu/MainMenu unless the screens are built in code.", this);
         }
+
+        /// <summary>Width of one slot region in pixels (panels are moved there by left offset).</summary>
+        public float SlotWidthPixels => Target == null ? 0f : Target.width / (float)_slots;
 
         /// <summary>Slot <paramref name="index"/> as (start, width) across the image, both 0..1.</summary>
         public Vector2 SlotRect(int index) => new Vector2(index / (float)_slots, 1f / _slots);

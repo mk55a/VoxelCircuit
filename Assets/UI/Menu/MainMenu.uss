@@ -20,9 +20,13 @@
     flex-direction: row;
 }
 
-/* One panel = one slot = a quarter of the image. Order in the UXML = order on the ring. */
+/* One panel = one slot region of the image (1024 x 640). MenuRing moves each panel into the region of the ring slot
+   it sits on (an inline "left" offset), so in the UI Builder all panels of a screen start stacked at the left. */
 .slot {
-    width: 25%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1024px;
     height: 100%;
 }
 

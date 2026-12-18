@@ -59,6 +59,17 @@ namespace CylinderShooter.Menu
             _element.EnableInClassList(LockedClass, _locked);
         }
 
+        /// <summary>Moves the panel's element into ring slot <paramref name="slot"/>'s region of the menu image.</summary>
+        public void PlaceInSlot(int slot, float slotWidth)
+        {
+            if (_element == null) return;
+            _element.style.position = Position.Absolute;
+            _element.style.left = slot * slotWidth;
+            _element.style.top = 0f;
+            _element.style.width = slotWidth;
+            _element.style.height = Length.Percent(100f);
+        }
+
         /// <summary>Runs the panel's action. Returns false when locked or when the panel has no action.</summary>
         public bool Activate(IMenuNavigator navigator)
         {

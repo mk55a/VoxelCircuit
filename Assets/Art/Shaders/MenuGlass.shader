@@ -14,6 +14,11 @@ Shader "VoxelCircuit/Menu Glass"
         // Set per panel with a MaterialPropertyBlock by MenuPanelSurface: x = slice start, y = slice width (both in
         // 0..1 across the image), z = panel height / panel width (keeps side lines as thick as top and bottom).
         _UiRect ("UI slice (set by script)", Vector) = (0, 1, 0.625, 0)
+        // Set per panel by MenuPanelSurface: 1 for the panel in front, lower for neighbours round the ring.
+        _Brightness ("Brightness (set by script)", Range(0, 1)) = 1
+        _BackFrame ("Back side: frame brightness (slots seen through the glass)", Range(0, 1)) = 0.25
+        // Set per slot by MenuRing: 1 for slots at the sides, fading to 0 for slots behind the front panel.
+        _BackVisible ("Back side shown (set by script)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -26,7 +31,7 @@ Shader "VoxelCircuit/Menu Glass"
             // Premultiplied blending: the glass darkens what is behind it by its alpha, and everything else is added.
             Blend One OneMinusSrcAlpha
             ZWrite Off
-            Cull Back
+            Cull Off    // both sides: the slots behind are seen from inside the ring, through the front glass
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -43,6 +48,9 @@ Shader "VoxelCircuit/Menu Glass"
                 half4 _FrameColor;
                 half _FrameThickness;
                 float4 _UiRect;
+                half _Brightness;
+                half _BackFrame;
+                half _BackVisible;
             CBUFFER_END
 
             struct Attributes
@@ -66,7 +74,7 @@ Shader "VoxelCircuit/Menu Glass"
                 return output;
             }
 
-            half4 Frag(Varyings input) : SV_Target
+            half4 Frag(Varyings input, bool isFront : SV_IsFrontFace) : SV_Target
             {
                 float2 uv = saturate(input.uv);
                 half3 ui = SAMPLE_TEXTURE2D(_UiTex, sampler_UiTex, float2(_UiRect.x + uv.x * _UiRect.y, uv.y)).rgb;
@@ -76,7 +84,11 @@ Shader "VoxelCircuit/Menu Glass"
                 half frame = (uv.y < _FrameThickness || uv.y > 1.0 - _FrameThickness ||
                               uv.x < side || uv.x > 1.0 - side) ? 1.0 : 0.0;
 
-                half3 colour = _GlassColor.rgb * _GlassColor.a + ui * _UiTint.rgb + frame * _FrameColor.rgb;
+                // Inside face (a slot behind, seen through the front glass): only a faint frame, no text, no tint,
+                // so the ring reads as a whole cylinder without the back panels' writing showing through mirrored.
+                if (!isFront) return half4(frame * _FrameColor.rgb * _Brightness * _BackFrame * _BackVisible, 0.0);
+
+                half3 colour = _GlassColor.rgb * _GlassColor.a + (ui * _UiTint.rgb + frame * _FrameColor.rgb) * _Brightness;
                 return half4(colour, _GlassColor.a);
             }
             ENDHLSL

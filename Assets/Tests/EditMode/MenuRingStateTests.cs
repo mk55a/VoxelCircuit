@@ -6,7 +6,7 @@ namespace CylinderShooter.Tests
     public sealed class MenuRingStateTests
     {
         [Test]
-        public void Reset_StartsOnTheFirstPanel_Settled()
+        public void Reset_StartsOnSlotZero_Settled()
         {
             var ring = new MenuRingState();
             ring.Reset(3);
@@ -16,7 +16,7 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void Move_StopsAtBothEnds()
+        public void Move_StaysWithinTheOpenScreen()
         {
             var ring = new MenuRingState();
             ring.Reset(2);
@@ -27,7 +27,7 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void Move_OnAnEmptyRing_DoesNothing()
+        public void Move_OnAnEmptyScreen_DoesNothing()
         {
             var ring = new MenuRingState();
             ring.Reset(0);
@@ -35,7 +35,22 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void Tick_TurnsTowardTheChosenPanel_AndSettlesOnIt()
+        public void Show_OpensAScreenFurtherRound_AndTheRingTurnsThere()
+        {
+            var ring = new MenuRingState();
+            ring.Reset(2);                  // Home: slots 0-1
+            ring.Show(2, 3, 2);             // Play: slots 2-4, Level 1 chosen
+            Assert.AreEqual(0f, ring.Position, "it turns, it does not jump");
+            Assert.AreEqual(0, ring.PanelIndex);
+            Assert.IsFalse(ring.CanTurnLeft);
+            Assert.IsTrue(ring.CanTurnRight);
+            for (int i = 0; i < 200; i++) ring.Tick(0.05f, 10f);
+            Assert.AreEqual(2f, ring.Position);
+            Assert.IsFalse(ring.Move(-1), "Home's slots are not part of Play");
+        }
+
+        [Test]
+        public void Tick_TurnsTowardTheChosenSlot_AndSettlesOnIt()
         {
             var ring = new MenuRingState();
             ring.Reset(3);
@@ -61,47 +76,29 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void AngleOf_PutsTheNextPanelScreenRight()
+        public void TheNextSlot_WaitsOnTheRight_AndTheRingWrapsRound()
         {
             var ring = new MenuRingState();
-            ring.Reset(3);
-            Assert.AreEqual(0f, ring.AngleOf(0, 160f));
-            Assert.AreEqual(-160f, ring.AngleOf(1, 160f), "negative angle = screen-right on the cylinder");
+            ring.Reset(1);
+            Assert.AreEqual(0f, ring.AngleOfSurface(0, 6));
+            Assert.AreEqual(-60f, ring.AngleOfSurface(1, 6), 1e-4f, "negative angle = screen-right on the cylinder");
+            Assert.AreEqual(60f, ring.AngleOfSurface(5, 6), 1e-4f, "the last slot is on the left, round the ring");
+            Assert.AreEqual(180f, UnityEngine.Mathf.Abs(ring.AngleOfSurface(3, 6)), 1e-4f, "directly behind");
+            Assert.AreEqual(3f, ring.StepsFromFront(3, 6), 1e-4f);
         }
 
         [Test]
-        public void IsInView_OnlyTheChosenPanelAndTheOneTurningIn()
+        public void SlotNumbers_WrapOntoTheCylinder()
         {
-            var ring = new MenuRingState();
-            ring.Reset(3);
-            Assert.IsTrue(ring.IsInView(0));
-            Assert.IsFalse(ring.IsInView(1), "a neighbour at rest is round the back");
-            ring.Move(1);
-            ring.Tick(0.02f, 10f);
-            Assert.IsTrue(ring.IsInView(0));
-            Assert.IsTrue(ring.IsInView(1));
-            Assert.IsFalse(ring.IsInView(2));
+            Assert.AreEqual(1, MenuRingState.WrapSlot(7, 6));
+            Assert.AreEqual(5, MenuRingState.WrapSlot(-1, 6));
+            Assert.AreEqual(60f, MenuRingState.SpacingFor(6));
         }
 
         [Test]
-        public void SpacingFor_IsTheBendPlusTheGap()
+        public void HorizonDegrees_IsWhatTheCameraSeesRoundTheRing()
         {
-            Assert.AreEqual(166f, MenuRingState.SpacingFor(66f, 100f));
-        }
-
-        [Test]
-        public void TheDefaultMenu_KeepsNeighboursBeyondTheHorizon()
-        {
-            // Radius 6, camera 10.8 m in front of the panel: the camera sees about 69 degrees round the ring.
-            float horizon = MenuRingState.HorizonDegrees(6f, 16.8f);
-            Assert.AreEqual(69f, horizon, 1f);
-            float nearEdge = MenuRingState.SpacingFor(66f, 100f) - 66f * 0.5f;
-            Assert.Greater(nearEdge, horizon);
-        }
-
-        [Test]
-        public void HorizonDegrees_IsZeroInsideTheRing()
-        {
+            Assert.AreEqual(69f, MenuRingState.HorizonDegrees(6f, 16.8f), 1f);
             Assert.AreEqual(0f, MenuRingState.HorizonDegrees(6f, 3f));
         }
     }

@@ -56,6 +56,10 @@ namespace CylinderShooter.Editor
         public const string ScreenPanel = UiFolder + "/Screen_Panel.asset";
         public const string SkyMaterial = EnvironmentMaterialsFolder + "/Sky_LowCloud.mat";
         public const string ScoreProfile = TuningFolder + "/Scoring/ScoreProfile.asset";
+        public const string MenuHelixProfile = UiTuningFolder + "/MenuHelixProfile.asset";
+        public const string MenuHelixMesh = "Assets/Art/Menu/Menu_Helix.asset";
+        public const string MenuHelixMaterial = UiMaterialsFolder + "/Menu_Helix.mat";
+        public const string MenuGlowMaterial = UiMaterialsFolder + "/Menu_Glow.mat";
         public const string HudProfile = UiTuningFolder + "/HudProfile.asset";
         public const string HudUxml = UiFolder + "/Hud/Hud.uxml";
         public const string HudPrefab = PrefabsFolder + "/UI/Hud.prefab";

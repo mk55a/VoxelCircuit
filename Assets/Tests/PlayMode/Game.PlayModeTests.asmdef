@@ -3,7 +3,8 @@
     "rootNamespace": "CylinderShooter.Tests",
     "references": [
         "Game.Core",
-        "Game.Runtime"
+        "Game.Runtime",
+        "Unity.InputSystem"
     ],
     "optionalUnityReferences": [
         "TestAssemblies"

@@ -26,13 +26,13 @@ namespace CylinderShooter.Editor
         public const string PlayScreen = "screen-play";
         public const string BackHint = "hint-back";
 
-        // The menu image: 4 slots of 1024 x 640 pixels side by side. A slot is one panel's flat layout.
-        public const int Slots = 4;
+        // The menu image: one region of 1024 x 640 pixels per glass slot on the ring (MenuRingProfile.SlotCount),
+        // side by side. Most panels one screen may have: half the ring, so two screens fit while the ring turns.
+        public const int MaxPanelsPerScreen = 3;
         private const int SlotWidth = 1024;
         private const int SlotHeight = 640;
 
-        private const float MenuRadius = 6f;              // metres; small, so the panels curve strongly
-        private const float CameraDistance = 10.8f;       // from the front panel: the panel fills about half the screen height
+        private const float MenuRadius = 9f;              // metres, for a new Menu_Cylinder; tune it there afterwards
         private const float CameraFieldOfView = 40f;
 
         private const string Level1Scene = "GameDirector";
@@ -64,7 +64,7 @@ namespace CylinderShooter.Editor
             }
             var cylinder = LoadOrCreateMenuCylinder();
             var profile = LoadOrCreate<MenuRingProfile>(ProjectPaths.MenuRingProfile);
-            var image = LoadOrCreateMenuImage();
+            var image = LoadOrCreateMenuImage(profile.SlotCount);
             var glass = LoadOrCreateGlassMaterial(image);
             var imagePanel = LoadOrCreateImagePanel(theme, image);
             var screenPanel = LoadOrCreateScreenPanel(theme);
@@ -72,8 +72,8 @@ namespace CylinderShooter.Editor
 
             // 2. The scene.
             SetUpEnvironment();
-            CreateMenuCamera();
-            var capture = CreateMenuUi(imagePanel, menuUxml, out var home, out _);
+            CreateMenuCamera(cylinder.Radius + profile.CameraDistance);
+            var capture = CreateMenuUi(imagePanel, menuUxml, profile.SlotCount, out var home, out _);
             var hints = CreateKeyHints(screenPanel, hintsUxml);
             CreateRing(profile, cylinder, glass, capture, home, hints);
 
@@ -108,12 +108,23 @@ namespace CylinderShooter.Editor
             return cylinder;
         }
 
-        private static RenderTexture LoadOrCreateMenuImage()
+        private static RenderTexture LoadOrCreateMenuImage(int slots)
         {
             var existing = AssetDatabase.LoadAssetAtPath<RenderTexture>(ProjectPaths.MenuCaptureTexture);
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                // One region per ring slot: resize when the slot count changed.
+                if (existing.width != SlotWidth * slots || existing.height != SlotHeight)
+                {
+                    existing.Release();
+                    existing.width = SlotWidth * slots;
+                    existing.height = SlotHeight;
+                    EditorUtility.SetDirty(existing);
+                }
+                return existing;
+            }
             ProjectPaths.EnsureFolder(ProjectPaths.MenuUiFolder);
-            var image = new RenderTexture(SlotWidth * Slots, SlotHeight, 24, RenderTextureFormat.ARGB32)
+            var image = new RenderTexture(SlotWidth * slots, SlotHeight, 24, RenderTextureFormat.ARGB32)
             {
                 name = "Menu_Capture",
                 useMipMap = true,            // smaller copies for the parts of the panel that lean away: no shimmer
@@ -194,10 +205,10 @@ namespace CylinderShooter.Editor
         }
 
         /// <summary>The camera the player sees through: outside the ring, looking at the front panel.</summary>
-        private static void CreateMenuCamera()
+        private static void CreateMenuCamera(float distanceFromCentre)
         {
             var go = new GameObject("Main Camera") { tag = "MainCamera" };
-            go.transform.SetPositionAndRotation(new Vector3(0f, 0f, MenuRadius + CameraDistance), Quaternion.Euler(0f, 180f, 0f));
+            go.transform.SetPositionAndRotation(new Vector3(0f, 0f, distanceFromCentre), Quaternion.Euler(0f, 180f, 0f));
             var camera = go.AddComponent<Camera>();
             camera.fieldOfView = CameraFieldOfView;
             camera.nearClipPlane = 0.3f;
@@ -210,7 +221,8 @@ namespace CylinderShooter.Editor
         /// "Menu UI": the UI Document that draws MainMenu.uxml into the menu image, and under it the logic objects:
         /// one MenuScreen per screen, one MenuPanel (plus its action) per panel, each naming its UXML element.
         /// </summary>
-        private static MenuCapture CreateMenuUi(PanelSettings panel, VisualTreeAsset uxml, out MenuScreen home, out MenuScreen play)
+        private static MenuCapture CreateMenuUi(PanelSettings panel, VisualTreeAsset uxml, int slots, out MenuScreen home,
+            out MenuScreen play)
         {
             var go = new GameObject("Menu UI");
             go.SetActive(false);   // fill everything in first; the UI Document builds its visual tree when switched on
@@ -218,7 +230,7 @@ namespace CylinderShooter.Editor
             document.panelSettings = panel;
             document.visualTreeAsset = uxml;
             var capture = go.AddComponent<MenuCapture>();
-            SetInt(capture, "_slots", Slots);
+            SetInt(capture, "_slots", slots);
 
             home = CreateScreen(go.transform, "Screen Home", HomeScreen);
             play = CreateScreen(go.transform, "Screen Play", PlayScreen);
@@ -288,11 +300,11 @@ namespace CylinderShooter.Editor
             var menu = ring.AddComponent<MenuRing>();
 
             float bend = profile.PanelBendDegrees;
-            float spacing = MenuRingState.SpacingFor(bend, profile.GapDegrees);
-            float arcLength = MenuRadius * bend * Mathf.Deg2Rad;
+            float spacing = MenuRingState.SpacingFor(profile.SlotCount);
+            float arcLength = cylinder.Radius * bend * Mathf.Deg2Rad;
             float halfHeight = arcLength * SlotHeight / SlotWidth * 0.5f;
             var surfaces = new List<MenuPanelSurface>();
-            for (int i = 0; i < Slots; i++)
+            for (int i = 0; i < profile.SlotCount; i++)
             {
                 var slot = new GameObject($"Panel Slot {i + 1}", typeof(MeshFilter), typeof(MeshRenderer));
                 slot.SetActive(false);   // fill in the fields first; CylinderBand checks them as soon as it is on
@@ -322,10 +334,14 @@ namespace CylinderShooter.Editor
             menuSo.FindProperty("_capture").objectReferenceValue = capture;
             menuSo.FindProperty("_firstScreen").objectReferenceValue = home;
             menuSo.FindProperty("_keyHints").objectReferenceValue = hints;
+            var mainCamera = Camera.main;
+            if (mainCamera != null) menuSo.FindProperty("_camera").objectReferenceValue = mainCamera.transform;
             var list = menuSo.FindProperty("_surfaces");
             list.arraySize = surfaces.Count;
             for (int i = 0; i < surfaces.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = surfaces[i];
             menuSo.ApplyModifiedPropertiesWithoutUndo();
+
+            MenuHelixBuilder.Create(menu);   // the centrepiece: voxel helix and core column, turning with the ring
         }
 
         /// <summary>The menu is the first scene of the build; Level 1 (GameDirector) must be in the list to be loaded.</summary>

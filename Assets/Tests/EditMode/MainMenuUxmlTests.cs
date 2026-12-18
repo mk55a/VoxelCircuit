@@ -37,7 +37,7 @@ namespace CylinderShooter.Tests
             var root = CloneMenu();
             var screens = root.Query(className: MenuRing.ScreenClass).ToList();
             Assert.AreEqual(2, screens.Count);
-            foreach (var screen in screens) Assert.LessOrEqual(screen.childCount, MainMenuBuilder.Slots, screen.name);
+            foreach (var screen in screens) Assert.LessOrEqual(screen.childCount, MainMenuBuilder.MaxPanelsPerScreen, screen.name);
         }
 
         [Test]
