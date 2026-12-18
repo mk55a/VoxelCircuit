@@ -24,7 +24,7 @@ namespace CylinderShooter.Tests
 
     /// <summary>
     /// The menu ring with a fake keyboard and a small UI Toolkit tree built in code: two screens (Home: Play,
-    /// Controls; Play: Level 1, Level 2 locked), two glass surfaces, a small menu image.
+    /// Controls; Play: Level 1, Level 2 locked) on a ring of six glass slots.
     /// </summary>
     public sealed class MenuRingTests
     {
@@ -37,6 +37,11 @@ namespace CylinderShooter.Tests
         private VisualElement _playElement;
         private VisualElement _level2Element;
         private VisualElement _backHint;
+        private VisualElement _arrowLeft;
+        private VisualElement _arrowRight;
+        private VisualElement _level1Element;
+        private Transform _turntable;
+        private const int SlotCount = 6;
         private readonly List<MenuPanelSurface> _surfaces = new List<MenuPanelSurface>();
 
         [SetUp]
@@ -46,14 +51,14 @@ namespace CylinderShooter.Tests
             root.SetActive(false);   // fill every field first, then wake everything up together
 
             var panelSettings = Track(ScriptableObject.CreateInstance<PanelSettings>());
-            panelSettings.targetTexture = Track(new RenderTexture(64, 20, 0));
+            panelSettings.targetTexture = Track(new RenderTexture(60, 10, 0));
 
             var ui = new GameObject("Menu UI");
             ui.transform.SetParent(root.transform);
             var document = ui.AddComponent<UIDocument>();
             document.panelSettings = panelSettings;
             var capture = ui.AddComponent<MenuCapture>();
-            Set(capture, "_slots", 2);
+            Set(capture, "_slots", SlotCount);
 
             _home = MakeScreen(ui, "Home", "screen-home");
             _play = MakeScreen(ui, "Play", "screen-play");
@@ -66,7 +71,7 @@ namespace CylinderShooter.Tests
             Set(Panel(_play, "Level 2", "panel-level-2"), "_locked", true);
 
             var cylinder = Track(ScriptableObject.CreateInstance<CylinderConfig>());
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < SlotCount; i++)
             {
                 var slot = new GameObject($"Slot {i}", typeof(MeshFilter), typeof(MeshRenderer));
                 slot.transform.SetParent(root.transform);
@@ -89,6 +94,9 @@ namespace CylinderShooter.Tests
             Set(_ring, "_surfaces", new List<MenuPanelSurface>(_surfaces));
             Set(_ring, "_firstScreen", _home);
             Set(_ring, "_keyHints", hints);
+            _turntable = new GameObject("Turntable").transform;
+            _turntable.SetParent(root.transform);
+            Set(_ring, "_turntable", _turntable);
             root.SetActive(true);
 
             // The visual trees exist once the documents are on; give them the elements the UXML would have.
@@ -96,9 +104,11 @@ namespace CylinderShooter.Tests
             Element(_homeElement, "panel-play");
             Element(_homeElement, "panel-controls");
             _playElement = Element(document.rootVisualElement, "screen-play", MenuRing.ScreenClass);
-            Element(_playElement, "panel-level-1");
+            _level1Element = Element(_playElement, "panel-level-1");
             _level2Element = Element(_playElement, "panel-level-2");
             _backHint = Element(hintsDocument.rootVisualElement, "hint-back");
+            _arrowLeft = Element(hintsDocument.rootVisualElement, "arrow-left");
+            _arrowRight = Element(hintsDocument.rootVisualElement, "arrow-right");
         }
 
         [TearDown]
@@ -111,49 +121,64 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
-        public IEnumerator Starts_OnHome_WithOnlyTheFirstPanelShown()
+        public IEnumerator Starts_OnHome_WithEverySlotOfTheRingDrawn()
         {
             yield return null;
             Assert.AreSame(_home, _ring.Current);
             Assert.IsTrue(Shown(_homeElement));
             Assert.IsFalse(Shown(_playElement), "screens other than the first start hidden");
-            Assert.IsTrue(Visible(0));
-            Assert.IsFalse(Visible(1), "a neighbour at rest is round the back of the ring");
+            for (int i = 0; i < SlotCount; i++) Assert.IsTrue(Visible(i), $"slot {i} is part of the ring");
+            Assert.AreEqual(1f, _surfaces[1].BackVisible, "a side slot keeps its inside");
+            Assert.AreEqual(0f, _surfaces[3].BackVisible, "the slot right behind the front panel hides its inside");
+            Assert.AreEqual(0f, _surfaces[2].BackVisible, "so do the slots behind at 120 degrees (default limit 100)");
+            Assert.AreEqual(0f, Angle(0), 0.1f, "Play in front");
+            Assert.AreEqual(-60f, Angle(1), 0.1f, "Controls waits on the right");
             Assert.IsFalse(Shown(_backHint), "nothing to go back to on Home");
+            Assert.IsFalse(Shown(_arrowLeft), "nothing to the left of Play");
+            Assert.IsTrue(Shown(_arrowRight), "Controls is to the right");
         }
 
         [UnityTest]
-        public IEnumerator Next_TurnsTheRing_AndSettlesOnTheNextPanel()
+        public IEnumerator Next_TurnsTheRing_AndSettlesOnTheNextSlot()
         {
             yield return null;
             _input.Next = true;
-            yield return null;
-            yield return null;
-            Assert.IsTrue(Visible(0) && Visible(1), "both panels show while the ring turns");
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.AreEqual(1, _ring.State.Index);
             Assert.IsTrue(_ring.State.IsSettled);
-            Assert.IsFalse(Visible(0), "the old panel has gone round the back");
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _surfaces[1].transform.localEulerAngles.y), 0.1f,
-                "the chosen panel faces the camera");
+            Assert.AreEqual(0f, Angle(1), 0.1f, "Controls faces the camera");
+            Assert.AreEqual(60f, Angle(0), 0.1f, "Play has turned to the left, still on the ring");
+            Assert.AreEqual(60f, Mathf.DeltaAngle(0f, _turntable.localEulerAngles.y), 0.1f,
+                "the centrepiece turned with the ring");
+            Assert.IsTrue(Shown(_arrowLeft));
+            Assert.IsFalse(Shown(_arrowRight), "Home has nothing after Controls");
         }
 
         [UnityTest]
-        public IEnumerator Enter_OnPlay_OpensTheLevels_AndBackspaceReturns()
+        public IEnumerator Enter_OnPlay_TurnsToTheLevels_InTheNextSlots_AndBackspaceTurnsBack()
         {
             yield return null;
             _input.Confirm = true;
             yield return null;
             Assert.AreSame(_play, _ring.Current);
+            Assert.AreEqual(2, _ring.State.First, "the levels go in the slots after Home's two");
             Assert.IsTrue(Shown(_playElement));
-            Assert.IsFalse(Shown(_homeElement));
+            Assert.IsTrue(Shown(_homeElement), "Home stays visible while the ring turns away from it");
+            Assert.AreEqual(2f * 10f, _level1Element.style.left.value.value, 0.01f, "Level 1 drawn in slot 2's region");
             Assert.IsTrue(Shown(_backHint));
 
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.AreEqual(0f, Angle(2), 0.1f, "Level 1's slot is in front");
+            Assert.IsFalse(Shown(_homeElement), "Home is cleared once the turn ends");
+            Assert.IsFalse(Shown(_arrowLeft), "Level 1 is the first level");
+            Assert.IsTrue(Shown(_arrowRight));
+
             _input.Back = true;
-            yield return null;
+            yield return new WaitForSecondsRealtime(1.5f);
             Assert.AreSame(_home, _ring.Current);
-            Assert.IsTrue(Shown(_homeElement));
+            Assert.AreEqual(0f, Angle(0), 0.1f, "back on Play");
             Assert.IsFalse(Shown(_backHint));
+            Assert.IsFalse(Shown(_playElement));
         }
 
         [UnityTest]
@@ -161,7 +186,7 @@ namespace CylinderShooter.Tests
         {
             yield return null;
             _input.Confirm = true;            // open Play
-            yield return null;
+            yield return new WaitForSecondsRealtime(1.5f);
             Assert.IsTrue(_level2Element.ClassListContains(MenuPanel.LockedClass));
             Assert.IsFalse(_play.Panels[1].Activate(_ring));
             Assert.AreSame(_play, _ring.Current);
@@ -178,6 +203,8 @@ namespace CylinderShooter.Tests
             yield return null;
             Assert.AreSame(_home, _ring.Current);
         }
+
+        private float Angle(int surface) => Mathf.DeltaAngle(0f, _surfaces[surface].transform.localEulerAngles.y);
 
         private bool Visible(int surface) => _surfaces[surface].GetComponent<MeshRenderer>().enabled;
 

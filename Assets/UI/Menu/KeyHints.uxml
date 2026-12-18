@@ -1,7 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <!-- Flat on the screen (not on the glass): the menu keys, bottom right. MenuKeyHints shows "hint-back" only
-         when there is somewhere to go back to. -->
+    <!-- Flat on the screen (not on the glass): the menu keys, bottom right, and two direction arrows beside the
+         front panel. MenuKeyHints shows "hint-back" only when there is somewhere to go back to, and each arrow only
+         when the ring can turn that way. -->
     <Style src="KeyHints.uss" />
+    <ui:VisualElement name="arrow-left" class="arrow arrow-left" picking-mode="Ignore" />
+    <ui:VisualElement name="arrow-right" class="arrow arrow-right" picking-mode="Ignore" />
     <ui:VisualElement name="hints" class="hints" picking-mode="Ignore">
         <ui:VisualElement class="hint">
             <ui:Label text="LEFT / RIGHT" class="key" />

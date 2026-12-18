@@ -29,3 +29,26 @@
     font-size: 22px;
     color: rgb(158, 238, 255);
 }
+
+/* Direction arrows: a square with two borders, turned 45 degrees, makes a chevron. Move them with left / right. */
+.arrow {
+    position: absolute;
+    top: 50%;
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    border-color: rgb(111, 227, 255);
+    rotate: 45deg;
+}
+
+.arrow-left {
+    left: 27%;
+    border-left-width: 5px;
+    border-bottom-width: 5px;
+}
+
+.arrow-right {
+    right: 27%;
+    border-right-width: 5px;
+    border-top-width: 5px;
+}

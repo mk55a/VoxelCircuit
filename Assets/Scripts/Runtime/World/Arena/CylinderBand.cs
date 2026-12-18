@@ -51,6 +51,7 @@ namespace CylinderShooter.Arena
 
         private Mesh _mesh;
         private bool _dirty = true;
+        private float _builtRadius = float.NaN;
 
         public CylinderConfig Cylinder => _cylinder;
 
@@ -65,6 +66,7 @@ namespace CylinderShooter.Arena
         {
             arcDegrees = Mathf.Clamp(arcDegrees, 1f, 360f);
             tileWidth = Mathf.Max(0.1f, tileWidth);
+            if (!Mathf.Approximately(_builtRadius, Radius)) _dirty = true;   // the cylinder asset's radius was changed
             if (_shape == CylinderBandShape.Wall && Mathf.Approximately(_startAngleDegrees, startAngleDegrees) &&
                 Mathf.Approximately(_arcDegrees, arcDegrees) && Mathf.Approximately(_bottom, bottom) &&
                 Mathf.Approximately(_top, top) && Mathf.Approximately(_tileWidth, tileWidth))
@@ -109,6 +111,7 @@ namespace CylinderShooter.Arena
             }
 
             float radius = _cylinder.Radius + _radiusOffset;
+            _builtRadius = radius;
             float start = _startAngleDegrees * Mathf.Deg2Rad;
             float arc = _arcDegrees * Mathf.Deg2Rad;
             var data = _shape == CylinderBandShape.Wall

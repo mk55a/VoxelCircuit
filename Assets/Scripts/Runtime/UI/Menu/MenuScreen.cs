@@ -29,8 +29,15 @@ namespace CylinderShooter.Menu
             enabled = false;
         }
 
-        /// <summary>Shows or hides this screen's element under <paramref name="root"/>, and binds its panels to their elements.</summary>
-        public void Show(VisualElement root, bool visible)
+        /// <summary>Hides this screen's element under <paramref name="root"/>.</summary>
+        public void Show(VisualElement root, bool visible) => Show(root, visible, 0, 1, 0f);
+
+        /// <summary>
+        /// Shows or hides this screen's element under <paramref name="root"/>. When shown, its panels are bound to their
+        /// elements and moved into the menu image's slot regions: panel i into ring slot <paramref name="firstSlot"/> + i
+        /// (wrapped round <paramref name="slotCount"/>), each region <paramref name="slotWidth"/> pixels wide.
+        /// </summary>
+        public void Show(VisualElement root, bool visible, int firstSlot, int slotCount, float slotWidth)
         {
             var element = root?.Q(_elementName);
             if (element == null)
@@ -41,7 +48,12 @@ namespace CylinderShooter.Menu
             element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible) return;
             for (int i = 0; i < _panels.Count; i++)
-                if (_panels[i] != null) _panels[i].Bind(element);
+            {
+                if (_panels[i] == null) continue;
+                _panels[i].Bind(element);
+                if (slotWidth > 0f)
+                    _panels[i].PlaceInSlot(Core.UI.MenuRingState.WrapSlot(firstSlot + i, slotCount), slotWidth);
+            }
         }
     }
 }
