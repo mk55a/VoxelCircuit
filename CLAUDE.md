@@ -87,6 +87,17 @@ Ships and enemies are built from cubes (voxels) and break back into cubes when d
 - **Setup steps must be click-by-click**: exact menu paths, which object gets which component, what goes in each field.
   Unity UI steps that sound simple (gradient editors, object pickers for meshes inside `.obj` files) have caused confusion.
   Offer an editor tool when a setup is long.
+- **Dev log for every feature (owner's rule, 2026-11-30):** the owner writes up how the game was actually built. Each
+  feature has `Docs/DevLog/NN-feature/log.md` (requirements, numbered decisions with who proposed/decided and why,
+  optimisation measured in builds, dated progress, a **shot list**) and a `media/` folder; the index is
+  `Docs/DevLog/README.md`. Start the log when the feature starts, add to it as work happens, and tell the owner which
+  shots to take at each step (including building and uploading releases). Same honesty rules as the case study below.
+- **Case study:** the owner is documenting how the game director / level design problem was solved. Whenever a requirement
+  or decision about it changes, add an entry to `Docs/CaseStudies/GameDirector/decision-log.md` (never rewrite old ones;
+  mark them *Superseded*), update `scenarios.md`, and copy `Docs/Design/GameDirector.md` into `history/` before a new
+  version. Say honestly who asked for and who proposed what, and leave *Result* empty until there is real evidence.
+  **When a decision is made or something is about to be replaced, remind the owner to take a screen recording first**, and say
+  exactly what to show (scene, keys, what to look at) and which log entry it belongs to.
 - Before a big visual change, show options (mock-ups) and let the owner choose.
 - **Copyright:** don't recreate existing ships, characters, logos or designs (for example the Swordfish II or the
   Endurance were declined); design original ones instead.
@@ -98,13 +109,30 @@ Ships and enemies are built from cubes (voxels) and break back into cubes when d
 ### Assemblies and folders (`Assets/Scripts`)
 | Assembly | Folder | Holds | References |
 |---|---|---|---|
-| `Game.Core` | `Scripts/Core` | Pure logic: `CylinderSpace`, `CylinderPosition`, `ShipMotor`, `ShipFacing`, `BoostAbility`, `ChaserSteering`, `CylinderContact`, `Overlap`, `ObjectPool<T>`, `ServiceLocator`, `Targets` (`IDamageable`, `ITargetRegistry`), `PlayerLifeState`, `FireRateLimiter`, `FireSideSelector`, `DebrisMath`, `PulseMath`, `ThrusterMath`/`ThrusterLevel`/`ExhaustState`, `ShockwaveFront`/`IShockwaveSettings`, `CylinderMeshBuilder` | UnityEngine (maths types) |
-| `Game.Runtime` (root namespace `CylinderShooter`) | `Scripts/Runtime` | Components: `Ship/*`, `Combat/*` (incl. `Shockwave/*`), `Enemies/*`, `Formations/*`, `Effects/*` (incl. `Exhaust/*`), `Cam/*`, `Arena/*`, `City/*`, `CylinderConfig`, FPS overlay | Game.Core, InputSystem |
+| `Game.Core` | `Scripts/Core` | Pure logic, in `UI/Menu/` (`MenuRingState`, `IMenuInput`), `Cylinder/` (`CylinderSpace`, `CylinderPosition`, `CylinderContact`, `CylinderMotion`, `Overlap`, `CylinderMeshBuilder`), `Player/Ship/` (`ShipMotor`, `ShipFacing`, `BoostAbility`, `IShipTuning`; `Thruster/`: `ThrusterMath`/`ThrusterLevel`/`ExhaustState`), `Player/Life/` (`PlayerLifeState` (+ `Dead`, `CompleteRespawn`), `ILivesReadout`), `Player/Death/` (`DeathSequenceState`, `IDeathSettings`), `Player/Shockwave/` (`ShockwaveFront`/`IShockwaveSettings`), `Scoring/` (`ScoreKeeper`, `BonusMultiplier`, `RollingCounter`, `BounceTrain`, `IScoreReadout`, `IKillReport`, `BestScoreBook`), `Combat/` (`Targets` (`IDamageable`, `ITargetRegistry`), `IDestructible`, `DestructionEvent` (+ `DestructionCause`, `IBlastTarget`), `IContactHazard`, `FireRateLimiter`, `FireSideSelector`), `Enemies/` (`ChaserSteering`), `Effects/` (`DebrisMath`, `PulseMath`), `Common/` (`ObjectPool<T>`, `ServiceLocator`) | UnityEngine (maths types) |
+| `Game.Runtime` (root namespace `CylinderShooter`) | `Scripts/Runtime` | Components, in `Player/Ship/` (`ShipController`, `ShipBanking`, `ShipTuning`; `Thruster/`: `ThrusterExhaust`, `ExhaustProfile`, `IThrusterSource`), `Player/Input/`, `Player/Life/`, `Player/Shockwave/` (emitter, profile, `PlayerShockwave`), `Combat/` (`CombatInterfaces`, `TargetDummy`; `Weapons/`: `MainCannon`, `Bullet`, `BulletPool`, `WeaponTuning`), `Enemies/Chaser/`, `Enemies/Drifter/`, `Enemies/Formations/`, `Effects/Debris/`, `Effects/Pulse/`, `Camera/`, `World/` (`CylinderConfig`, `ICylinderTarget`; `Arena/`, `City/`), `Bootstrap/` (`GameInstaller`), `Debug/` (FPS overlay), `UI/Menu/` (the curved menu, UI Toolkit), `UI/Hud/` (`HudView`, `HudProfile`), `UI/GameOver/` (`GameOverScreen`), `Scoring/` (`ScoreService`, `ScoreProfile`, `PlayerPrefsBestScoreStore`), `Player/Death/` (`PlayerDeathSequence`, `DeathProfile`) | Game.Core, InputSystem |
 | `Game.Rendering` | `Scripts/Rendering` | URP renderer features and screen effects: `Outline/*`, `Shockwave/ShockwaveScreenEffects` | Game.Core, Game.Runtime, URP Core/Universal runtime |
-| `Game.Editor` | `Scripts/Editor` | Menu builders (scene/arena/environment builders, City generator editor) | |
+| `Game.Editor` | `Scripts/Editor` | `ProjectPaths` (every asset path the tools and tests use), `SceneBuilders/`, `Arena/`, `City/`, `Environment/`, `UI/` (`MainMenuBuilder`, `HudBuilder`) | |
 | `Game.Tests` / `Game.PlayModeTests` | `Assets/Tests/EditMode`, `/PlayMode` | Tests | |
 
 Dependency direction: Core ← Runtime ← Rendering. Core never references Unity components. Runtime never references URP.
+Namespaces were **not** changed by the folder reorganisation (for example `ShipController` is still in `CylinderShooter.Ship`).
+
+### Asset folders (the owner's organisation rules)
+- **`Assets/Materials/<Category>`**: every material, and only materials. Categories: `Player`, `Enemies`, `Combat`,
+  `VFX`, `City`, `Environment`, `Arena`, `Rendering`, `UI`.
+- **`Assets/Tuning/<Category>`**: every tunable ScriptableObject and Volume profile. Categories: `Player`, `Enemies`,
+  `Formations`, `Effects` (debris, pulse, shockwave Volume profiles), `World` (`CylinderConfig`), `UI` (`MenuRingProfile`,
+  `Menu_Cylinder`, `HudProfile`), `Scoring` (`ScoreProfile`). New `*Tuning`/`*Profile` assets go here.
+- **`Assets/Prefabs/<Category>`**: `Player` (Ship, Shockwave, PlayerDeath), `Enemies`, `Combat`, `UI` (Hud, GameOver). City building prefabs stay in
+  `Art/City/Prefabs` (the README points there).
+- **`Assets/Art/`**: raw art only (meshes, textures, shaders, voxel JSON).
+- **`Assets/UI/<Feature>`**: UI Toolkit files: UXML, USS, PanelSettings, the runtime theme (`UI/UnityDefaultRuntimeTheme.tss`)
+  and RenderTextures that UI draws into. **All UI is built with UI Toolkit** (owner's choice, 2026-11-30), not uGUI. **`Assets/Settings/`**: URP assets, input actions.
+- **Scripts** go in a folder named for what they are for, nested from general to specific: shared ship code in
+  `Player/Ship/`, thruster-only code in `Player/Ship/Thruster/`. Core mirrors Runtime's folders.
+- Move files with Unity, or with their `.meta` files, so references survive. When a path in code changes, change it in
+  `ProjectPaths`. On Windows, folder names are case-insensitive: renaming only the case of a folder needs two steps.
 
 ### Cylinder space (the core idea)
 - Every object stores a **`CylinderPosition`** (angle in radians, always wrapped, plus height). World:
@@ -122,21 +150,30 @@ Dependency direction: Core ← Runtime ← Rendering. Core never references Unit
 - **Input:** `InputSystemShipInput` (order -100) implements `IShipInput`, `IFireInput`, `IShockwaveInput`. Bindings are created in code.
 - **Combat:** `MainCannon` (`IWeapon.TryFire(direction)`), `Bullet` (swept `Overlap.SegmentSphere`, TrailRenderer),
   `BulletPool` (`ObjectPool<Bullet>`), `WeaponTuning`, `TargetRegistry`.
-- **Fire controls:** left mouse / J / LT fires **screen-left**, right mouse / L / RT fires **screen-right**, one side at
+- **Fire controls:** left mouse / J / left arrow / LT fires **screen-left**, right mouse / L / right arrow / RT fires **screen-right**, one side at
   a time (the most recent press wins), **independent of where the ship faces**. Bullets inherit ship velocity only in the travel direction.
 - **Shockwave** (player special move, key **K** / E / middle mouse / gamepad Y):
-  - `ShockwaveFront` (Core): **build-up** (`FormDuration` 0.5 s; grows from a ship-sized "( )" ring at the player to
-    full cylinder height, already killing), then **release** (both halves thrown outward with ease-out until they meet
-    on the far side). The kill band is swept just behind the front, so enemies appearing where it already passed survive.
+  - `ShockwaveFront` (Core): an **expanding ring** centred where it was triggered: **o** (ship-sized ring, build-up
+    `FormDuration` 0.5 s, already killing) → **O** (grows; cut off at the cylinder's top and bottom once taller) →
+    **( )** (relaxes into a `CurveDepth` bend over `FlattenDistance` while thrown outward with ease-out). Each half is
+    half an ellipse; its trail is kept shorter than its distance from the centre so the halves never cross (no "X").
+    The halves meet on the far side. The kill band is swept just behind the front, so enemies appearing where it already passed survive.
     Only active registered targets are hit, so enemies still spawning will be ignored once spawn-in registers them only when active.
-  - `ShockwaveEmitter` (scene object, registered via `GameInstaller` as `IShockwaveEmitter`): places the two wave strips
-    and sets `_Fade`/`_CurveDepth`/`_Intensity` on every renderer under them (glow + heat-haze child).
+  - `ShockwaveEmitter` (scene object, registered via `GameInstaller` as `IShockwaveEmitter`, events `Triggered`/
+    `Released`/`Finished`): places the two wave strips at the middle of each front (Y scale = ring height) and sets the
+    shape values `_CurveDepth`/`_FrontDistance`/`_TrailLength`/`_ClipBottom`/`_ClipTop` plus `_Fade`/`_Intensity` on
+    every renderer under them. The shaders shape the ring in the vertex stage (`ShockwaveCommon.hlsl`); the mesh is
+    `Art/VFX/Shockwave_Band.obj` (flat strip, X -1..0, Y -0.5..0.5). Prefab hierarchy:
+    `Shockwave` (emitter + `ShockwaveScreenEffects`) → `Wave Right`/`Wave Left` → `default` (glow, `Shockwave` material,
+    assigned in the emitter) → `Haze` (child, same mesh, `Shockwave_Haze` material).
   - `PlayerShockwave` on the ship: triggers it and grants about 0.6 s invulnerability, so it always saves you from an imminent hit.
     The future charge meter gates it here.
   - `ShockwaveScreenEffects` (Rendering): blends authored Volumes over time (a "Charge" dim/vignette/chromatic
     aberration from the trigger, a "Release" white-out/bloom/lens thump from the release) and switches the camera's
     opaque texture on only during a wave (for the heat haze).
-  - `ShockwaveProfile` SO: build-up, travel, thickness, damage, curve, glow-over-time curve, visuals.
+  - `ShockwaveProfile` SO (`Player_Shockwave`): build-up (`FormDuration` 0.5, `FormRadius` 1.2, `FormDistance` 4),
+    travel (`Duration` 1.4, `EaseOut` 2.2), kill band (`Thickness` 5, `Damage` 1000), shape (`CurveDepth` 3,
+    `FlattenDistance` 14), visuals (glow-over-time curve peaking at release, `VisualLength`, padding, fade).
 - **Enemies:** `Chaser` (steering, formation slot, voxel spin), `Drifter`. Both implement `IDamageable`,
   `IContactHazard` and `IDestructible`; they deactivate on death (pool-friendly).
 - **Formations:** `FormationDefinition` (SO), `FormationMotion`, `FormationTestSpawner` (debug sandbox: **F** spawns, **R**
@@ -148,9 +185,55 @@ Dependency direction: Core ← Runtime ← Rendering. Core never references Unit
   speed it follows leftover boost speed. Rise and fall rates differ. `ExhaustProfile` SO; flame = stepped voxel mesh +
   `VoxelCircuit/Exhaust` shader (`_Intensity` via MaterialPropertyBlock); optional point light. No particles (the owner removed sparks).
 - **Arena:** `CylinderBand` ([ExecuteAlways] procedural wall/ring meshes; `_faceInward` for rings seen from inside),
-  glass arena ring (`ArenaGlassBuilder`), test section builder.
+  glass arena ring (`ArenaGlassBuilder`). The old opaque test-section builder and its textures were removed.
 - **City:** modular voxel kit (`Art/City`: bases, shafts, setback, crowns; 0.5 m voxels, 4 m grid, 4 m height steps,
   one shared `City` material/palette + `City_Emission` for lit windows), `CityGenerator` + editor.
+- **Main menu (`MainMenuScene`, first in the build), UI Toolkit:** curved glass panels on a ring (radius 9 on
+  `Tuning/UI/Menu_Cylinder`; `MenuRing` places the camera at the profile's Camera Distance, 14 m, in front of it).
+  In the editor the Game view must have focus for menu keys (the Input System default); `MainMenuKeyboardTests`
+  press real keys on a virtual keyboard, with focus checks switched off for the test.
+  Layouts are UXML/USS in `Assets/UI/Menu` (`MainMenu.uxml`: screens `screen-home`/`screen-play`, panels as template
+  instances in 4 slots; edit in Window > UI Toolkit > UI Builder). `Menu UI` (UIDocument + `MenuCapture`) draws them
+  through `Menu_Capture_Panel` (PanelSettings, Target Texture `UI/Menu/Menu_Capture`, 4 slots of 1024 x 640, no
+  camera). The ring is **6 glass slots evenly round the full circle** (`MenuRingProfile.SlotCount`, gap 6, bend =
+  360/6 - gap), always all drawn (dev log 01, decision 15). `MenuPanelSurface` (a `CylinderBand` arc +
+  `VoxelCircuit/Menu Glass`, UI added as light, both sides drawn: the inside of slots behind shows only a faint frame,
+  `_BackFrame`) shows its own region of the menu image (one 1024 px region per slot, image 6144 x 640). `MenuRing`
+  (implements `IMenuNavigator`) turns the ring with `MenuRingState` (unwrapped slot numbers, wrapped onto the
+  cylinder): a screen's panels sit in a run of slots (`MenuScreen.Show` moves each panel element into its slot's
+  region); Open puts the next screen in the slots after the current one and turns there (the old screen stays until
+  the turn ends), Back turns back. Neighbours are dimmed (Neighbour Brightness 0.4). Arrows (`arrow-left`/`arrow-right`
+  in `KeyHints.uxml`) show which way the ring can turn. Centrepiece (decision 18): a "Menu Turntable" under the ring,
+  turned by `MenuRing` with it, holds the "Voxel Helix" (mesh `Art/Menu/Menu_Helix` from `HelixLayout`, animated
+  entirely by `VoxelCircuit/Menu Helix` from time: one draw call; motion/colours on `Materials/UI/Menu_Helix`; cube
+  counts on `MenuHelixProfile`; rebuild with *Cylinder Shooter > UI > Build Menu Helix*). A "Core Glow" quad on the ring
+  (`VoxelCircuit/Menu Glow`, always facing the camera) lights it from behind. No column (decision 19, option D): slots
+  more than 100 degrees round (`MenuRingProfile` Hide Back Beyond) stop drawing their inside (`_BackVisible`), so
+  nothing shows through the front panel. `MenuScreen` and
+  `MenuPanel` are the logic half of a UXML element (they name it; screens switch `display`, locked panels get the USS
+  class `locked`); each panel has one `IMenuPanelAction` (`OpenScreenAction`, `LoadSceneAction`). Keys: Left/Right,
+  Enter, Backspace (`InputSystemMenuInput`); hints bottom right (`Key Hints`: UIDocument on `UI/Screen_Panel` +
+  `MenuKeyHints`). Rebuilt by *Cylinder Shooter > UI > Create Or Reset Main Menu Scene* (never touches UXML/USS,
+  PanelSettings, tuning, material or image). `MainMenuUxmlTests` check the element names the scene uses.
+- **Scoring and HUD:** only kills by the player score (`DestructionEvent.Cause == Shot`; crashes and mines going off by
+  themselves don't). `EnemyPool` (`IKillReport`) reports each kill with the enemy's **Kill Score** (`EnemyDefinition`,
+  Chaser 50, Bomber 100). `ScoreService` (registered by `GameInstaller` as `IScoreReadout`) adds kill score x bonus,
+  rounded to 10, and raises the bonus once per frame by that frame's kills (+0.01 each, no cap). A keep timer
+  (`ScoreProfile`: green 5 s, yellow 7 s, lost at 10 s, not shown) and getting hit drop it to 1.00x. The HUD
+  (`Prefabs/UI/Hud`: UIDocument with `UI/Hud/Hud.uxml` on `Screen_Panel` + `HudView`, `HudProfile`) shows the score top
+  right (digit labels from cached strings, rolling faster the further behind, 5 digits minimum) and the bonus top centre
+  (USS classes `bonus--idle/building/warning/critical`, blinking, a bounce per 2 steps). *Cylinder Shooter > UI > Add
+  HUD To Open Scene* adds both to a level scene; GameDirector has them.
+- **Player death and game over:** `PlayerDeathSequence` (`Prefabs/Player/PlayerDeath`, `DeathProfile`) listens to
+  `PlayerLife.Destroyed`: slow motion (0.15x) while a fireball swells for 0.35 s, then at the burst the speed snaps
+  back (restoring the speed it started from), the fireball (`VoxelCircuit/Death Blast`, noise-lumped sphere, hidden
+  child) grows to the blast radius (9 m) and burns away, destroying every `IBlastTarget` it reaches
+  (`DestructionCause.Blast`: debris only, no pulse, no score, mines just pop), and the ship reappears 70% in via
+  `PlayerLife.CompleteRespawn()`. Lives count ships including the one flying (LIVES x3 = 3 ships); losing the last
+  (on LIVES x1, lives reach 0) sets `PlayerStatus.Dead` (tuning `End Run When Out Of Lives`) and
+  the sequence's `Finished(true)` opens `GameOverScreen` (`Prefabs/UI/GameOver`, `UI/GameOver`): score, best per scene
+  (`BestScoreBook` + PlayerPrefs, NEW BEST), Replay / Menu with Left/Right + Enter; time frozen behind it. **UXML
+  comments must never contain `--`** (the whole file then loads empty); `HudAndGameOverUxmlTests` guard the names.
 - **Environment:** `Sky_LowCloud` panoramic skybox, two inward cloud rings (`EnvironmentBuilder` menu,
   `VoxelCircuit/Cloud Band` shader: unlit, no fog, UV drift), linear fog, warm street lights, moonlight parented to the camera.
 
@@ -161,6 +244,7 @@ Dependency direction: Core ← Runtime ← Rendering. Core never references Unit
 - **Outline:** `GameplayOutlineFeature` (renderer feature on `PC_Renderer`, Render Graph API): mask pass on the
   **Gameplay** layer, depth-tested against the scene, then a full-screen composite (`VoxelCircuit/Internal/Gameplay
   Outline Composite`, `Thickness` in px). The colour comes from each material's `_OutlineColor`.
+- `VoxelCircuit/Menu Glass` (menu panels: glass tint, frame lines, a slot of the menu image added as light).
 - `VoxelCircuit/Exhaust`, `VoxelCircuit/Shockwave` (+ `ShockwaveCommon.hlsl`), `VoxelCircuit/Shockwave Haze`
   (samples `_CameraOpaqueTexture`, so it only bends opaque objects), `VoxelCircuit/Cloud Band`.
 - Post: Global Volume with Bloom (threshold about 1.3, low intensity: only deliberately bright things bloom), Tonemapping,
@@ -204,7 +288,49 @@ Dependency direction: Core ← Runtime ← Rendering. Core never references Unit
   during it. The player keeps control while it builds.
 - Moonlight is parented to the camera so lighting is consistent all around the ring.
 
-## 6. Backlog (in rough order)
+## 6. Current state (update as it changes)
+- 2026-11-23: project reorganised (see "Asset folders" in section 3) and unused assets removed (URP template
+  leftovers, `SpaceFighter.fbx`, stray materials, the old arena textures and `ArenaSectionBuilder`). After it:
+  EditMode 153/155 (the two failures are listed in section 8), PlayMode 21/21.
+- Next: the **survival director** (backlog 3), built and tested in the new `GameDirector` scene. The owner chose it
+  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 4.1: Level → Waves → Stages, a credit director).
+  **Built (2026-11-25):** steps 1 and 2. `Core/Levels/` (`LevelRunner`, `IWaveRunner`, `StagedWaveRunner`, `StageRunner`, end
+  rules, `IRunEvents`), `Runtime/Levels/` (`LevelManager`, `LevelDefinition`, `WaveDefinition`, `StandardWaveDefinition`,
+  `StageDefinition`), `Runtime/Debug/` (`IRunDebug`), `Editor/Levels/` (Level Debugger window, tuning snapshot, setup menus),
+  sample level in `Tuning/Director`. EditMode 189/191 (same two failures), PlayMode 27/27. The window has not been tried by
+  hand yet.
+  **Built (2026-11-26):** step 3, spawning. `Core/Levels/Spawning/` (`SpawnGate`, `SquadScheduler`, `EnemyRoster`),
+  `Runtime/Enemies/Spawning/` (`EnemyPool`, `EnemySpawner`, `EnemyDefinition`, `SpawnPlacementProfile`),
+  `Runtime/Levels/SquadDefinition`; stages have Allowed Enemies and Scripted Squads, waves a Roster (empty = nothing allowed).
+  `Tuning/Director/SpawnTest/Level_SpawnTest` is the level GameDirector plays. EditMode 202/204, PlayMode 31/31.
+  **Not built:** threat and the director choosing squads (step 4), squad size ranges, carry-over, signals, seeds, music.
+  **Built (2026-11-27): design v4.1, the credit director.** Replaced scripted squads, `SquadDefinition`, Role, Intensity,
+  Roster and Allowed Enemies. `Core/Levels/Director/` (`SpawnDirector`, `GroupPlanner`, `CreditWallet`, `VarietyMemory`,
+  `WeightedPick`, `LaneTracker`, `StreakMeter`); `EnemyCostTable` (cost per level), formation/entry lists on
+  `EnemyDefinition`, `PlayerWatch`; stages hold credits, spending, max alive, sides, lane focus, pincer and one enemy list.
+  Menu *Cylinder Shooter > Director > Create Or Reset Spawn Test Level* rebuilds `Level_SpawnTest`. Not playtested.
+  Not built: entries from above/below, adaptive group size, credits on player death.
+- **Front-end UI** (dev log 01, 2026-11-30): the curved main menu is built with UI Toolkit (Home: Play, Controls; Play: Level 1
+  = `GameDirector`, Levels 2 and 3 locked). EditMode 222/224 (the two known failures), PlayMode 39/39. Not played by
+  hand yet. Not built: the in-game HUD (score, combo, lives "x3"; scoring is undesigned), a way back to the menu from
+  a level, the unlock rule (deferred), gamepad menu input (later), the itch.io build (dev log 04). **Player death + game over: dev log 03**, built 2026-12-01, not played by hand;
+  EditMode 251/253, PlayMode 47/47. **Scoring and HUD: dev log 02**, built (2026-12-01), works in play (owner checked); EditMode 242/244, PlayMode 44/44 before the
+  score-wiring fix (tests not re-run since).
+- The **Bomber** (sea mine, proximity fuse) is built: `Enemies/Bomber/`, `ProximityFuse` in Core, `FuseLamps`,
+  `PulseOnDetonated`, `IFormationMember`. In the sandbox, **B** spawns `FormationTestSpawner`'s Alternate Prefab.
+  After it (2026-11-24): EditMode 164/166, PlayMode 24/24.
+- Last finished: shockwave reshaped into the expanding ring (o → O → ( )); the tests (`ShockwaveTests`, 17) and
+  `PlayerInvulnerabilityTests` have not been run yet. Check the Console and run them first.
+- The owner is still applying the shockwave **scene setup**: `Haze` children under both `default` objects, two
+  global Volumes (`Shockwave Charge`: vignette 0.45, post exposure -0.7, chromatic aberration 0.35; `Shockwave Release`:
+  post exposure +2.5, bloom 4, chromatic aberration 1, lens distortion 0.35; both weight 0, priority 10), and the
+  `ShockwaveScreenEffects` component (Main Camera + 2 cues: Charge from Trigger 0→1 at 0.5 s→0 at 0.55 s; Release from
+  Release 1 at 0→0 at 0.35 s). Existing `Player_Shockwave` asset still has `FormDistance` 2.5; it should be 4.
+- `PC_RPAsset` suggestion not confirmed: Opaque Downsampling 2x Bilinear (cheaper, softer haze).
+- The README is behind: it doesn't list the shockwave (Effects still says "in progress"; Controls lacks K), the
+  exhaust, the toon shading + outline or the heat haze. Update it only when the owner asks, in their voice.
+
+## 7. Backlog (in rough order)
 1. **Formation spawn-in** (decided): a formation's enemies spawn **one at a time, visibly**, each holding its slot
    until the whole formation has spawned (**under 2 s total**), then the formation moves and all members activate
    together. Spawning enemies are harmless and **not registered as targets** until active. A spawn animation comes later as polish.
@@ -216,24 +342,34 @@ Dependency direction: Core ← Runtime ← Rendering. Core never references Unit
 4. **Effects budget:** a scene-wide cap on live debris pieces (thin out per kill when busy), a per-frame pulse cap. Kill bursts are the main frame-time risk.
 5. Gunner enemy (multi-hit) + on-enemy hit flash; enemy bullets pooled.
 6. Shockwave **charge meter** (build-up over time; gates `PlayerShockwave`).
-7. Player death explosion (fire-like, with a shockwave ring), off-screen indicators, hit-stop and screen shake, sound.
+7. Player death explosion (fire-like, with a shockwave ring), off-screen indicators, hit-stop and screen shake, sound. (Death explosion and game over: built 2026-12-01, dev log 03.)
 8. Bullet feel: revisit later (option "A voxel slug" was the recommendation; parked by the owner).
 9. A playable Windows build locked at 120 FPS (`Application.targetFrameRate = 120` or VSync on a 120 Hz display).
+10. **Memory leak check (owner asked to be reminded, 2026-11-29):** install the **Memory Profiler** package (Window >
+    Package Manager > Unity Registry > Memory Profiler). Take a snapshot in the menu, play a level, return to the menu,
+    take another, then compare the two. Anything that grew and should have been freed is a leak: textures still loaded,
+    leaked managed shells (C# objects whose Unity object was destroyed), ever-growing lists. There is no menu scene yet,
+    so until there is one: snapshot at the start of `GameDirector`, play and restart the level a few times, snapshot
+    again. Do it in a Development Build, like the CPU profiling. Remind the owner when a menu or a full 10-minute run
+    exists, or before the Windows build (9).
 
-## 7. Known cleanup (rule violations and housekeeping)
+## 8. Known cleanup (rule violations and housekeeping)
 - `FormationTestSpawner` creates "Inactive Chaser Pool" and "Formation Occlusion Probe" GameObjects at runtime, and
   `FpsDebugOverlay` creates its own GameObject. Convert them to prefab or scene objects.
-- `Assets/TutorialInfo` and `Assets/Readme.asset` (URP template leftovers) make GitHub report "Wolfram Language"; delete them.
-- Loose assets at the `Assets/` root (`Ship.prefab`, `Debris_*.asset`, `Kestral_Exhaust.asset`,
-  `GameplayOutline_Composite.mat`, the `mATERIALS` folder, `SpaceFighter.fbx`) are waiting for the **file-organisation
-  rules the owner will give**. Ask for those rules before moving files, and move with Unity (or keep `.meta` files with
-  their assets) so references survive.
 - `.idea/` was committed in the first commit; it is now in `.gitignore`. Untrack it if it still shows up.
 - `replay_pid*.log` files in the project root are crash logs and can be deleted.
+- Two EditMode tests fail for reasons unrelated to the reorganisation:
+  `ChaserSteeringTests.Prefab_HasTuningAndVisibleMesh` (expects a `MeshRenderer` on the Chaser prefab's root; the
+  model now sits on a child) and `CityGenerationTests.RealCityPrefabs_PlanTogetherOnLookTestPlane` (adds a
+  `CityGenerator` to LookTest's plane, which already has one, and `[DisallowMultipleComponent]` makes that return null).
+  The tests need updating, not the assets.
+- `Shaft_2x2_FinsA.obj` (+ its material) is part of the city kit but no building prefab uses it yet.
 
-## 8. Controls (current)
-WASD / arrows move · Space boost · Left mouse / J fire left · Right mouse / L fire right · K / E / middle mouse shockwave ·
-Gamepad: left stick, A boost, LT/RT fire, Y shockwave · Sandbox: F spawn formation, R clear.
+## 9. Controls (current)
+WASD / up and down arrows move · Space boost · Left mouse / J / left arrow fire left · Right mouse / L / right arrow fire right · K / E / middle mouse shockwave ·
+Gamepad: left stick, A boost, LT/RT fire, Y shockwave · Sandbox: F spawn formation, R clear ·
+Main menu: Left/Right arrow choose a panel, Enter activates, Backspace goes back.
 
-## 9. Scenes
-`Assets/Scenes`: **LookTest** (current visual and feature test scene), **PlayArena**, **LevelTest**.
+## 10. Scenes
+`Assets/Scenes`: **MainMenuScene** (first scene of the build), **LookTest** (current visual and feature test scene), **GameDirector** (survival director work),
+**PlayArena**, **LevelTest**.

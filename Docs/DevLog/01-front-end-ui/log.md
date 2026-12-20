@@ -74,12 +74,85 @@ back. Dragging is dropped. Gamepad support was considered and left for later.
 so it bends with it; flat text in front of curved glass reads as a sticker. The key hints (decision 6) are not on the
 glass: they stay flat in the screen corner.
 
-### 10. Only one panel on screen; neighbours go fully off screen
+### 10. Only one panel on screen; neighbours go fully off screen · *Superseded by 14*
 2026-11-30 · **Accepted** · Owner, after the second mock-up showed the neighbour panels still visible at the sides:
 "they are supposed to go completely off screen and come back on to the screen."
 - How (Claude): panels are not fixed around the ring. Each panel's angle is *(its index − the current position) ×
   spacing*, and the spacing is the panel's own bend plus enough extra that a neighbour at rest is round the back of
   the ring, out of view. Only the current panel and the one turning in are switched on. Shown in the third mock-up.
+
+### 14. A real ring: all panels on the cylinder, neighbours visible · *Superseded by 15* (the way it was built)
+2026-12-17 · **Accepted** · Owner, with a screenshot of another game's menu as a reference for the behaviour: "this game
+concept is cylinder ... all panels are on it ... when right button is clicked current panel moves to left, basically
+cylinder rotates so it looks like the right side panel comes onto screen." Reverses decision 10.
+- How (Claude): no new mode. Neighbours were hidden only because of the big gap (100 degrees) between panels. The
+  default is now a tight ring (bend 50, gap 6) and every panel whose near edge faces the camera is drawn; a gap of 100
+  gives the old look back. Neighbours are dimmed (Neighbour Brightness 0.4 one step away, dimmer further round).
+- The reference only shows how the ring behaves; the look (glass, colours, layout, text) stays VoxelCircuit's own.
+- **Result:**
+
+### 15. A fixed ring of slots; screens are placed on it
+2026-12-17 · **Accepted** · Owner, after trying decision 14: "lets say there are 5 panels/slots on the cylinder. Not all
+of them have to be populated ... show the other slots also in the background behind all, following circumference ...
+when play is entered, the slots rotate and stop at level 1 slot, but now with arrows showing that it can now be
+rotated." Owner's answers to Claude's four questions: **6 slots** round the full circle; a new screen goes in the
+**next slots to the right** (after the current screen's), and Back turns back; the slots behind show **through the
+glass as faint frames**; **arrows flat on the screen** beside the front panel.
+- How (Claude): `MenuRingState` counts slots without wrapping (so the ring keeps turning the same way) and wraps them
+  onto the 6 glass slots; the menu image has one region per glass slot (6 x 1024 px) and each screen's panels are moved
+  into the regions of the slots they sit on, so during a turn the old and new screens are both visible; the old one is
+  cleared when the turn ends. The glass shader draws both sides: the inside of a slot (seen through the front glass)
+  shows only a faint frame (`_BackFrame`), no text. Arrows are two rotated squares in `KeyHints.uxml`.
+- Gap, Neighbour Brightness and Turn Rate stay in `MenuRingProfile`; Slot Count is new (the panel's bend follows from
+  it: 360 / 6 - gap = 54 degrees). The Panel Bend setting was removed (it is now worked out).
+- **Result:**
+
+### 16. A bigger ring
+2026-12-17 · **Accepted** · Owner: "Maybe the radius can be made bigger?" Claude: radius 6 → 9 m with the camera 14 m in
+front of the panel (was 10.8): the front panel keeps about half the screen height and the ring reads wider. Both are
+live settings now: the radius on `Tuning/UI/Menu_Cylinder`, the new Camera Distance on `MenuRingProfile`;
+`MenuRing` places the camera (a bigger radius alone, with the camera moved back to match, would look the same).
+- **Result:**
+
+### 17. Something in the centre of the ring: a looping voxel simulation
+2026-12-18 · **Proposed** · Owner: the slot behind showing through onto the selected panel "disturbs the feel"; the side
+slots are fine. Put something in the centre, not created at runtime, in the background of the selected panel, ideally
+"a simulation on loop ... of individual voxels, either integrating into each other or disintegrating".
+- Claude's plan: an opaque centre that hides the back slots (it writes depth, so their faint frames stop drawing behind
+  it), and in front of it one pre-built mesh of a few hundred cubes animated entirely by a shader from time alone
+  (assemble, hold, break apart, drift): one draw call, no per-frame script, nothing created at runtime. Mock-up shown
+  with three shapes (the Kestrel from its voxel data, a cube core, an orbiting swarm) and two backings (a dark core, or
+  cubes only).
+- **Owner, after the mock-up:** "not something like this. More alive, the voxel particles are going from bottom of
+  screen to the top, in dna strand like flow." And: turning should show "a different angle of the same simulation ...
+  almost feeling like we are turning the entire cylinder". *Superseded by 18.*
+- **Result:**
+
+### 18. A voxel double helix that turns with the ring
+2026-12-18 · **Accepted and built** · From the owner's description in 17; mock-up by Claude; owner: "Yes, build it".
+- Cubes stream upward along two strands twisted into a double helix (DNA), with rungs between them and a few stray
+  cubes drifting round it, fading in at the bottom and out at the top. A dark column inside hides the back slots.
+- It sits on a turntable that rotates exactly with the ring, so each turn also shows the helix from another side (the
+  same look as the camera orbiting; the camera itself stays put, so the arrows and key hints don't move).
+- Built as one pre-made cube mesh animated by a shader (rise, twist, fade): one draw call, no per-frame script.
+- Tuned after the first render (Claude): the column was a 14 m black pillar through the whole screen, so it is now
+  6.4 m (just taller than the panels); the bright cubes crossed straight over the panel text, so the glass darkens
+  more (glass alpha 0.35 → 0.6) and the helix is dimmer (0.9 → 0.7); the side slots' inside frames are fainter
+  (Back Frame 0.6 → 0.25).
+- **Result:**
+
+### 19. What the core column should be
+2026-12-18 · **Proposed** · Owner: "the core column being black isn't working. it's out of place. what can work with
+this style? smoke? light? glow?" Claude showed four animated options: A, a voxel energy core (blocky light cells rising
+up the column, brightest in the middle); B, a tower of dim glass cubes with pulses of light climbing through; C, voxel
+haze (a blocky purple-blue cloud drifting up, like the sky); D, no column at all (the glass shader stops drawing the
+inside of the slots behind the front panel) with only a soft glow behind the helix.
+- **Owner chose D:** "D seems simple". **Built (Claude):** the dark column is removed; `MenuRing` tells each slot how
+  far round it is and slots past **100 degrees** (Hide Back Beyond, `MenuRingProfile`) stop drawing their inside,
+  fading out over 20 degrees as the ring turns (`_BackVisible` on `VoxelCircuit/Menu Glass`), so the side slots keep
+  their look; a "Core Glow" quad (`VoxelCircuit/Menu Glow`, added as light, on the ring so it always faces the camera)
+  lights the helix from behind. Without the column the whole helix shows, including every rung.
+- **Result:**
 
 ## How it was first built (uGUI) · *Superseded by decision 13*
 
@@ -173,6 +246,34 @@ Built in from the start:
   - Tests: EditMode 218/220 (the two known failures), PlayMode 39/39.
   - Renders (made headless by a throwaway script, from the menu camera; the key hints overlay is not in them):
     (renders replaced by the UI Toolkit ones below). **Not yet played by hand.**
+- 2026-12-17: **the slot ring** (decisions 14, 15). First a tight ring of panels (14), then, after the owner tried it,
+  a fixed ring of 6 glass slots with screens placed on it (15). MainMenuScene rebuilt by the menu tool (6 Panel Slots,
+  a 6144 x 640 menu image). Tests: EditMode 250/252 (the two known failures), PlayMode 49/49. Renders `media/11-*`.
+  **Not yet played by hand.**
+- 2026-12-17: **owner: "enter and left/right keys not working".** Investigation: a new PlayMode test,
+  `MainMenuKeyboardTests`, loads the real MainMenuScene and presses keys on a virtual keyboard through the Input
+  System (the earlier tests set the menu input's flags directly, so they could not catch a key problem). In a headless
+  test run even the virtual keyboard registered nothing, because the Input System ignores devices when the window has
+  no focus; with the test telling it to accept input without focus, the right arrow turned the real menu and Enter /
+  Backspace worked. So the menu code is fine: in the editor the **Game view needs focus** for keys to reach the game
+  (by default arrow keys otherwise go to whichever editor panel has focus). **Owner, 2026-12-18: "now the menu works
+  as intended."**
+  Also: bigger ring (decision 16), scene rebuilt. Tests: EditMode 250/252 (two known failures), PlayMode 51/51.
+  Renders `media/13-*`.
+- 2026-12-18: **the voxel helix** (decision 18). Core `HelixLayout` (cube data: strands, rungs, strays) with tests;
+  shader `VoxelCircuit/Menu Helix` (rises, twists, shrinks in and out at the ends, strays break off and rejoin, two
+  flat light bands); `MenuHelixProfile` (cube counts, column size); editor tool *Cylinder Shooter > UI > Build Menu
+  Helix* (builds the mesh asset `Art/Menu/Menu_Helix`, a dark "Core Column", and a "Menu Turntable" under the Menu Ring;
+  the main menu builder calls it too); `MenuRing` turns the turntable with the ring. Added to MainMenuScene without a
+  full rebuild. 196 cubes, one draw call. Problems hit: (1) the cube corners first wound counter-clockwise, which would
+  have shown every cube inside out; caught before running and flipped. (2) A Unity batch run hung for 10 minutes
+  because a leftover compiler process from the editor was still holding the project; the stuck run was stopped and
+  retried. Tests: EditMode 253/255 (two known failures), PlayMode 51/51 (the ring test now also checks the turntable).
+  Renders `media/15-*`. **Not yet seen by the owner in Unity.**
+- 2026-12-18: **option D** (decision 19): column removed, back slots hidden by angle, a glow behind the helix. Added to
+  MainMenuScene by *Build Menu Helix* (it removes the old column). Tests: EditMode 253/255 (two known failures),
+  PlayMode 51/51 (the ring test checks which slots hide their inside). Renders `media/17-*`. **Not yet seen by the
+  owner in Unity.**
 - 2026-11-30: **switched to UI Toolkit** (decision 13).
   - New: `Assets/UI/UnityDefaultRuntimeTheme.tss` (the theme every UI Toolkit panel needs: default font and looks),
     `Assets/UI/Screen_Panel` (PanelSettings for UI drawn on the screen, 1920 x 1080 design, scales to any size),
@@ -198,6 +299,15 @@ Built in from the start:
 | 3a-e | Renders of the UI Toolkit menu (made by Claude, headless; key hints not in them) | `media/03a`-`03e` | Done |
 | 3f | The Hierarchy of MainMenuScene expanded (Menu Ring, Menu UI > screens > panels, Key Hints) | `media/03f-hierarchy.png` | |
 | 3g | `UI/Menu/MainMenu.uxml` open in the UI Builder | `media/03g-ui-builder.png` | |
+| 9 | **Before:** the menu with neighbours hidden (set the profile's Gap to 100 to get it back), sliding Home to Controls (recording) | `media/09-before-hidden-neighbours.mp4` | |
+| 10 | The ring with neighbours visible, turning (recording) | `media/10-ring-visible.mp4` | |
+| 11 | Renders of the 6-slot ring: Home, turning, Controls, turning to Play, Level 1, Level 2 (made by Claude) | `media/11-*` | Done |
+| 14 | Screenshots of the two centrepiece mock-ups (cube shapes; the DNA helix) | `media/14-core-mockups.png` | |
+| 15 | Renders of the voxel helix: Home, turning, Controls (made by Claude) | `media/15-*` | Done |
+| 17 | Renders with option D: Home, turning, Controls (made by Claude) | `media/17-*` | Done |
+| 18 | The four column options mock-up (screenshot) | `media/18-column-options.png` | |
+| 16 | The helix in play: cubes rising, turning the ring, Enter to the levels (recording) | `media/16-helix.mp4` | |
+| 12 | The ring in play: arrows appearing and disappearing, Enter on Play turning to the levels, Backspace turning back (recording) | `media/12-slot-ring.mp4` | |
 | 3h | `UI/Menu/Menu_Capture` selected, its preview in the Inspector | `media/03h-menu-image.png` | |
 | 4 | Sliding and snapping Home → Controls (recording) | `media/04-slide-snap.mp4` | |
 | 5 | Play → Level select, Level 2 and 3 locked (recording) | `media/05-level-select.mp4` | |
