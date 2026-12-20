@@ -22,7 +22,7 @@ Then: the Kestrel player ship, a formation of 25 Chasers moving in a wave, and v
 
 ![Voxel destruction: the Kestrel shoots through a wave formation of magenta Chasers that break into voxel debris](Docs/Media/progress-2-voxel-destruction.gif)
 
-Currently working on the look and aesthetics of the game. Update 1:
+Then the look and aesthetics: the city, the glass arena, the toon shading and the shockwave.
 
 ![Look and aesthetics, update 1](Docs/Media/progress-3-city.gif)
 
@@ -30,11 +30,30 @@ Currently working on the look and aesthetics of the game. Update 1:
 
 ![The shockwave clearing a formation](Docs/Media/progress-5-shockwave.gif)
 
+### How it looks now
+
+![The current game: the Kestrel fighting waves of Chasers and Bombers sent by the spawn director](Docs/Media/progress-6-gameplay.gif)
+
+The main menu: glass panels on a ring that turns between screens, with a voxel helix flowing up through the middle.
+
+![Main menu: the ring turning from Home to Play and the level panels](Docs/Media/menu-ring.gif)
+
+Score and bonus: every kill raises the bonus, and the bonus colour shows how long you have before it drops back to 1.00x.
+
+![Score and bonus on the HUD](Docs/Media/score-hud.gif)
+
+Player death: the game slows down while a fireball swells, then it bursts, destroys every enemy nearby, and the ship comes back in the same spot. Lose the last life and the game over screen shows your score and your best.
+
+![Player death: the fireball bursting and clearing nearby enemies, the respawn, then the game over screen](Docs/Media/player-death.gif)
+
+Currently working on adding more juice to the game for high octane gameplay.
+
 ## What's in it so far
 
 ### Movement and feel
 - Ship controller running in a fixed timestep: thrust, drag, extra thrust when reversing, a boost with a cooldown and a gradual return to normal speed, and a short turn-around instead of an instant flip.
 - The ship banks into turns, the camera leads in the direction of travel, and the field of view widens while boosting.
+- Shockwave: the player's special move. A ring that grows from the ship and sweeps around the whole cylinder, clearing everything it passes.
 - Ship, weapon, enemy and effect settings are ScriptableObject assets, so tuning happens in the Inspector.
 
 ### Enemies
@@ -42,14 +61,14 @@ Currently working on the look and aesthetics of the game. Update 1:
 |---|---|
 | Drifter | Slow, flies in a straight line |
 | Chaser | Steers toward the player with a limited turn rate, so it can be dodged; turns away from the top and bottom edges |
+| Bomber | A floating mine that blows up when you get too close |
 
-Formations: horizontal lines, vertical columns, grids and wave queues. They move as a group and break apart into individual AI once they get close to the player. They spawn out of sight, either off-screen or hidden behind the arena.
+Formations: horizontal lines, vertical columns, grids and wave queues. They move as a group and break apart into individual AI once they get close to the player.
 
-### Effects
-- URP with HDR and bloom, using emissive colours for the neon parts.
-- Voxel debris: pieces spawn at the model's actual cube positions and in its colours, then tumble, fall and bounce on the floor. Large models are thinned out to a cap, with bigger pieces to keep the same overall volume.
-- Kill pulse: a flash, an expanding ring and a few spark streaks, sized to each enemy automatically.
-- In progress: a custom shockwave ring shader, first in Shader Graph and then written by hand in HLSL.
+A spawn director decides what comes next. It earns credits over time and spends them on groups of enemies, so every run plays differently. Each level is a list of stages, and each stage sets how much pressure there is, how the enemies arrive and from where. Groups arrive just off the edge of the screen, so the enemies come to you.
+
+### Main menu
+Built with UI Toolkit. The screens are drawn into a texture, and curved glass panels on a ring show it. Left and right turn the ring, Enter selects, Backspace goes back.
 
 ### Architecture
 - `Game.Core` holds the gameplay maths and state with no MonoBehaviours, so it can be unit tested directly. `Game.Runtime` holds the Unity components and `Game.Editor` holds tools.
@@ -61,39 +80,43 @@ Formations: horizontal lines, vertical columns, grids and wave queues. They move
 ### Voxel models
 Ships are made as voxel grids and exported as a merged mesh (with hidden faces removed), palette textures, an editable `.vox` file, and the per-cube data the debris uses.
 
-## A problem I ran into: bullets passing through enemies
-
-Bullets used to check for hits only at their position each frame. A boosted bullet moves at about 80 m/s, which at 30 FPS is about 2.7 m per frame, close to the full width of a Chaser's hit area. So a bullet could be just in front of an enemy on one frame and just behind it on the next, and never register a hit.
-
-I changed the check to test the whole path the bullet travelled during the frame (a segment between its last and current position) against each target, instead of only its end point. There's a test for the exact case: a path that goes straight through a target while both ends of it miss.
-
-## What I've learned so far
-
-- Decide which way models face the camera before making any art. My ship's "up" pointed at the camera, so the side-view models were being shown from above. It was a one-line fix in the code, but I only found it once a real model replaced the placeholder cube.
-- Work out effects with numbers before tuning by eye. My bullet trails merged into one long line during continuous fire. The cause was trail length compared with the gap between shots (trail time multiplied by fire rate), and fixing that ratio fixed it.
-- Some systems depend on things that aren't obvious. When I hid the arena, the formation spawner stopped working, because the far side of the cylinder was the only place it could spawn enemies out of sight.
-- Set up `.gitignore` properly before the first commit. My editor settings ended up in the repository and had to be removed afterwards.
-
-## Next
-
-A 10-minute survival mode, where a spawn director sends enemies in waves of rising and falling intensity, chosen by rules and a budget, so each run plays differently. Also planned: the Gunner enemy, the player's own death explosion, indicators for enemies just off-screen, hit-stop and screen shake, and a playable build.
-
-## Running it
-
-1. Clone the repository.
-2. Open it with Unity 6000.3.26f1 or a newer Unity 6 version.
-3. Open a scene in `Assets/Scenes` and press Play.
-
-Controls: WASD or arrow keys to move, Space to boost. Left mouse (or J) fires left, right mouse (or L) fires right, whichever way the ship is facing. Gamepad: left stick, A to boost, left and right triggers to fire.
+## Tools
 
 ### Generating a city
 
-1. Outside Play mode, select `Stage1 > City > Plane` in `LookTest`, then choose **Cylinder Shooter > City > Add Generator To Selected Plane**.
-2. In the plane's **City Generator** component, add building prefabs from `Assets/Art/City/Prefabs`. Set the minimum and maximum building count, choose **Grid Streets** or **Noise Clusters**, and adjust spacing, clearance and layout settings. The cylinder config is assigned by the menu.
-3. Press **Generate City** and review the confirmation. It replaces the previously generated city **and every prefab instance directly under the plane's parent**, not just building prefabs. Other objects are left alone. Generation can be undone with Ctrl+Z.
-4. Move the plane up or down to move the generated city and tune the skyline. Save the scene when happy.
+The city wraps all the way around the arena, so it is seen from every angle. Placing hundreds of buildings by hand would be slow, and every change to the skyline would mean doing it again. So the city is generated.
 
-The seed makes a layout repeatable; use **Randomize Seed** for a different one. **Clear Generated City** removes only the generated group. Buildings are placed within the arena radius, not across the whole plane. If a layout cannot fit, no objects are replaced; reduce the count or adjust spacing, margin or noise threshold. The plane must be horizontal, cover the city disk, and have positive, equal X/Z world scale.
+The buildings come from a small voxel kit made with a Python script: bases, shafts, setbacks and crowns on a 4 m grid, all sharing one material. The City Generator stacks them into buildings and lays them out inside the arena, either along grid streets or in noise clusters. A seed makes a layout repeatable, so I can try many skylines quickly and keep the one I like.
+
+![City Generator in the Inspector](Docs/Media/city-generator.png)
+
+To use it: select the city plane, choose **Cylinder Shooter > City > Add Generator To Selected Plane**, add building prefabs from `Assets/Art/City/Prefabs`, then press **Generate City**. It can be undone with Ctrl+Z.
+
+### Level Debugger
+
+The spawn director makes its own decisions every moment, so to tune a level I need to see why it does what it does. The Level Debugger shows the whole run as a timeline: the credits it has saved, the price of the group it is saving for, what it is doing at each moment, how many enemies are alive against the limit, and every group it sent. Below that are quick actions to jump to a stage, skip or restart it, give credits or spawn a group on the spot.
+
+![Level Debugger: the director timeline during a run, with credits, what the director is doing, enemies alive and the controls](Docs/Media/level-debugger.png)
+
+Open it with **Cylinder Shooter > Debug > Level Debugger**, then play the `GameDirector` scene.
+
+## Running it
+
+### Play the build
+1. Download the latest build from the [Releases page](https://github.com/mk55a/VoxelCircuit/releases).
+2. Unzip it and run the `.exe` inside. Windows only for now.
+
+### Open the project
+1. Clone the repository.
+2. Open it with Unity 6000.3.26f1 or a newer Unity 6 version.
+3. Open `Assets/Scenes/MainMenuScene` and press Play. In the editor, click the Game view first so it gets the keys.
+
+### Controls
+- Move: WASD or the up and down arrows. Boost: Space.
+- Fire left: left mouse, J or the left arrow. Fire right: right mouse, L or the right arrow. Whichever way the ship is facing.
+- Shockwave: K, E or middle mouse.
+- Gamepad: left stick to move, A to boost, left and right triggers to fire, Y for the shockwave.
+- Menu: left and right arrows to choose, Enter to select, Backspace to go back.
 
 ---
 
