@@ -1,5 +1,9 @@
 # VoxelCircuit
 
+Current progress:
+
+![The current game: the Kestrel fighting waves of Chasers and Bombers sent by the spawn director](Docs/Media/progress-6-gameplay.gif)
+
 A side-view arena shooter on a wrap-around cylinder, made in Unity 6 (URP, C#). Ships and enemies are built from cubes, and they break back into cubes when destroyed.
 
 This is an open, in-progress project. I push each feature as I finish it, so the commit history shows how it grows.
@@ -31,8 +35,6 @@ Then the look and aesthetics: the city, the glass arena, the toon shading and th
 ![The shockwave clearing a formation](Docs/Media/progress-5-shockwave.gif)
 
 ### How it looks now
-
-![The current game: the Kestrel fighting waves of Chasers and Bombers sent by the spawn director](Docs/Media/progress-6-gameplay.gif)
 
 The main menu: glass panels on a ring that turns between screens, with a voxel helix flowing up through the middle.
 
