@@ -35,7 +35,7 @@ namespace CylinderShooter.Editor
             var shot = EnemyShotSetup.LoadOrCreatePrefab();
             var prefab = shot != null ? BuildPrefab() : null;
             if (prefab == null) return;
-            var enemy = EnemySetupTools.LoadOrCreateEnemy(ProjectPaths.GunnerEnemy, prefab, 3, 3, 150, 35f,
+            var enemy = EnemySetupTools.LoadOrCreateEnemy(ProjectPaths.GunnerEnemy, prefab, 3, 3, 150,
                 LoadOrCreateFormation(), 2);
             if (!EnemySetupTools.AddToSpawnTestLevel(enemy, 4f, 1f, 1, 1.5f, 3)) return;
             EnemyShotSetup.AddPool(installer, shot);

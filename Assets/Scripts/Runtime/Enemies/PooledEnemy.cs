@@ -44,7 +44,7 @@ namespace CylinderShooter.Enemies
         protected CylinderPosition PlayerPosition => new CylinderPosition(_target.Angle, _target.Height);
 
         /// <summary>Which way the model points: its forward along the screen, its side to the camera.</summary>
-        protected abstract Quaternion Facing { get; }
+        protected abstract Quaternion FacingAt(CylinderPosition position);
 
         /// <summary>Hits it takes to destroy it.</summary>
         protected abstract int StartingHealth { get; }
@@ -76,7 +76,13 @@ namespace CylinderShooter.Enemies
             _onReturned = onReturned;
             _spawnPosition = formation.PositionAt(slot);
             _hasSpawn = true;
+            OnPrepared(_spawnPosition);
         }
+
+        public Quaternion SpawnRotation => FacingAt(_spawnPosition);
+
+        /// <summary>It will wake up here, after materialising. It may not have been awake before.</summary>
+        protected virtual void OnPrepared(CylinderPosition position) { }
 
         private void Awake()
         {
@@ -168,6 +174,6 @@ namespace CylinderShooter.Enemies
         }
 
         private void ApplyPosition() =>
-            transform.SetPositionAndRotation(_position.ToWorld(Cylinder.Radius), Facing);
+            transform.SetPositionAndRotation(_position.ToWorld(Cylinder.Radius), FacingAt(_position));
     }
 }

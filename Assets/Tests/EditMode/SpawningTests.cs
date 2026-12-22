@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CylinderShooter.Core;
 using NUnit.Framework;
+using Mathf = UnityEngine.Mathf;
 
 namespace CylinderShooter.Tests
 {
@@ -95,6 +96,8 @@ namespace CylinderShooter.Tests
             public float GroupSizeSpread { get; set; }
             public float LaneMemory { get; set; } = 8f;
             public float PincerWindow { get; set; } = 6f;
+            public float SideBalance { get; set; } = 1f;
+            public float SideMemory { get; set; } = 12f;
             public float StreakKills { get; set; }
             public float StreakWindow { get; set; } = 8f;
             public float StreakBonus { get; set; } = 2f;
@@ -478,41 +481,99 @@ namespace CylinderShooter.Tests
             Assert.AreEqual(2, _director.Plan.Lane);
         }
 
+        /// <summary>The bug of 2026-12: without pincers, every group used to renew its lane's side, so one side won.</summary>
         [Test]
-        public void Planner_LeavesAWayOutUnlessPincersAreAllowed()
+        public void Planner_SendsGroupsFromBothSides([Values(false, true)] bool allowPincer)
+        {
+            var planner = new GroupPlanner();
+            var plan = new GroupPlan();
+            var lanes = new LaneTracker(-6f, 6f);
+            var random = new SeededRandom(7);
+            _stage.AllowPincer = allowPincer;
+            _stage.LaneFocus = 1f;
+            int left = 0, right = 0, run = 0, longest = 0, last = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                float now = i * 2f;
+                Assert.AreEqual(PlanFailure.None, planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, random, now));
+                planner.Remember(plan, now, _level.SideMemory);
+                if (plan.ScreenSide < 0) left++; else right++;
+                run = plan.ScreenSide == last ? run + 1 : 1;
+                last = plan.ScreenSide;
+                longest = Mathf.Max(longest, run);
+            }
+            Assert.That(left, Is.InRange(20, 40), $"left {left}, right {right}");
+            Assert.LessOrEqual(longest, 4);
+        }
+
+        [Test]
+        public void Planner_KeepsOneEndOfEveryLaneOpen_ByChangingLane_NotSide()
         {
             var lanes = new LaneTracker(-6f, 6f);
             var planner = new GroupPlanner();
             var plan = new GroupPlan();
-            _random.Next = 0.9f;   // Either side: picks the left (-1); lanes at random: the top lane
-            Assert.AreEqual(PlanFailure.None, planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 0f));
-            Assert.AreEqual(-1, plan.ScreenSide);
-            planner.Remember(plan, 0f);
+            _stage.Sides = SpawnSides.Ahead;
+            _random.Next = 0.5f;                        // the middle lane
+            planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 0f);
+            Assert.AreEqual(1, plan.Lane);
+            Assert.AreEqual(1, plan.ScreenSide);
+            planner.Remember(plan, 0f, 12f);
 
-            _random.Next = 0.1f;   // would pick the right (+1), and the bottom lane
-            planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 1f);
-            Assert.AreEqual(0, plan.Lane);
-            Assert.AreEqual(1, plan.ScreenSide, "another lane: free to choose");
-
-            _random.Next = 0.9f;
-            planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 1f);
-            _random.Next = 0.1f;
-            _stage.Sides = SpawnSides.Ahead;   // ahead = right, but the top lane was entered from the left
-            planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 2f);
-            Assert.AreEqual(0, plan.Lane);
-            var top = new GroupPlan();
-            _random.Next = 0.9f;
-            planner.TryPlan(top, _stage, _level, _census, lanes, 1f, _random, 2f);
-            Assert.AreEqual(2, top.Lane);
-            Assert.AreEqual(-1, top.ScreenSide, "the top lane keeps its side");
+            planner.TryPlan(plan, _stage, _level, _census, lanes, -1f, _random, 1f);     // turned round: ahead is left
+            Assert.AreEqual(-1, plan.ScreenSide, "the side stays");
+            Assert.AreNotEqual(1, plan.Lane, "the lane just entered from the right keeps its left end open");
 
             _stage.AllowPincer = true;
-            planner.TryPlan(top, _stage, _level, _census, lanes, 1f, _random, 2f);
-            Assert.AreEqual(1, top.ScreenSide, "pincers allowed: ahead");
-            planner.TryPlan(top, _stage, _level, _census, lanes, 1f, _random, 10f);
+            planner.TryPlan(plan, _stage, _level, _census, lanes, -1f, _random, 1f);
+            Assert.AreEqual(1, plan.Lane, "pincers allowed");
             _stage.AllowPincer = false;
-            planner.TryPlan(top, _stage, _level, _census, lanes, 1f, _random, 10f);
-            Assert.AreEqual(1, top.ScreenSide, "after the pincer window the lane is free again");
+            planner.TryPlan(plan, _stage, _level, _census, lanes, -1f, _random, 10f);
+            Assert.AreEqual(1, plan.Lane, "after the pincer window the lane is free again");
+        }
+
+        [Test]
+        public void ScreenEdge_MatchesTheGamesCamera()
+        {
+            float half = Mathf.Atan(Mathf.Tan(22f * Mathf.Deg2Rad) * 16f / 9f);
+            float metres = ScreenEdge.AlongRing(60f, 82f, half);
+            Assert.AreEqual(18f, metres, 0.5f);
+            float a = metres / 60f;
+            Assert.AreEqual(half, Mathf.Atan2(60f * Mathf.Sin(a), 82f - 60f * Mathf.Cos(a)), 1e-3f, "on the edge of the view");
+            Assert.AreEqual(Mathf.Acos(60f / 82f) * 60f, ScreenEdge.AlongRing(60f, 82f, 1.2f), 1e-2f, "never leaves the view");
+        }
+
+        private sealed class SpawnIn : ISpawnInSettings
+        {
+            public float Duration => 1f;
+            public float FormationMemberDuration => 0.4f;
+            public float FormationInterval => 0.4f;
+            public float FormationMaxTime => 2f;
+            public float SafeDistance => 3f;
+            public float MaxWait => 2f;
+        }
+
+        [Test]
+        public void SpawnIn_AFormation_FormsOneAfterAnother_AndWakesTogether_AwayFromThePlayer()
+        {
+            var settings = new SpawnIn();
+            Assert.AreEqual(1f, SpawnInTimeline.Progress(settings, 0.4f, 0, 3), 1e-4f, "the first is complete");
+            Assert.AreEqual(0f, SpawnInTimeline.Progress(settings, 0.4f, 1, 3), 1e-4f, "only then the second starts");
+            Assert.AreEqual(0.5f, SpawnInTimeline.Progress(settings, 1f, 2, 3), 1e-4f);
+            Assert.AreEqual(1.2f, SpawnInTimeline.FormTime(settings, 3), 1e-4f);
+            Assert.IsFalse(SpawnInTimeline.IsReady(settings, 1.1f, 3, 50f), "the last is still forming");
+            Assert.IsTrue(SpawnInTimeline.IsReady(settings, 1.21f, 3, 50f));
+            Assert.IsFalse(SpawnInTimeline.IsReady(settings, 2f, 3, 1f), "the player is on top of it");
+            Assert.IsTrue(SpawnInTimeline.IsReady(settings, 3.3f, 3, 1f), "but it doesn't wait for ever");
+        }
+
+        [Test]
+        public void SpawnIn_BigFormations_FitTheMaxTime_AndOneAloneKeepsItsOwnTime()
+        {
+            var settings = new SpawnIn();
+            Assert.AreEqual(2f, SpawnInTimeline.FormTime(settings, 20), 1e-3f);
+            Assert.AreEqual(1f, SpawnInTimeline.Progress(settings, 2f, 19, 20), 1e-3f, "the last is formed exactly then");
+            Assert.AreEqual(1f, SpawnInTimeline.FormTime(settings, 1), 1e-4f);
+            Assert.AreEqual(0.5f, SpawnInTimeline.Progress(settings, 0.5f, 0, 1), 1e-4f);
         }
 
         [Test]
@@ -538,7 +599,7 @@ namespace CylinderShooter.Tests
             _random.Next = 0.4f;   // equal weights: the first half picks the Chaser
             planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 0f);
             Assert.AreSame(_chaser, plan.Enemy);
-            planner.Remember(plan, 0f);
+            planner.Remember(plan, 0f, 12f);
             planner.TryPlan(plan, _stage, _level, _census, lanes, 1f, _random, 0f);
             Assert.AreSame(bomber, plan.Enemy, "the Chaser's chance dipped to 0.1 against the Bomber's 1");
         }

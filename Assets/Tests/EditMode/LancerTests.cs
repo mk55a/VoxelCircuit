@@ -108,15 +108,13 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void EnemyAsset_ArrivesOutsideItsWakeRange()
+        public void EnemyAsset_IsReadyToSpawn()
         {
             var enemy = AssetDatabase.LoadAssetAtPath<EnemyDefinition>(ProjectPaths.LancerEnemy);
             if (enemy == null)
                 Assert.Ignore("Run Cylinder Shooter > Enemies > Build Lancer And Add To Spawn Test Level.");
             Assert.IsNotNull(enemy.Prefab);
-            Assert.AreEqual(1, enemy.Entries.Count);
-            Assert.AreEqual(EntryStyle.AtDistance, enemy.Entries[0].Style);
-            Assert.Greater(enemy.Entries[0].Distance, 30f);
+            Assert.AreEqual(1, enemy.Formations.Count);
         }
     }
 }

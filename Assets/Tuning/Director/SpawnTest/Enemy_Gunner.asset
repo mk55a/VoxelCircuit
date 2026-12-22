@@ -17,12 +17,10 @@ MonoBehaviour:
   _maxAlive: 3
   _prewarm: 3
   _killScore: 150
+  _spawnInMesh: {fileID: 4300000, guid: 6c8a9e9c6a26bb4469186fe847512937, type: 2}
   _formations:
   - _formation: {fileID: 11400000, guid: 6bb3cfee2b1082c4a8e8079b834c15e8, type: 2}
     _minCount: 1
     _maxCount: 2
     _weight: 1
-  _entries:
-  - _style: 1
-    _distance: 35
-    _weight: 1
+  _entries: []

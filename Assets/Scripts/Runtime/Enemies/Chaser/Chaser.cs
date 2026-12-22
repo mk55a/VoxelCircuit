@@ -164,16 +164,20 @@ namespace CylinderShooter.Enemies
             gameObject.SetActive(false);
         }
 
-        private void ApplyPosition()
+        public Quaternion SpawnRotation => Facing(_spawnPosition.Angle, _spawnHeading);
+
+        private void ApplyPosition() => transform.SetPositionAndRotation(_position.ToWorld(_cylinder.Radius),
+            Facing(_position.Angle, _heading));
+
+        private static Quaternion Facing(float angle, float headingDegrees)
         {
-            transform.position = _position.ToWorld(_cylinder.Radius);
-            float heading = _heading * Mathf.Deg2Rad;
-            Vector3 direction = -CylinderSpace.Tangent(_position.Angle) * Mathf.Cos(heading)
+            float heading = headingDegrees * Mathf.Deg2Rad;
+            Vector3 direction = -CylinderSpace.Tangent(angle) * Mathf.Cos(heading)
                 + Vector3.up * Mathf.Sin(heading);
             // Side-on to the camera: the model's side faces outward, and its up stays in the
             // screen plane, perpendicular to travel (pitches with the heading, never degenerate).
-            Vector3 up = Vector3.Cross(direction, CylinderSpace.Outward(_position.Angle));
-            transform.rotation = Quaternion.LookRotation(direction, up);
+            Vector3 up = Vector3.Cross(direction, CylinderSpace.Outward(angle));
+            return Quaternion.LookRotation(direction, up);
         }
     }
 }

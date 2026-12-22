@@ -61,7 +61,7 @@ namespace CylinderShooter.Levels
                  "make them move. 0 = lanes at random.")]
         [SerializeField, Range(0f, 1f)] private float _laneFocus = 0.5f;
         [Tooltip("Allow groups to close the player's lane from both sides at once. Off = a lane just entered from one " +
-                 "side keeps that side for a while (the level's Pincer Window), so there is always a way out.")]
+                 "side keeps its other side open for a while (the level's Pincer Window): groups from there use another lane.")]
         [SerializeField] private bool _allowPincer;
 
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;

@@ -102,10 +102,8 @@ namespace CylinderShooter.Editor
             return material;
         }
 
-        /// <param name="distance">Metres round the ring where it arrives. Further than its wake range, so the player
-        /// always sees it warn.</param>
         internal static EnemyDefinition LoadOrCreateEnemy(string path, PooledEnemy prefab, int maxAlive, int prewarm,
-            int killScore, float distance, FormationDefinition formation, int maxCount = 1)
+            int killScore, FormationDefinition formation, int maxCount = 1)
         {
             var enemy = DirectorSetup.LoadOrCreate<EnemyDefinition>(path, out bool created);
             if (!created) return enemy;
@@ -122,13 +120,8 @@ namespace CylinderShooter.Editor
             option.FindPropertyRelative("_minCount").intValue = 1;
             option.FindPropertyRelative("_maxCount").intValue = maxCount;
             option.FindPropertyRelative("_weight").floatValue = 1f;
-            var entries = data.FindProperty("_entries");
-            entries.arraySize = 1;
-            var entry = entries.GetArrayElementAtIndex(0);
-            entry.FindPropertyRelative("_style").enumValueIndex = (int)Core.EntryStyle.AtDistance;
-            entry.FindPropertyRelative("_distance").floatValue = distance;
-            entry.FindPropertyRelative("_weight").floatValue = 1f;
             data.ApplyModifiedPropertiesWithoutUndo();
+            SpawnInSetup.Bake(enemy);
             return enemy;
         }
 

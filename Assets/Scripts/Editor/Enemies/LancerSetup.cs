@@ -27,7 +27,7 @@ namespace CylinderShooter.Editor
             }
             var prefab = BuildPrefab();
             if (prefab == null) return;
-            var enemy = EnemySetupTools.LoadOrCreateEnemy(ProjectPaths.LancerEnemy, prefab, 2, 2, 150, 45f,
+            var enemy = EnemySetupTools.LoadOrCreateEnemy(ProjectPaths.LancerEnemy, prefab, 2, 2, 150,
                 EnemySetupTools.LoadOrCreateStanding());
             if (!EnemySetupTools.ConnectBorder() || !EnemySetupTools.AddToSpawnTestLevel(enemy, 6f, 1f, 1, 1.5f, 2)) return;
             AssetDatabase.SaveAssets();

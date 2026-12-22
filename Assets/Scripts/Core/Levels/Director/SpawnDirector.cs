@@ -249,7 +249,7 @@ namespace CylinderShooter.Core
             {
                 case SpawnStatus.Spawned:
                     if (!free) _wallet.Spend(Plan.Cost);
-                    _planner.Remember(Plan, _now);
+                    _planner.Remember(Plan, _now, _level.SideMemory);
                     _cooldownLeft = stage.Cooldown;
                     State = DirectorState.Spawned;
                     LastProblem = null;

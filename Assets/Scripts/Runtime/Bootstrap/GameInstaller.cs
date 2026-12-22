@@ -79,7 +79,7 @@ namespace CylinderShooter.Combat
             }
             if (canSpawn && _enemySpawner.Ship != null)
                 _playerWatch = new PlayerWatch(_enemySpawner.Ship, _enemySpawner.Ship.GetComponent<PlayerLife>());
-            if (_levelManager != null && _levelManager.Initialize(new HazardBattlefield(_hazards),
+            if (_levelManager != null && _levelManager.Initialize(new HazardBattlefield(_hazards, canSpawn ? _enemySpawner : null),
                     canSpawn ? _enemySpawner : null, canSpawn ? _enemyPool : null, _playerWatch,
                     canSpawn ? _enemyPool : null))
             {

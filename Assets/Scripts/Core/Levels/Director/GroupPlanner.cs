@@ -68,8 +68,8 @@ namespace CylinderShooter.Core
     /// <summary>
     /// Decides what to buy next: an enemy (by the stage's weights, lowered for recent picks), one of its formations,
     /// a group size (pushed by the stage's Group Size, kept under every limit and the credit cap), how it enters, which
-    /// lane (often the one the player favours) and which side (keeping one side of that lane open unless pincers are
-    /// allowed). Plain C#, so every choice can be tested.
+    /// side (mostly the one that has had less lately) and which lane (often the one the player favours, but never one
+    /// just entered from the opposite side unless pincers are allowed). Plain C#, so every choice can be tested.
     /// </summary>
     public sealed class GroupPlanner
     {
@@ -82,6 +82,7 @@ namespace CylinderShooter.Core
             ClearPincers();
         }
 
+        public SideBalance Sides { get; } = new SideBalance();
         public VarietyMemory Variety { get; } = new VarietyMemory();
 
         public void ClearPincers()
@@ -90,8 +91,9 @@ namespace CylinderShooter.Core
         }
 
         /// <summary>Call when a group has been sent into a lane from a side.</summary>
-        public void Remember(GroupPlan plan, float now)
+        public void Remember(GroupPlan plan, float now, float sideMemory)
         {
+            Sides.Add(plan.ScreenSide, plan.Cost, now, sideMemory);
             Variety.Mark(plan.Enemy, now);
             Variety.Mark(plan.Formation, now);
             if (plan.Lane < 0 || plan.Lane >= LaneTracker.LaneCount) return;
@@ -159,7 +161,8 @@ namespace CylinderShooter.Core
             int lane = random.Value() < Mathf.Clamp01(stage.LaneFocus)
                 ? lanes.Favourite
                 : Mathf.Min(LaneTracker.LaneCount - 1, (int)(random.Value() * LaneTracker.LaneCount));
-            int side = PickSide(stage, level, lane, facingSign, random, now);
+            int side = PickSide(stage, level, facingSign, random, now);
+            if (!stage.AllowPincer) lane = OpenLane(lane, side, level.PincerWindow, now);
 
             plan.Set(enemy, formation, entry, count, lo, costEach, lane, side);
             return PlanFailure.None;
@@ -210,20 +213,37 @@ namespace CylinderShooter.Core
             return index < 0 ? null : entries[index];
         }
 
-        private int PickSide(IStageSettings stage, IDirectorSettings level, int lane, float facingSign,
+        private int PickSide(IStageSettings stage, IDirectorSettings level, float facingSign,
             IRandomSource random, float now)
         {
             int ahead = facingSign >= 0f ? 1 : -1;
-            int side;
             switch (stage.Sides)
             {
-                case SpawnSides.Ahead: side = ahead; break;
-                case SpawnSides.Behind: side = -ahead; break;
-                default: side = random.Value() < 0.5f ? 1 : -1; break;
+                case SpawnSides.Ahead: return ahead;
+                case SpawnSides.Behind: return -ahead;
             }
-            // Leave the player a way out: a lane that was just entered from one side keeps that side for a while.
-            if (!stage.AllowPincer && now - _pincerTime[lane] < level.PincerWindow) side = _pincerSide[lane];
-            return side;
+            int lighter = Sides.LighterSide(now, level.SideMemory);
+            if (lighter != 0 && random.Value() < level.SideBalance) return lighter;
+            return random.Value() < 0.5f ? 1 : -1;
+        }
+
+        /// <summary>
+        /// Leaves the player a way out of every lane: one that was just entered from the other side is swapped for the
+        /// nearest that wasn't. The side never changes here, or one side could win every time.
+        /// </summary>
+        private int OpenLane(int wanted, int side, float window, float now)
+        {
+            int best = wanted;
+            int bestAway = int.MaxValue;
+            for (int lane = 0; lane < LaneTracker.LaneCount; lane++)
+            {
+                bool blocked = now - _pincerTime[lane] < window && _pincerSide[lane] != side;
+                int away = Mathf.Abs(lane - wanted);
+                if (blocked || away >= bestAway) continue;
+                best = lane;
+                bestAway = away;
+            }
+            return best;
         }
     }
 }

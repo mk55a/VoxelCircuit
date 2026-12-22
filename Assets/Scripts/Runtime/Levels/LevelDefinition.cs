@@ -32,10 +32,18 @@ namespace CylinderShooter.Levels
         [Tooltip("0 to 1: how far a group's size may stray, at random, from the stage's Group Size.")]
         [SerializeField, Range(0f, 1f)] private float _groupSizeSpread = 0.2f;
 
+        [Header("Both sides")]
+        [Tooltip("0 to 1: how often a group comes from the side that has had less lately. 1 = as even as possible, 0 = a " +
+                 "coin toss every time (which can favour one side for long). Only for stages whose Sides is Either.")]
+        [SerializeField, Range(0f, 1f)] private float _sideBalance = 0.85f;
+        [Tooltip("Seconds over which older groups stop counting for the side balance.")]
+        [SerializeField, Min(0.1f)] private float _sideMemory = 12f;
+
         [Header("Reading the player")]
         [Tooltip("Seconds of the player's lane history that count when finding their favourite lane. Older time fades.")]
         [SerializeField, Min(0.1f)] private float _laneMemory = 8f;
-        [Tooltip("Seconds a lane keeps the side its last group came from, when a stage doesn't allow pincers.")]
+        [Tooltip("When a stage doesn't allow pincers: for this many seconds after a group entered a lane, groups from the " +
+                 "other side use another lane. Both sides stay under pressure, but every lane has one open end.")]
         [SerializeField, Min(0f)] private float _pincerWindow = 6f;
         [Tooltip("Recent kills (fading over Streak Window) that count as a hot streak. A hit ends the streak. 0 = off.")]
         [SerializeField, Min(0f)] private float _streakKills = 20f;
@@ -55,6 +63,8 @@ namespace CylinderShooter.Levels
         public float GroupSizeSpread => _groupSizeSpread;
         public float LaneMemory => _laneMemory;
         public float PincerWindow => _pincerWindow;
+        public float SideBalance => _sideBalance;
+        public float SideMemory => _sideMemory;
         public float StreakKills => _streakKills;
         public float StreakWindow => _streakWindow;
         public float StreakBonus => _streakBonus;

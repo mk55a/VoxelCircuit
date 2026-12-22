@@ -16,6 +16,7 @@ namespace CylinderShooter.Enemies
         private VolleyCycle _burst;
         private EnemyShot _charging;
         private float _aimDegrees;
+        private bool _aimed;
 
         public override bool HasValidTuning => _tuning != null && _tuning.HitRadius > 0f && _tuning.Health > 0 &&
                                                _tuning.FuseDuration > 0f && _tuning.Shot != null;
@@ -30,15 +31,18 @@ namespace CylinderShooter.Enemies
         public float BlinkLevel => _burst?.BlinkLevel ?? 0f;
 
         /// <summary>The model is the same upside down, so it never has to flip when it aims past vertical.</summary>
-        protected override Quaternion Facing
+        protected override Quaternion FacingAt(CylinderPosition position)
         {
-            get
-            {
-                Vector2 aim = AimMath.Direction(_aimDegrees);
-                float angle = ContactPosition.Angle;
-                Vector3 forward = -CylinderSpace.Tangent(angle) * aim.x + Vector3.up * aim.y;
-                return Quaternion.LookRotation(forward, Vector3.Cross(forward, CylinderSpace.Outward(angle)));
-            }
+            Vector2 aim = AimMath.Direction(_aimDegrees);
+            Vector3 forward = -CylinderSpace.Tangent(position.Angle) * aim.x + Vector3.up * aim.y;
+            return Quaternion.LookRotation(forward, Vector3.Cross(forward, CylinderSpace.Outward(position.Angle)));
+        }
+
+        /// <summary>Aims before it materialises and holds that until it wakes up, so it doesn't jump round.</summary>
+        protected override void OnPrepared(CylinderPosition position)
+        {
+            _aimDegrees = AimMath.DegreesTowards(position, PlayerPosition, ServiceLocator.Get<CylinderConfig>().Radius);
+            _aimed = true;
         }
 
         protected override string Prepare()
@@ -52,7 +56,8 @@ namespace CylinderShooter.Enemies
         protected override void OnPlaced()
         {
             _burst.Reset();
-            _aimDegrees = AimMath.DegreesTowards(ContactPosition, PlayerPosition, Cylinder.Radius);
+            if (!_aimed) OnPrepared(ContactPosition);          // placed in the scene by hand
+            _aimed = false;
         }
 
         protected override void Attack(float deltaTime, float alongRing, bool playerTargetable)

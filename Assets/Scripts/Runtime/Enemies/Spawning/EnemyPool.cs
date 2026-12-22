@@ -22,6 +22,7 @@ namespace CylinderShooter.Enemies
             new Dictionary<EnemyDefinition, Stack<IFormationMember>>();
         private readonly Dictionary<IFormationMember, EnemyDefinition> _home = new Dictionary<IFormationMember, EnemyDefinition>();
         private readonly Dictionary<IEnemyType, int> _alive = new Dictionary<IEnemyType, int>();
+        private readonly HashSet<IFormationMember> _reserved = new HashSet<IFormationMember>();
         private readonly HashSet<EnemyDefinition> _warnedGrowth = new HashSet<EnemyDefinition>();
         private System.Action<IFormationMember> _returnHandler;
         private System.Action<DestructionEvent> _destroyedHandler;
@@ -86,12 +87,17 @@ namespace CylinderShooter.Enemies
             return Create(enemy);
         }
 
+        /// <summary>Counts an enemy as alive before it is activated: it is materialising, so the limits must include it.</summary>
+        public void Reserve(IFormationMember member)
+        {
+            if (_home.TryGetValue(member, out var enemy) && _reserved.Add(member)) Count(enemy, 1);
+        }
+
         /// <summary>Activates an enemy taken from the pool. Call after PrepareSpawn.</summary>
         public void Activate(IFormationMember member)
         {
             if (!_home.TryGetValue(member, out var enemy)) return;
-            _alive[enemy] = AliveOf(enemy) + 1;
-            TotalAlive++;
+            if (!_reserved.Remove(member)) Count(enemy, 1);
             member.gameObject.transform.SetParent(_activeRoot, false);
             member.gameObject.SetActive(true);
         }
@@ -99,7 +105,15 @@ namespace CylinderShooter.Enemies
         /// <summary>Gives an enemy that was taken but not activated back to the pool.</summary>
         public void Release(IFormationMember member)
         {
-            if (member != null && _home.TryGetValue(member, out var enemy)) _free[enemy].Push(member);
+            if (member == null || !_home.TryGetValue(member, out var enemy)) return;
+            if (_reserved.Remove(member)) Count(enemy, -1);
+            _free[enemy].Push(member);
+        }
+
+        private void Count(EnemyDefinition enemy, int change)
+        {
+            _alive[enemy] = AliveOf(enemy) + change;
+            TotalAlive += change;
         }
 
         /// <summary>The owner callback enemies call when they deactivate.</summary>

@@ -26,6 +26,7 @@ from real notes instead of memory.
 | 03 | Player death, explosion and game over | Built, not played by hand | [log](03-player-death/log.md) |
 | 04 | First itch.io release (build and upload) | Preparing | [log](04-itch-release/log.md) |
 | 05 | Arena border and ring enemies | Border, Lancer, Spitter and Gunner built; not judged in play yet; colours open | [log](05-arena-border-ring-enemies/log.md) |
+| 06 | Enemy spawning: closer, both sides, materialising | Built and measured by script; not judged in play yet | [log](06-enemy-spawning/log.md) |
 
 Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
 progress GIFs. They can be written up later from those.

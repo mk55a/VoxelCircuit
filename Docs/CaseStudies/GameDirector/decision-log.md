@@ -214,7 +214,7 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
   you deliberately stay in the top lane.
 
 ### 24. Enemies arrive just off-screen, not a quarter of the ring away
-2026-12-18 · **Accepted, built, not playtested** · Owner (problem, direction), Claude (cause, fix)
+2026-12-18 · **Superseded by 26** (the search for a hidden place) · Owner (problem, direction), Claude (cause, fix)
 - **Problem (Owner, first tuning session):** enemies spawned very far away on both sides. The player had to fly
   towards one side to reach them, which carried them away from the other side. "Enemies closing in on the player should
   be the reason the player moves the ship, not the way where player moves the ship to reach the enemies."
@@ -229,7 +229,8 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
   screen edge as it is at that moment. Everything else unchanged, to feel the effect on its own (Owner).
 - **Trade-off:** while boosting the view is wider, so spots near the edge count as on-screen and groups spawned then
   go far again; a group spawned just before a boost may pop in at the edge of the widening view.
-- **Result:**
+- **Result:** better at first ("feels better and tighter", Owner), but not solved: on 2026-12-22 the owner still saw enemies
+  far away and on one side. Measured then: median 35 m away, up to 107 m.
 - **Recording:** before: play `GameDirector` with the setting **on** and show a group arriving far away and the ship
   chasing it; after: the same with it off.
 
@@ -256,6 +257,21 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
 - **Result:** the owner checked the timeline in play (2026-12-18): "looks good and better now".
 - **Recording:** before: the old graph during a stage (the owner's screenshot of 2026-12-18 shows it); after: the new
   one over a whole SpawnTest run.
+
+### 26. Both sides, closer, and enemies that materialise
+2026-12-22 · **Accepted, built, not judged in play** · Owner (problem, direction, the effect), Claude (causes, rules)
+- **Problem (Owner):** enemies "often spawn very far away and towards one side... the challenge should be both sides."
+  The boost exists to escape when crowded from both directions, and that rarely happened.
+- **Cause (Claude):** the no-pincer rule of decision 23 made each new group keep the lane's side *and renew it*, so in
+  stages without pincers one side could win for ever. Other sides were coin tosses, and crowded groups were pushed out by
+  up to 96 m.
+- **Decision:** the side that has had less lately gets the next group; the no-pincer rule changes the **lane**, not the
+  side (this replaces that part of 23); groups appear just off the normal screen or wait; each enemy forms out of cubes,
+  harmless and still, before the group wakes up together.
+- **Trade-off:** the director sometimes waits for room; a ship at constant full speed still outruns what is behind it.
+- **Result:** measured by script, fighting in one area: distance when a group wakes up 35 → 21 m, longest run on one side
+  7-9 → 2-3 groups, enemies on both sides at once 53% → 69% of the Peak. Play: not judged yet.
+- **Recording:** before and after are in `Docs/DevLog/06-enemy-spawning/media/`. Full story: that folder's `log.md`.
 
 ---
 

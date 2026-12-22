@@ -48,7 +48,8 @@ owner. The rest: Claude.
 - **3 hits**, and it flashes white on the ones it survives (the first enemy that needs more than one).
 - **Warning first:** within 30 m it blinks a thin harmless line for 1 s, then the beam fires and stays on until the
   Lancer is destroyed. At cruising speed (22 m/s) the beam fires about 8 m in front of you; a boost slips past in time.
-- **Arrives 45 m away**, outside its own wake range, so you always see it charge.
+- **Arrives 45 m away**, outside its own wake range, so you always see it charge. *(Superseded by dev log 06, decision 2:
+  just off-screen like the others. It still blinks for 1 s before it fires.)*
 - The beam takes a life and isn't used up. An invulnerable ship passes through. The shockwave destroys Lancers.
 - At most **2 alive**; 6 credits each; 150 points.
 - **Dropped:** ring lamps turning magenta where an enemy is about to appear. It arrives off-screen, so there is nothing to see.

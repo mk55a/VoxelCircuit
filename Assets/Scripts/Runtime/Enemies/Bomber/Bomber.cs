@@ -222,11 +222,13 @@ namespace CylinderShooter.Enemies
             _blastHits.Clear();
         }
 
-        private void ApplyPosition()
-        {
-            transform.position = _position.ToWorld(_cylinder.Radius);
-            // A mine floats upright, side-on to the camera: its belt stays level whatever the formation does.
-            transform.rotation = Quaternion.LookRotation(-CylinderSpace.Tangent(_position.Angle), Vector3.up);
-        }
+        public Quaternion SpawnRotation => Facing(_spawnPosition.Angle);
+
+        private void ApplyPosition() =>
+            transform.SetPositionAndRotation(_position.ToWorld(_cylinder.Radius), Facing(_position.Angle));
+
+        /// <summary>A mine floats upright, side-on to the camera: its belt stays level whatever the formation does.</summary>
+        private static Quaternion Facing(float angle) =>
+            Quaternion.LookRotation(-CylinderSpace.Tangent(angle), Vector3.up);
     }
 }

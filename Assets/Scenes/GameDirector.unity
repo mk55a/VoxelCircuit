@@ -11590,7 +11590,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Combat.EnemyShotPool
   _prefab: {fileID: 6531847423926657100, guid: f79b9a76306f9dd468acf15abf73f9ec, type: 3}
-  _prewarm: 48
+  _prewarm: 64
 --- !u!4 &1020386367
 Transform:
   m_ObjectHideFlags: 0

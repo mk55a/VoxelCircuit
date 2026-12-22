@@ -8,17 +8,17 @@ using UnityEngine;
 namespace CylinderShooter.Enemies
 {
     /// <summary>
-    /// Brings the director's groups into the arena: asks the spawn gate, finds the exact place (just off-screen on the
-    /// requested side, or a set distance along the ring), keeps groups apart, takes enemies from the pool and moves the
-    /// formations. Decides only *where exactly*; what, how many, which lane and which side come from the director.
+    /// Brings the director's groups into the arena: asks the spawn gate, has the place found (just off-screen on the
+    /// requested side, or a set distance along the ring), takes enemies from the pool, lets them materialise, and moves
+    /// the formations. Decides only *where exactly*; what, how many, which lane and which side come from the director.
     /// </summary>
-    public sealed class EnemySpawner : MonoBehaviour, IEnemySpawner
+    public sealed class EnemySpawner : MonoBehaviour, IEnemySpawner, IFormingEnemies
     {
         private const string NoPlaceReason = "no free place on that side right now";
 
         [SerializeField] private ShipController _ship;
         [SerializeField] private Camera _camera;
-        [Tooltip("Optional: the camera's boost zoom, so spawns stay hidden even at the widest view.")]
+        [Tooltip("Optional: the camera's boost zoom, so the screen edge is taken from the normal view, also during a boost.")]
         [SerializeField] private FovBoostEffect _fovBoost;
         [SerializeField] private EnemyPool _pool;
         [Tooltip("Where groups may appear (e.g. Assets/Tuning/Director/SpawnPlacement).")]
@@ -26,9 +26,12 @@ namespace CylinderShooter.Enemies
 
         private readonly List<FormationMotion> _motions = new List<FormationMotion>();
         private CylinderConfig _cylinder;
+        private SpawnPlacer _placer;
+        private FormingGroups _forming;
 
         public int ActiveFormations => _motions.Count;
         public ShipController Ship => _ship;
+        public int FormingCount => _forming?.Count ?? 0;
 
         private void Awake()
         {
@@ -40,15 +43,31 @@ namespace CylinderShooter.Enemies
                 return;
             }
             _cylinder = ServiceLocator.Get<CylinderConfig>();
+            _placer = new SpawnPlacer(_placement, _cylinder, _motions);
+            var spawnIn = _placement.SpawnIn;
+            if (spawnIn == null) return;
+            if (spawnIn.Prefab != null) _forming = new FormingGroups(spawnIn, _pool, _cylinder.Radius, transform);
+            else
+                Debug.LogError($"'{spawnIn.name}' needs the effect prefab in 'Prefab' (Assets/Prefabs/Enemies/SpawnIn). " +
+                               "Until then enemies appear at once.", spawnIn);
         }
 
         private void Update()
         {
+            _forming?.Tick(Time.deltaTime, _ship.Position);
             for (int i = _motions.Count - 1; i >= 0; i--)
             {
                 if (_motions[i].MembersRemaining == 0) _motions.RemoveAt(i);
-                else _motions[i].Advance(Time.deltaTime);
+                else if (_forming == null || !_forming.IsForming(_motions[i])) _motions[i].Advance(Time.deltaTime);
             }
+        }
+
+        public void CancelForming()
+        {
+            if (_forming == null) return;
+            for (int i = _motions.Count - 1; i >= 0; i--)
+                if (_forming.IsForming(_motions[i])) _motions.RemoveAt(i);
+            _forming.Cancel();
         }
 
         public SpawnOutcome TrySpawn(in SpawnRequest request, ISpawnApproval approval)
@@ -64,8 +83,8 @@ namespace CylinderShooter.Enemies
 
             var formation = option.Formation;
             int count = request.Count;
-            if (!TryGetHeight(prefab, enemy, formation, count, request.Height, out float height,
-                    out float beaconStep, out string problem))
+            if (!TryGetHeight(prefab, enemy, formation, count, request.Height, out float height, out float lowest,
+                    out float highest, out float beaconStep, out string problem))
                 return SpawnOutcome.Invalid(problem);
 
             var verdict = approval.Approve(enemy, count);
@@ -73,17 +92,27 @@ namespace CylinderShooter.Enemies
                 return SpawnOutcome.Refused(verdict, SpawnGate.Describe(verdict, enemy, count));
 
             int side = request.ScreenSide >= 0 ? 1 : -1;
-            bool placed = request.Entry != null && request.Entry.Style == EntryStyle.AtDistance
-                ? TryPlaceAtDistance(formation, count, height, side, request.Entry.Distance, beaconStep, out var motion)
-                : TryFindHiddenPlace(formation, count, height, prefab.Radius, side, beaconStep, out motion);
-            if (!placed) return SpawnOutcome.NoRoom(NoPlaceReason);
+            var motion = new FormationMotion(formation, _ship.Position, _cylinder.Radius, -side, count);
+            float distance = request.Entry != null && request.Entry.Style == EntryStyle.AtDistance
+                ? request.Entry.Distance
+                : _placer.NearestDistance(_ship.Position, _camera, NormalFieldOfView, prefab.Radius, side,
+                    ShipTravel(enemy, count)) + motion.HalfWidth;
+            if (!_placer.TryPlace(motion, _ship.Position, side, distance, height, lowest, highest, beaconStep))
+                return SpawnOutcome.NoRoom(NoPlaceReason);
 
             _motions.Add(motion);
+            bool forms = Forms(enemy);
+            if (forms) _forming.Begin(motion);
             for (int i = 0; i < count; i++)
             {
                 var member = _pool.Take(enemy);
                 member.PrepareSpawn(_ship, motion, i, _pool.ReturnHandler);
-                _pool.Activate(member);
+                if (forms)
+                {
+                    _pool.Reserve(member);
+                    _forming.Add(member, enemy.SpawnInMesh);
+                }
+                else _pool.Activate(member);
             }
             return SpawnOutcome.Spawned(count);
         }
@@ -92,16 +121,18 @@ namespace CylinderShooter.Enemies
         /// The height of the group's centre: the lane the director asked for, kept inside the arena, or on the base ring
         /// for enemies that stand on it, or under a beacon for one that can hang when the upper lane was asked for.
         /// </summary>
+        /// <param name="lowest">Lowest height the centre may move to when the place is taken.</param>
+        /// <param name="highest">Highest height the centre may move to. Fixed enemies can't move: all three are equal.</param>
         /// <param name="beaconStep">Radians between beacons when it hangs (it must be at one), otherwise 0.</param>
         private bool TryGetHeight(IFormationMember prefab, EnemyDefinition enemy, FormationDefinition formation, int count,
-            float requested, out float height, out float beaconStep, out string problem)
+            float requested, out float height, out float lowest, out float highest, out float beaconStep, out string problem)
         {
             float halfHeight = formation.HalfHeightFor(count);
             problem = null;
             beaconStep = 0f;
             if (prefab is IDeckMounted mounted)
             {
-                height = 0f;
+                height = lowest = highest = 0f;
                 if (_placement.ArenaBorder == null)
                     problem = $"'{enemy.DisplayName}' stands on the base ring: set 'Arena Border' on '{_placement.name}'";
                 else if (halfHeight > 0f)
@@ -113,125 +144,27 @@ namespace CylinderShooter.Enemies
                 }
                 else
                     height = _cylinder.MinHeight - _placement.ArenaBorder.DeckBelowLimit + mounted.HeightAboveDeck;
+                lowest = highest = height;
                 return problem == null;
             }
 
-            float minHeight = _cylinder.MinHeight + halfHeight;
-            float maxHeight = _cylinder.MaxHeight - halfHeight;
-            if (minHeight > maxHeight) problem = $"{count} in '{formation.name}' is taller than the arena";
-            height = Mathf.Clamp(requested, minHeight, Mathf.Max(minHeight, maxHeight));
+            lowest = _cylinder.MinHeight + halfHeight;
+            highest = _cylinder.MaxHeight - halfHeight;
+            if (lowest > highest) problem = $"{count} in '{formation.name}' is taller than the arena";
+            height = Mathf.Clamp(requested, lowest, Mathf.Max(lowest, highest));
             return problem == null;
         }
 
-        /// <summary>The next beacon at or beyond an angle, going away from the player on that side.</summary>
-        private static float AtBeacon(float angle, int side, float beaconStep)
-        {
-            if (beaconStep <= 0f) return angle;
-            float beacon = angle / beaconStep;
-            return (side > 0 ? Mathf.Floor(beacon) : Mathf.Ceil(beacon)) * beaconStep;
-        }
-
-        /// <summary>A set distance along the ring on one side, moved further out if another group is in the way.</summary>
-        private bool TryPlaceAtDistance(FormationDefinition formation, int count, float height, int side, float distance,
-            float beaconStep, out FormationMotion result)
-        {
-            float radius = _cylinder.Radius;
-            float maxDistance = Mathf.PI * radius;
-            float step = Mathf.Max(1f, _placement.GroupSpacing);
-            var motion = new FormationMotion(formation, _ship.Position, radius, -side, count);
-            for (int attempt = 0; attempt < 8; attempt++)
-            {
-                float along = Mathf.Min(maxDistance, distance + attempt * step);
-                var center = new CylinderPosition(
-                    AtBeacon(_ship.Position.Angle - side * along / radius, side, beaconStep), height);
-                if (!IsCrowded(center))
-                {
-                    motion.SetCenter(center);
-                    result = motion;
-                    return true;
-                }
-            }
-            result = null;
-            return false;
-        }
+        private bool Forms(EnemyDefinition enemy) => _forming != null && enemy.SpawnInMesh != null;
 
         /// <summary>
-        /// Searches outward from the camera on one side for the first centre where every member is outside the (widest)
-        /// view or far enough away to be lost in the fog, and no other group is too close.
+        /// Metres the ship will fly to the right while a group forms, if it keeps its speed. A boost is too short to
+        /// count on, so it is taken as cruise speed.
         /// </summary>
-        private bool TryFindHiddenPlace(FormationDefinition formation, int count, float height, float memberRadius,
-            int side, float beaconStep, out FormationMotion result)
-        {
-            float radius = _cylinder.Radius;
-            Vector3 cameraPosition = _camera.transform.position;
-            float cameraAngle = Mathf.Atan2(cameraPosition.x, cameraPosition.z);
-            float widestFov = _fovBoost == null || !_placement.HideFromBoostView ? _camera.fieldOfView
-                : Mathf.Max(_camera.fieldOfView, _fovBoost.MaximumFieldOfView);
-            float viewportScale = _camera.orthographic ? 1f
-                : Mathf.Tan(_camera.fieldOfView * Mathf.Deg2Rad * 0.5f) /
-                  Mathf.Tan(Mathf.Min(widestFov, 179f) * Mathf.Deg2Rad * 0.5f);
-            float margin = _placement.ViewportMargin;
-            float hiddenBeyond = _placement.HiddenBeyondDistance;
-            int steps = _placement.SearchSteps;
-            float extent = memberRadius;
-            float envelope = extent + formation.WaveAmplitude;
+        private float ShipTravel(EnemyDefinition enemy, int count) => !Forms(enemy) ? 0f
+            : Mathf.Clamp(_ship.HorizontalVelocity, -_ship.CruiseSpeed, _ship.CruiseSpeed) *
+              SpawnInTimeline.FormTime(_placement.SpawnIn, count);
 
-            var motion = new FormationMotion(formation, new CylinderPosition(cameraAngle, height), radius, -side, count);
-            for (int step = 1; step < steps; step++)
-            {
-                float angle = AtBeacon(cameraAngle - side * (Mathf.PI * step / steps), side, beaconStep);
-                var center = new CylinderPosition(angle, height);
-                motion.SetCenter(center);
-                bool fits = true;
-                for (int i = 0; i < count && fits; i++)
-                {
-                    var position = motion.PositionAt(i);
-                    float sideAngle = -side * CylinderSpace.ShortestDelta(cameraAngle, position.Angle);
-                    if (sideAngle <= 0f || sideAngle >= Mathf.PI)
-                    {
-                        fits = false;
-                        break;
-                    }
-                    var world = position.ToWorld(radius);
-                    bool outside = true;
-                    bool hidden = hiddenBeyond > 0f;
-                    for (int corner = 0; corner < 8; corner++)
-                    {
-                        Vector3 point = world + new Vector3((corner & 1) == 0 ? -extent : extent,
-                            (corner & 2) == 0 ? -envelope : envelope, (corner & 4) == 0 ? -extent : extent);
-                        var viewport = _camera.WorldToViewportPoint(point);
-                        viewport.x = 0.5f + (viewport.x - 0.5f) * viewportScale;
-                        if (viewport.z <= _camera.nearClipPlane ||
-                            (side < 0 ? viewport.x > -margin : viewport.x < 1f + margin))
-                            outside = false;
-                        if (hidden && (point - cameraPosition).magnitude < hiddenBeyond) hidden = false;
-                    }
-                    fits = outside || hidden;
-                }
-                if (fits && !IsCrowded(center))
-                {
-                    result = motion;
-                    return true;
-                }
-            }
-            result = null;
-            return false;
-        }
-
-        /// <summary>True when another group's centre is closer than the placement's Group Spacing.</summary>
-        private bool IsCrowded(CylinderPosition center)
-        {
-            float spacing = _placement.GroupSpacing;
-            if (spacing <= 0f) return false;
-            float radius = _cylinder.Radius;
-            for (int i = 0; i < _motions.Count; i++)
-            {
-                var other = _motions[i].Center;
-                float along = CylinderSpace.ShortestDelta(center.Angle, other.Angle) * radius;
-                float up = center.Height - other.Height;
-                if (along * along + up * up < spacing * spacing) return true;
-            }
-            return false;
-        }
+        private float NormalFieldOfView => _fovBoost != null ? _fovBoost.NormalFieldOfView : _camera.fieldOfView;
     }
 }

@@ -130,8 +130,14 @@ namespace CylinderShooter.Core
         /// <summary>Seconds of the player's lane history that count (older time fades).</summary>
         float LaneMemory { get; }
 
-        /// <summary>Seconds a lane keeps the side its last group came from, when pincers aren't allowed.</summary>
+        /// <summary>Seconds a lane is kept free of groups from the opposite side, when pincers aren't allowed.</summary>
         float PincerWindow { get; }
+
+        /// <summary>0 to 1: how often a group comes from the side that has had less lately. 0 = always a coin toss.</summary>
+        float SideBalance { get; }
+
+        /// <summary>Seconds over which older groups stop counting for the side balance.</summary>
+        float SideMemory { get; }
 
         /// <summary>Recent kills that count as a hot streak. 0 = streaks are off.</summary>
         float StreakKills { get; }

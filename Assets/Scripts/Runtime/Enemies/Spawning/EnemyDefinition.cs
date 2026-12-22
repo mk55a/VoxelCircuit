@@ -26,6 +26,10 @@ namespace CylinderShooter.Enemies
                  "into the ship, not mines going off by themselves.")]
         [SerializeField, Min(0)] private int _killScore = 50;
 
+        [Tooltip("The enemy's loose cubes, for showing it form. Made by Cylinder Shooter > Enemies > Set Up Spawn-In " +
+                 "Effect. Empty = it appears at once.")]
+        [SerializeField] private Mesh _spawnInMesh;
+
         [Header("Director")]
         [Tooltip("Formations this enemy may fly in. The director picks one by weight, then a count between Min and Max.")]
         [SerializeField] private List<EnemyFormationOption> _formations = new List<EnemyFormationOption>();
@@ -36,6 +40,7 @@ namespace CylinderShooter.Enemies
         public int MaxAlive => _maxAlive;
         public int Prewarm => _prewarm;
         public int KillScore => _killScore;
+        public Mesh SpawnInMesh => _spawnInMesh;
         public IReadOnlyList<IFormationOption> Formations => _formations;
         public IReadOnlyList<IEntryOption> Entries => _entries;
         public IReadOnlyList<EnemyFormationOption> FormationOptions => _formations;
