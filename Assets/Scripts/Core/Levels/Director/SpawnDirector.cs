@@ -177,7 +177,7 @@ namespace CylinderShooter.Core
             int lane = _player != null ? _lanes.LaneOf(_player.Height) : 1;
             int side = _random.Value() < 0.5f ? 1 : -1;
             var request = new SpawnRequest(enemy, formation, count, null, _lanes.CenterOf(lane), side);
-            _gate.SetContext(stage, false);
+            _gate.SetContext(stage, ignoreStageList);
             var outcome = _spawner.TrySpawn(request, _gate);
             _gate.ClearContext();
             LastProblem = outcome.Status == SpawnStatus.Spawned ? null : $"{enemy.DisplayName}: {outcome.Reason}";

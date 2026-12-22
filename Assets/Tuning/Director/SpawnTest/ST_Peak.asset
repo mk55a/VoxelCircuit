@@ -32,6 +32,18 @@ MonoBehaviour:
     _enabled: 1
     _weight: 2
     _maxAlive: 40
+  - _enemy: {fileID: 11400000, guid: 36f886bce876ae24b92a388b678ce8a7, type: 2}
+    _enabled: 1
+    _weight: 1.5
+    _maxAlive: 2
+  - _enemy: {fileID: 11400000, guid: 822fc65f887256a43b07192729087a44, type: 2}
+    _enabled: 1
+    _weight: 1.5
+    _maxAlive: 4
+  - _enemy: {fileID: 11400000, guid: 1ef9bc9193987544cb7e3a91454f8b1f, type: 2}
+    _enabled: 1
+    _weight: 1.5
+    _maxAlive: 3
   _sides: 0
   _laneFocus: 0.7
   _allowPincer: 1

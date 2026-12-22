@@ -39,5 +39,43 @@ namespace CylinderShooter.Core
             }
             return false;
         }
+
+        /// <summary>
+        /// Did a sphere moving from <paramref name="start"/> to <paramref name="end"/> touch an upright beam that stands
+        /// still? Works on the unrolled surface (metres round the ring, metres up), so a fast crossing is never missed.
+        /// </summary>
+        public static bool SweptSphereBeam(CylinderPosition start, CylinderPosition end, float radius,
+            CylinderPosition beamStart, float beamLength, float beamHalfWidth, float cylinderRadius)
+        {
+            float x0 = CylinderSpace.ShortestDelta(beamStart.Angle, start.Angle) * cylinderRadius;
+            float x1 = x0 + CylinderSpace.ShortestDelta(start.Angle, end.Angle) * cylinderRadius;
+            float bottom = beamStart.Height;
+            float top = bottom + Mathf.Max(0f, beamLength);
+            float limit = radius + beamHalfWidth;
+
+            // Crossing the beam's line: touching if it happened between the beam's ends.
+            if (x0 * x1 <= 0f && !Mathf.Approximately(x0, x1))
+            {
+                float height = Mathf.Lerp(start.Height, end.Height, x0 / (x0 - x1));
+                if (height >= bottom && height <= top) return true;
+            }
+            // Otherwise the closest approach is at an end of the path or an end of the beam.
+            var a = new Vector2(x0, start.Height);
+            var b = new Vector2(x1, end.Height);
+            var low = new Vector2(0f, bottom);
+            var high = new Vector2(0f, top);
+            float closest = Mathf.Min(
+                Mathf.Min(SquaredDistance(a, low, high), SquaredDistance(b, low, high)),
+                Mathf.Min(SquaredDistance(low, a, b), SquaredDistance(high, a, b)));
+            return closest <= limit * limit;
+        }
+
+        private static float SquaredDistance(Vector2 point, Vector2 from, Vector2 to)
+        {
+            Vector2 segment = to - from;
+            float lengthSquared = segment.sqrMagnitude;
+            float t = lengthSquared > 0f ? Mathf.Clamp01(Vector2.Dot(point - from, segment) / lengthSquared) : 0f;
+            return (from + segment * t - point).sqrMagnitude;
+        }
     }
 }

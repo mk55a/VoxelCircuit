@@ -64,12 +64,9 @@ namespace CylinderShooter.Enemies
 
             var formation = option.Formation;
             int count = request.Count;
-            float halfHeight = formation.HalfHeightFor(count);
-            float minHeight = _cylinder.MinHeight + halfHeight;
-            float maxHeight = _cylinder.MaxHeight - halfHeight;
-            if (minHeight > maxHeight)
-                return SpawnOutcome.Invalid($"{count} in '{formation.name}' is taller than the arena");
-            float height = Mathf.Clamp(request.Height, minHeight, maxHeight);
+            if (!TryGetHeight(prefab, enemy, formation, count, request.Height, out float height,
+                    out float beaconStep, out string problem))
+                return SpawnOutcome.Invalid(problem);
 
             var verdict = approval.Approve(enemy, count);
             if (verdict != SpawnVerdict.Approved)
@@ -77,8 +74,8 @@ namespace CylinderShooter.Enemies
 
             int side = request.ScreenSide >= 0 ? 1 : -1;
             bool placed = request.Entry != null && request.Entry.Style == EntryStyle.AtDistance
-                ? TryPlaceAtDistance(formation, count, height, side, request.Entry.Distance, out var motion)
-                : TryFindHiddenPlace(formation, count, height, prefab.Radius, side, out motion);
+                ? TryPlaceAtDistance(formation, count, height, side, request.Entry.Distance, beaconStep, out var motion)
+                : TryFindHiddenPlace(formation, count, height, prefab.Radius, side, beaconStep, out motion);
             if (!placed) return SpawnOutcome.NoRoom(NoPlaceReason);
 
             _motions.Add(motion);
@@ -91,9 +88,52 @@ namespace CylinderShooter.Enemies
             return SpawnOutcome.Spawned(count);
         }
 
+        /// <summary>
+        /// The height of the group's centre: the lane the director asked for, kept inside the arena, or on the base ring
+        /// for enemies that stand on it, or under a beacon for one that can hang when the upper lane was asked for.
+        /// </summary>
+        /// <param name="beaconStep">Radians between beacons when it hangs (it must be at one), otherwise 0.</param>
+        private bool TryGetHeight(IFormationMember prefab, EnemyDefinition enemy, FormationDefinition formation, int count,
+            float requested, out float height, out float beaconStep, out string problem)
+        {
+            float halfHeight = formation.HalfHeightFor(count);
+            problem = null;
+            beaconStep = 0f;
+            if (prefab is IDeckMounted mounted)
+            {
+                height = 0f;
+                if (_placement.ArenaBorder == null)
+                    problem = $"'{enemy.DisplayName}' stands on the base ring: set 'Arena Border' on '{_placement.name}'";
+                else if (halfHeight > 0f)
+                    problem = $"'{enemy.DisplayName}' stands on the base ring, so '{formation.name}' must be flat";
+                else if (mounted.CanHang && requested > 0f && count == 1 && _placement.ArenaBorder.BeaconCount > 0)
+                {
+                    height = _cylinder.MaxHeight + _placement.ArenaBorder.HangPointAboveLimit - mounted.HeightAboveDeck;
+                    beaconStep = CylinderSpace.TwoPi / _placement.ArenaBorder.BeaconCount;
+                }
+                else
+                    height = _cylinder.MinHeight - _placement.ArenaBorder.DeckBelowLimit + mounted.HeightAboveDeck;
+                return problem == null;
+            }
+
+            float minHeight = _cylinder.MinHeight + halfHeight;
+            float maxHeight = _cylinder.MaxHeight - halfHeight;
+            if (minHeight > maxHeight) problem = $"{count} in '{formation.name}' is taller than the arena";
+            height = Mathf.Clamp(requested, minHeight, Mathf.Max(minHeight, maxHeight));
+            return problem == null;
+        }
+
+        /// <summary>The next beacon at or beyond an angle, going away from the player on that side.</summary>
+        private static float AtBeacon(float angle, int side, float beaconStep)
+        {
+            if (beaconStep <= 0f) return angle;
+            float beacon = angle / beaconStep;
+            return (side > 0 ? Mathf.Floor(beacon) : Mathf.Ceil(beacon)) * beaconStep;
+        }
+
         /// <summary>A set distance along the ring on one side, moved further out if another group is in the way.</summary>
         private bool TryPlaceAtDistance(FormationDefinition formation, int count, float height, int side, float distance,
-            out FormationMotion result)
+            float beaconStep, out FormationMotion result)
         {
             float radius = _cylinder.Radius;
             float maxDistance = Mathf.PI * radius;
@@ -102,7 +142,8 @@ namespace CylinderShooter.Enemies
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 float along = Mathf.Min(maxDistance, distance + attempt * step);
-                var center = new CylinderPosition(_ship.Position.Angle - side * along / radius, height);
+                var center = new CylinderPosition(
+                    AtBeacon(_ship.Position.Angle - side * along / radius, side, beaconStep), height);
                 if (!IsCrowded(center))
                 {
                     motion.SetCenter(center);
@@ -119,7 +160,7 @@ namespace CylinderShooter.Enemies
         /// view or far enough away to be lost in the fog, and no other group is too close.
         /// </summary>
         private bool TryFindHiddenPlace(FormationDefinition formation, int count, float height, float memberRadius,
-            int side, out FormationMotion result)
+            int side, float beaconStep, out FormationMotion result)
         {
             float radius = _cylinder.Radius;
             Vector3 cameraPosition = _camera.transform.position;
@@ -138,7 +179,7 @@ namespace CylinderShooter.Enemies
             var motion = new FormationMotion(formation, new CylinderPosition(cameraAngle, height), radius, -side, count);
             for (int step = 1; step < steps; step++)
             {
-                float angle = cameraAngle - side * (Mathf.PI * step / steps);
+                float angle = AtBeacon(cameraAngle - side * (Mathf.PI * step / steps), side, beaconStep);
                 var center = new CylinderPosition(angle, height);
                 motion.SetCenter(center);
                 bool fits = true;

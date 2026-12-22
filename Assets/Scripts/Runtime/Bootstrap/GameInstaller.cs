@@ -18,6 +18,8 @@ namespace CylinderShooter.Combat
     {
         [SerializeField] private CylinderConfig _cylinder;
         [SerializeField] private BulletPool _bulletPool;
+        [Tooltip("Optional: shots fired by enemies (e.g. the Spitter), shared by all of them.")]
+        [SerializeField] private EnemyShotPool _enemyShots;
         [Tooltip("Optional: shared voxel debris for destruction effects.")]
         [SerializeField] private VoxelDebris _debris;
         [Tooltip("Optional: shared energy pulses for destruction effects.")]
@@ -42,6 +44,7 @@ namespace CylinderShooter.Combat
         IRunEvents _runEvents;
         PlayerWatch _playerWatch;
         ILivesReadout _lives;
+        bool _hasEnemyShots;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         IRunDebug _runDebug;
 #endif
@@ -56,6 +59,8 @@ namespace CylinderShooter.Combat
             ServiceLocator.Register<ITargetRegistry>(_targets);
             ServiceLocator.Register<IBulletPool>(_bulletPool);
             ServiceLocator.Register(_hazards);
+            _hasEnemyShots = _enemyShots != null && _enemyShots.Initialize(_cylinder.Radius, _hazards);
+            if (_hasEnemyShots) ServiceLocator.Register<IEnemyShotPool>(_enemyShots);
 
             if (_debris != null)
             {
@@ -107,6 +112,7 @@ namespace CylinderShooter.Combat
             ServiceLocator.Unregister<ITargetRegistry>(_targets);
             ServiceLocator.Unregister<IBulletPool>(_bulletPool);
             ServiceLocator.Unregister(_hazards);
+            if (_hasEnemyShots) ServiceLocator.Unregister<IEnemyShotPool>(_enemyShots);
             if (_debris != null) ServiceLocator.Unregister<IDebrisEmitter>(_debris);
             if (_pulses != null) ServiceLocator.Unregister<IPulseEmitter>(_pulses);
             if (_shockwave != null) ServiceLocator.Unregister<IShockwaveEmitter>(_shockwave);

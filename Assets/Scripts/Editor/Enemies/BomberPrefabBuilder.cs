@@ -18,7 +18,6 @@ namespace CylinderShooter.Editor
         private const string PalettePath = ArtFolder + "/Bomber_Palette.png";
         private const string EmissionPath = ArtFolder + "/Bomber_Emission.png";
         private const string VoxelDataPath = ArtFolder + "/Bomber_Voxels.json";
-        private const string ChaserMaterialPath = ProjectPaths.MaterialsFolder + "/Enemies/Chaser_Toon.mat";
         private const string MaterialPath = ProjectPaths.MaterialsFolder + "/Enemies/Bomber_Toon.mat";
         private const string TuningPath = ProjectPaths.TuningFolder + "/Enemies/BomberTuning.asset";
         private const string LampProfilePath = ProjectPaths.TuningFolder + "/Enemies/Bomber_Lamps.asset";
@@ -40,11 +39,11 @@ namespace CylinderShooter.Editor
                 return;
             }
 
-            ConfigurePixelTexture(PalettePath);
-            ConfigurePixelTexture(EmissionPath);
-            var material = LoadOrCreateMaterial();
+            EnemyAssetTools.ConfigurePixelTexture(PalettePath);
+            EnemyAssetTools.ConfigurePixelTexture(EmissionPath);
+            var material = EnemyAssetTools.LoadOrCreateToonMaterial(MaterialPath, PalettePath, EmissionPath);
             if (material == null) return;
-            ConfigureModel(material);
+            EnemyAssetTools.ConfigureModel(ModelPath, "Bomber", material);
 
             var tuning = LoadOrCreate<BomberTuning>(TuningPath);
             var lamps = LoadOrCreate<FuseLampProfile>(LampProfilePath);
@@ -71,8 +70,7 @@ namespace CylinderShooter.Editor
         private static void BuildPrefab(string path, BomberTuning tuning, FuseLampProfile lamps, PulseProfile blastPulse,
             DebrisProfile debris, PulseProfile popPulse, TextAsset voxels)
         {
-            int layer = LayerMask.NameToLayer("Gameplay");
-            if (layer < 0) layer = 6;
+            int layer = EnemyAssetTools.GameplayLayer;
 
             var root = new GameObject("Bomber") { layer = layer };
             var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
@@ -114,56 +112,6 @@ namespace CylinderShooter.Editor
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             Debug.Log($"Built {path}.");
-        }
-
-        private static void ConfigurePixelTexture(string path)
-        {
-            if (AssetImporter.GetAtPath(path) is not TextureImporter importer) return;
-            bool changed = false;
-            if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; changed = true; }
-            if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
-            if (importer.textureCompression != TextureImporterCompression.Uncompressed)
-            {
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                changed = true;
-            }
-            if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; changed = true; }
-            if (changed) importer.SaveAndReimport();
-        }
-
-        /// <summary>A copy of the Chaser's toon material (same rim, outline and bands) with the Bomber's textures.</summary>
-        private static Material LoadOrCreateMaterial()
-        {
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-            if (existing != null) return existing;
-            var chaser = AssetDatabase.LoadAssetAtPath<Material>(ChaserMaterialPath);
-            if (chaser == null)
-            {
-                Debug.LogError($"Bomber material is copied from {ChaserMaterialPath}, which is missing.");
-                return null;
-            }
-            var material = new Material(chaser) { name = "Bomber_Toon" };
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PalettePath));
-            material.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(EmissionPath));
-            material.SetColor("_EmissionColor", new Color(0.6f, 0.45f, 0.25f));
-            ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(MaterialPath));
-            AssetDatabase.CreateAsset(material, MaterialPath);
-            return material;
-        }
-
-        private static void ConfigureModel(Material material)
-        {
-            if (AssetImporter.GetAtPath(ModelPath) is not ModelImporter importer) return;
-            var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), "Bomber");
-            importer.GetExternalObjectMap().TryGetValue(id, out var current);
-            bool changed = current != material || importer.importCameras || importer.importLights ||
-                           importer.addCollider;
-            if (!changed) return;
-            importer.AddRemap(id, material);
-            importer.importCameras = false;
-            importer.importLights = false;
-            importer.addCollider = false;
-            importer.SaveAndReimport();
         }
 
         private static PulseProfile LoadOrCreateBlastPulse()

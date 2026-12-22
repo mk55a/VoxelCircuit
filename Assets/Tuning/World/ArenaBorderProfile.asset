@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cfca6b5c2463294eaa6aaa75f9947bb, type: 3}
+  m_Name: ArenaBorderProfile
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Arena.ArenaBorderProfile
+  _lineAboveLimit: 0.9
+  _revealDistance: 2.5
+  _revealSpeed: 8
+  _patchReach: 4.3
+  _fieldHeight: 2.5
+  _beaconCount: 32
+  _beaconLift: 0.3
+  _deckBelowLimit: 1
+  _ring:
+    Segments: 240
+    DeckWidth: 2.2
+    MissingPlates: 0.14
+    LampEvery: 2
+    LegEvery: 15
+    LegLength: 40
+    Seed: 3

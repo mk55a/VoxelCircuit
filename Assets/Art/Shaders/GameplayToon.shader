@@ -27,6 +27,9 @@ Shader "VoxelCircuit/Gameplay Toon"
         [NoScaleOffset] _EmissionMap ("Emission Map", 2D) = "black" {}
         [HDR] _EmissionColor ("Emission Colour", Color) = (0, 0, 0, 1)
 
+        [Header(Hit Flash)]
+        _FlashColor ("Flash Colour (alpha = strength, set by HitFlash)", Color) = (1, 1, 1, 0)
+
         [Header(Outline)]
         _OutlineColor ("Outline Colour", Color) = (0.04, 0.37, 0.44, 1)
 
@@ -62,6 +65,7 @@ Shader "VoxelCircuit/Gameplay Toon"
             half _RimTopBias;
             half4 _EmissionColor;
             half4 _OutlineColor;
+            half4 _FlashColor;
         CBUFFER_END
 
         struct PositionOnlyAttributes
@@ -147,6 +151,7 @@ Shader "VoxelCircuit/Gameplay Toon"
 
                 color = lerp(color, _RimColor.rgb, RimAmount(normalWS, viewDirWS));
                 color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * _EmissionColor.rgb;
+                color = lerp(color, _FlashColor.rgb, _FlashColor.a);
 
                 #if defined(_GAMEPLAY_FOG)
                 color = MixFog(color, input.fogFactor);

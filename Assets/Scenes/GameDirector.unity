@@ -11560,11 +11560,122 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8bee209948e45b545a2d87c4dfc9ddd6, type: 3}
   m_PrefabInstance: {fileID: 749545022}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1020386365
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1020386367}
+  - component: {fileID: 1020386366}
+  m_Layer: 0
+  m_Name: Enemy Shot Pool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1020386366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1020386365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0b4fd07b49987342a88fafa001a0367, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Combat.EnemyShotPool
+  _prefab: {fileID: 6531847423926657100, guid: f79b9a76306f9dd468acf15abf73f9ec, type: 3}
+  _prewarm: 48
+--- !u!4 &1020386367
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1020386365}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &1034692663 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8bee209948e45b545a2d87c4dfc9ddd6, type: 3}
   m_PrefabInstance: {fileID: 102016441}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1038363969
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3707245046386019878, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_Name
+      value: ArenaBorder
+      objectReference: {fileID: 0}
+    - target: {fileID: 4332625188935303773, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7174310593783542338, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: _targetSource
+      value: 
+      objectReference: {fileID: 1702172657}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8315357919036788093, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1a4cb494ff20bb94c9b9b6a0887629da, type: 3}
 --- !u!4 &1039846804 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1278914595697968476, guid: 95e006130f2a8b44aa63692ad899169e, type: 3}
@@ -22671,6 +22782,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Combat.GameInstaller
   _cylinder: {fileID: 11400000, guid: 859b81947f6772a44a793ffbad4c7923, type: 2}
   _bulletPool: {fileID: 1087896614}
+  _enemyShots: {fileID: 1020386366}
   _debris: {fileID: 1608009213}
   _pulses: {fileID: 88327613}
   _shockwave: {fileID: 8836186590091658125}
@@ -28519,3 +28631,5 @@ SceneRoots:
   - {fileID: 1643556433}
   - {fileID: 1960328226}
   - {fileID: 440668981}
+  - {fileID: 1038363969}
+  - {fileID: 1020386367}

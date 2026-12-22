@@ -13,5 +13,8 @@ MonoBehaviour:
   m_Name: SpawnPlacement
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.SpawnPlacementProfile
   _viewportMargin: 0.02
+  _hideFromBoostView: 0
   _hiddenBeyondDistance: 102
   _searchSteps: 256
+  _groupSpacing: 12
+  _arenaBorder: {fileID: 11400000, guid: 61c41944a8c0eb4479c5686f61353d7e, type: 2}

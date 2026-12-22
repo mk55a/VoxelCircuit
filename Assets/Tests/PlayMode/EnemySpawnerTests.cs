@@ -141,7 +141,9 @@ namespace CylinderShooter.Tests
             float nearest = float.MaxValue;
             foreach (var chaser in _pool.GetComponentsInChildren<Chaser>())
             {
-                Assert.Less(camera.WorldToViewportPoint(chaser.Position).x, 0f, "Off-screen on the left.");
+                // Hiding from the boost view sends the group so far round the ring that distance hides it, not the screen.
+                if (!hideFromBoostView)
+                    Assert.Less(camera.WorldToViewportPoint(chaser.Position).x, 0f, "Off-screen on the left.");
                 nearest = Mathf.Min(nearest, Mathf.Abs(Mathf.Atan2(chaser.Position.x, chaser.Position.z)) * 60f);
             }
             if (hideFromBoostView) Assert.Greater(nearest, 80f, "Hidden from the boost view = far round the ring.");
@@ -199,6 +201,83 @@ namespace CylinderShooter.Tests
                     Mathf.Atan2(chaser.transform.position.x, chaser.transform.position.z))) * 60f;
                 Assert.AreEqual(120f, metres, 5f);
             }
+        }
+
+        [Test]
+        public void DeckMountedEnemies_StandOnTheRing_WhateverLaneIsAsked()
+        {
+            var lancer = MakeLancer(out var standing);
+            var request = new SpawnRequest(lancer, standing, 1, new EnemyEntryOption(EntryStyle.AtDistance, 45f), 4f, 1);
+            Assert.AreEqual(SpawnStatus.Invalid, _spawner.TrySpawn(request, new AllowAll()).Status,
+                "Without the arena border there is no deck to stand on.");
+
+            Set(Get(_spawner, "_placement"), "_arenaBorder", Make<CylinderShooter.Arena.ArenaBorderProfile>());
+            var outcome = _spawner.TrySpawn(request, new AllowAll());
+            Assert.AreEqual(SpawnStatus.Spawned, outcome.Status, outcome.Reason);
+            Assert.AreEqual(-5.95f, _pool.GetComponentInChildren<Lancer>().ContactPosition.Height, 1e-3f,
+                "The deck is 1 m below the ship's lowest height and the model's centre 1.05 m above the deck.");
+        }
+
+        [Test]
+        public void EnemiesThatCanHang_GoUnderABeacon_WhenTheUpperLaneIsAsked()
+        {
+            var border = Make<CylinderShooter.Arena.ArenaBorderProfile>();
+            Set(Get(_spawner, "_placement"), "_arenaBorder", border);
+            var spitter = MakeMounted<Spitter>(Make<SpitterTuning>(), out var standing);
+            Set(Get((Spitter)spitter.Prefab, "_tuning"), "_shot", Make<CylinderShooter.Combat.EnemyShotProfile>());
+            ServiceLocator.Register<CylinderShooter.Combat.IEnemyShotPool>(new NoShots());
+            float beaconStep = CylinderSpace.TwoPi / border.BeaconCount;
+
+            foreach (int side in new[] { 1, -1 })
+            {
+                var request = new SpawnRequest(spitter, standing, 1, new EnemyEntryOption(EntryStyle.AtDistance, 35f), 4f, side);
+                var outcome = _spawner.TrySpawn(request, new AllowAll());
+                Assert.AreEqual(SpawnStatus.Spawned, outcome.Status, outcome.Reason);
+            }
+            var hanging = _pool.GetComponentsInChildren<Spitter>();
+            Assert.AreEqual(2, hanging.Length);
+            foreach (var one in hanging)
+            {
+                Assert.IsTrue(one.IsHanging);
+                Assert.AreEqual(6f, one.ContactPosition.Height, 1e-3f, "Its feet touch the beacon's underside at 6.95.");
+                float beacon = one.ContactPosition.Angle / beaconStep;
+                Assert.AreEqual(Mathf.Round(beacon), beacon, 1e-3f, "Exactly at a beacon.");
+                float metres = Mathf.Abs(CylinderSpace.ShortestDelta(0f, one.ContactPosition.Angle)) * 60f;
+                Assert.That(metres, Is.InRange(35f, 47f), "The first beacon beyond the asked distance.");
+                Assert.Less(Vector3.Dot(one.transform.up, Vector3.up), -0.99f, "Upside down.");
+            }
+
+            var low = new SpawnRequest(spitter, standing, 1, new EnemyEntryOption(EntryStyle.AtDistance, 80f), 0f, 1);
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(low, new AllowAll()).Status);
+            Assert.AreEqual(1, System.Array.FindAll(_pool.GetComponentsInChildren<Spitter>(), s => !s.IsHanging).Length,
+                "The middle and lower lanes put it on the ring.");
+        }
+
+        private sealed class NoShots : CylinderShooter.Combat.IEnemyShotPool
+        {
+            public CylinderShooter.Combat.EnemyShot Get() => null;
+        }
+
+        private EnemyDefinition MakeLancer(out EnemyFormationOption standing) =>
+            MakeMounted<Lancer>(Make<LancerTuning>(), out standing);
+
+        private EnemyDefinition MakeMounted<T>(ScriptableObject tuning, out EnemyFormationOption standing)
+            where T : MountedEnemy
+        {
+            // Only has to be there: these tests never read the player's life.
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("PlayerLife requires"));
+            _ship.gameObject.AddComponent<PlayerLife>();
+            var prefabObject = Track(new GameObject("Mounted prefab"));
+            prefabObject.SetActive(false);
+            var prefab = prefabObject.AddComponent<T>();
+            Set(prefab, "_tuning", tuning);
+            var formation = Make<FormationDefinition>();
+            Set(formation, "_shape", FormationShape.HorizontalLine);
+            Set(formation, "_speed", 0f);
+            var enemy = Make<EnemyDefinition>();
+            Set(enemy, "_prefab", prefab);
+            standing = new EnemyFormationOption(formation, 1, 1);
+            return enemy;
         }
 
         [Test]

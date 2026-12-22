@@ -103,7 +103,7 @@ namespace CylinderShooter.Editor
             {
                 var kind = new Vector2((float)cube.Kind, cube.Strand);
                 var phase = new Vector2(cube.Phase, cube.Extra);
-                AddCube(positions, normals, triangles);
+                CubeMeshWriter.AddUnitCube(positions, normals, triangles);
                 for (int i = 0; i < 24; i++)
                 {
                     kinds.Add(kind);
@@ -119,28 +119,6 @@ namespace CylinderShooter.Editor
             // The shader moves the cubes, so the bounds must hold everywhere they can go (or the helix gets culled).
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(20f, 16f, 20f));
             return mesh;
-        }
-
-        private static readonly Vector3[] FaceNormals =
-            { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
-
-        private static void AddCube(List<Vector3> positions, List<Vector3> normals, List<int> triangles)
-        {
-            foreach (var n in FaceNormals)
-            {
-                // Two axes across the face; the triangles below wind clockwise seen from outside (Unity's front face).
-                Vector3 u = n.x != 0f ? Vector3.forward * n.x : n.y != 0f ? Vector3.right * n.y : Vector3.left * n.z;
-                Vector3 v = Vector3.Cross(n, u);
-                int start = positions.Count;
-                Vector3 c = n * 0.5f;
-                positions.Add(c - u * 0.5f - v * 0.5f);
-                positions.Add(c - u * 0.5f + v * 0.5f);
-                positions.Add(c + u * 0.5f + v * 0.5f);
-                positions.Add(c + u * 0.5f - v * 0.5f);
-                for (int i = 0; i < 4; i++) normals.Add(n);
-                triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 1);
-                triangles.Add(start); triangles.Add(start + 3); triangles.Add(start + 2);
-            }
         }
 
         private static Mesh SaveMesh(Mesh built)

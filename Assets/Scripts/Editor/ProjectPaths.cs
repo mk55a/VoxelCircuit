@@ -13,6 +13,10 @@ namespace CylinderShooter.Editor
         public const string PlayerTuningFolder = TuningFolder + "/Player";
         public const string FormationsFolder = TuningFolder + "/Formations";
         public const string DirectorFolder = TuningFolder + "/Director";
+        public const string SpawnTestFolder = DirectorFolder + "/SpawnTest";
+        public const string GunnerEnemy = SpawnTestFolder + "/Enemy_Gunner.asset";
+        public const string SpitterEnemy = SpawnTestFolder + "/Enemy_Spitter.asset";
+        public const string LancerEnemy = SpawnTestFolder + "/Enemy_Lancer.asset";
         public const string LevelDebuggerStyle = "Assets/Scripts/Editor/Levels/LevelDebugger.uss";
 
         public const string CylinderConfig = TuningFolder + "/World/CylinderConfig.asset";
@@ -30,6 +34,10 @@ namespace CylinderShooter.Editor
         public const string ChaserPrefab = PrefabsFolder + "/Enemies/Chaser.prefab";
         public const string DrifterPrefab = PrefabsFolder + "/Enemies/Drifter.prefab";
         public const string BomberPrefab = PrefabsFolder + "/Enemies/Bomber.prefab";
+        public const string GunnerPrefab = PrefabsFolder + "/Enemies/Gunner.prefab";
+        public const string SpitterPrefab = PrefabsFolder + "/Enemies/Spitter.prefab";
+        public const string EnemyShotPrefab = CombatPrefabsFolder + "/EnemyShot.prefab";
+        public const string LancerPrefab = PrefabsFolder + "/Enemies/Lancer.prefab";
 
         public const string ArenaArtFolder = "Assets/Art/Arena";
         public const string EnvironmentArtFolder = "Assets/Art/Environment";
@@ -68,6 +76,13 @@ namespace CylinderShooter.Editor
         public const string DeathProfile = PlayerTuningFolder + "/DeathProfile.asset";
         public const string DeathBlastMaterial = MaterialsFolder + "/VFX/Death_Blast.mat";
         public const string PlayerDeathPrefab = PrefabsFolder + "/Player/PlayerDeath.prefab";
+
+        public const string ArenaBorderProfile = TuningFolder + "/World/ArenaBorderProfile.asset";
+        public const string ArenaBorderMaterial = ArenaMaterialsFolder + "/Arena_Border.mat";
+        public const string BorderFieldMaterial = ArenaMaterialsFolder + "/Border_Field.mat";
+        public const string ArenaRingMeshes = ArenaArtFolder + "/Arena_Ring.asset";
+        public const string BeaconModel = ArenaArtFolder + "/Beacon.obj";
+        public const string ArenaBorderPrefab = PrefabsFolder + "/Arena/ArenaBorder.prefab";
 
         /// <summary>Creates a folder and any missing parents, e.g. "Assets/Tuning/Player".</summary>
         public static void EnsureFolder(string path)

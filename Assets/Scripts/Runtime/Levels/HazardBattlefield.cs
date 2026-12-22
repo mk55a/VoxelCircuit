@@ -17,7 +17,18 @@ namespace CylinderShooter.Levels
             _hazards = hazards ?? throw new ArgumentNullException(nameof(hazards));
         }
 
-        public int AliveEnemies => _hazards.Hazards.Count;
+        /// <summary>Shots in the air are hazards too, but a stage shouldn't wait for them.</summary>
+        public int AliveEnemies
+        {
+            get
+            {
+                int count = 0;
+                var hazards = _hazards.Hazards;
+                for (int i = 0; i < hazards.Count; i++)
+                    if (!(hazards[i] is IProjectileHazard)) count++;
+                return count;
+            }
+        }
 
         public void RemoveAllEnemies()
         {

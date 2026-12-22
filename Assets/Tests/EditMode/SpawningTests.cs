@@ -516,6 +516,16 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
+        public void DebugSpawn_CanIgnoreTheStagesEnemyList_WhenAsked()
+        {
+            var bomber = new Enemy("Bomber");   // not in the stage
+            Start();
+            Assert.IsNotNull(_director.SpawnGroup(bomber, bomber.Formations[0], 1, false));
+            Assert.IsNull(_director.SpawnGroup(bomber, bomber.Formations[0], 1, true));
+            Assert.AreEqual(1, _spawner.Spawned.Count);
+        }
+
+        [Test]
         public void Planner_PrefersEnemiesThatWereNotJustPicked()
         {
             var bomber = new Enemy("Bomber");

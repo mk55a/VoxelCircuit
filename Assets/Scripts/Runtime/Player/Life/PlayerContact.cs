@@ -64,6 +64,7 @@ namespace CylinderShooter.Ship
                 }
             }
             _touched.Clear();
+            if (!destroyed) destroyed = TouchesBeam(start, current);
             if (destroyed)
             {
                 _hasPrevious = false;
@@ -71,6 +72,21 @@ namespace CylinderShooter.Ship
             }
             _previous = current;
             _hasPrevious = true;
+        }
+
+        /// <summary>A beam costs the ship a life but isn't affected itself. An invulnerable ship passes through.</summary>
+        private bool TouchesBeam(CylinderPosition start, CylinderPosition current)
+        {
+            if (_life.Status != PlayerStatus.Alive) return false;
+            var beams = _hazards.Beams;
+            for (int i = beams.Count - 1; i >= 0; i--)
+            {
+                var beam = beams[i];
+                if (beam.IsBeamDeadly && CylinderContact.SweptSphereBeam(start, current, _life.ContactRadius,
+                        beam.BeamStart, beam.BeamReach, beam.BeamHalfWidth, _cylinder.Radius))
+                    return _life.TryDestroy(beam.BeamStart.Angle);
+            }
+            return false;
         }
     }
 }

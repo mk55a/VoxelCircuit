@@ -1,3 +1,4 @@
+using CylinderShooter.Arena;
 using UnityEngine;
 
 namespace CylinderShooter.Enemies
@@ -21,10 +22,15 @@ namespace CylinderShooter.Enemies
                  "don't arrive on top of each other.")]
         [SerializeField, Min(0f)] private float _groupSpacing = 12f;
 
+        [Tooltip("The arena's border (Assets/Tuning/World/ArenaBorderProfile). Tells enemies that stand on the base ring " +
+                 "(e.g. the Lancer) how high its deck is. Not needed for enemies that fly.")]
+        [SerializeField] private ArenaBorderProfile _arenaBorder;
+
         public float ViewportMargin => _viewportMargin;
         public bool HideFromBoostView => _hideFromBoostView;
         public float HiddenBeyondDistance => _hiddenBeyondDistance;
         public int SearchSteps => _searchSteps;
         public float GroupSpacing => _groupSpacing;
+        public ArenaBorderProfile ArenaBorder => _arenaBorder;
     }
 }
