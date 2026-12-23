@@ -4,6 +4,7 @@ using CylinderShooter.Core.Scoring;
 using CylinderShooter.Effects;
 using CylinderShooter.Enemies;
 using CylinderShooter.Levels;
+using CylinderShooter.PowerUps;
 using CylinderShooter.Scoring;
 using CylinderShooter.Ship;
 using UnityEngine;
@@ -38,6 +39,12 @@ namespace CylinderShooter.Combat
                  "Spawner's ship.")]
         [SerializeField] private PlayerLife _playerLife;
 
+        [Tooltip("Optional: power-ups that come during a run (e.g. the Twin Shot Drone). Need the Enemy Pool and the ship.")]
+        [SerializeField] private PowerUpDrop[] _powerUps;
+
+        [Tooltip("Optional: the scene's shield round the ship (Prefabs/Player/PlayerShield). The shield power-up needs it.")]
+        [SerializeField] private PlayerShield _shield;
+
         TargetRegistry _targets;
         ContactHazardRegistry _hazards;
         // Kept separately: LevelManager may already be destroyed when this is.
@@ -45,6 +52,7 @@ namespace CylinderShooter.Combat
         PlayerWatch _playerWatch;
         ILivesReadout _lives;
         bool _hasEnemyShots;
+        bool _hasShield;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         IRunDebug _runDebug;
 #endif
@@ -104,6 +112,15 @@ namespace CylinderShooter.Combat
                 _lives = life;
                 ServiceLocator.Register(_lives);
             }
+
+            _hasShield = _shield != null && _shield.Initialize(life, _cylinder.Radius);
+            if (_hasShield) ServiceLocator.Register<IPlayerShield>(_shield);
+
+            if (_powerUps == null) return;
+            for (int i = 0; i < _powerUps.Length; i++)
+                if (_powerUps[i] != null)
+                    _powerUps[i].Initialize(canSpawn ? _enemyPool : null, _runEvents, life != null ? life.Ship : null, life,
+                        _cylinder.Radius);
         }
 
         void OnDestroy()
@@ -119,6 +136,7 @@ namespace CylinderShooter.Combat
             if (_runEvents != null) ServiceLocator.Unregister(_runEvents);
             if (_score != null) ServiceLocator.Unregister<IScoreReadout>(_score);
             if (_lives != null) ServiceLocator.Unregister(_lives);
+            if (_hasShield) ServiceLocator.Unregister<IPlayerShield>(_shield);
             _playerWatch?.Dispose();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (_runDebug != null) ServiceLocator.Unregister(_runDebug);

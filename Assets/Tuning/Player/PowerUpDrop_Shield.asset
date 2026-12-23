@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51d5eac0807df3d4ab790110794c88ee, type: 3}
+  m_Name: PowerUpDrop_Shield
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.PowerUps.PowerUpDropProfile
+  _effect: {fileID: 11400000, guid: 76de37de642e2d84ca2e8ee8b39bf88d, type: 2}
+  _killsNeeded: 60
+  _killsBetween: 80
+  _distanceAhead: 9
+  _hoverHeight: -2
+  _pickupRadius: 1.6
+  _entryHeight: 16
+  _enterTime: 2
+  _leaveTime: 1.2
+  _bobHeight: 0.25
+  _bobPeriod: 2.4
+  _rotorSpeed: 5
+  _pulse: {fileID: 11400000, guid: 27e6cc5a6c3beea4e97a5f5f451f10ec, type: 2}
+  _pulseRadius: 1.4

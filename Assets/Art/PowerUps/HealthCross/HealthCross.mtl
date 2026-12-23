@@ -1,0 +1,3 @@
+newmtl HealthCross
+Kd 1 1 1
+map_Kd HealthCross_Palette.png

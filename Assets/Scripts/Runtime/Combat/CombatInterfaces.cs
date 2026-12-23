@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CylinderShooter.Core;
 
 namespace CylinderShooter.Combat
@@ -20,6 +21,18 @@ namespace CylinderShooter.Combat
     {
         /// <param name="direction">Screen direction to fire in: negative = left, positive = right.</param>
         bool TryFire(float direction);
+    }
+
+    /// <summary>A weapon that can fire several bullets at a time, one per muzzle (e.g. with a power-up).</summary>
+    public interface IMuzzles
+    {
+        int MuzzleCount { get; }
+
+        /// <param name="heights">One bullet per entry: metres above (+) or below (-) the ship's centre.</param>
+        void SetMuzzles(IReadOnlyList<float> heights);
+
+        /// <summary>Back to one muzzle in the middle.</summary>
+        void ResetMuzzles();
     }
 
     public interface IBulletPool

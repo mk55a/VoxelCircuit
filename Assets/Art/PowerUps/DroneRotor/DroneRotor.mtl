@@ -1,0 +1,3 @@
+newmtl DroneRotor
+Kd 1 1 1
+map_Kd DroneRotor_Palette.png

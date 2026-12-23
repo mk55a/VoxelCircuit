@@ -3,6 +3,7 @@ using System.Reflection;
 using CylinderShooter.Combat;
 using CylinderShooter.Core;
 using CylinderShooter.Enemies;
+using CylinderShooter.PowerUps;
 using CylinderShooter.Ship;
 using NUnit.Framework;
 using UnityEngine;
@@ -268,6 +269,90 @@ namespace CylinderShooter.Tests
             _cannonObject.SetActive(true);
             _life.TryDestroy();
             Assert.IsFalse(cannon.TryFire(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator TwinShots_AreKeptWhenAShipIsLost()
+        {
+            _cannonObject = new GameObject("Test cannon");
+            _cannonObject.SetActive(false);
+            var input = _cannonObject.AddComponent<LifeTestInput>();
+            var cannon = _cannonObject.AddComponent<MainCannon>();
+            SetField(cannon, "_tuning", _weaponTuning);
+            SetField(cannon, "_aimSource", _ship);
+            SetField(cannon, "_fireInput", input);
+            SetField(cannon, "_life", _life);
+            _cannonObject.SetActive(true);
+            cannon.SetMuzzles(new[] { 0.45f, -0.45f });
+            _life.TryDestroy();
+            Assert.IsFalse(_life.CanControl);
+            for (float t = 0f; t < 2f && !_life.CanControl; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(_life.CanControl, "the next ship is flying");
+            Assert.AreEqual(2, cannon.MuzzleCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Shield_BurstsWhatTouchesItsEdge_ProtectsTheShip_AndEnds()
+        {
+            var shieldObject = new GameObject("Shield");
+            var bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bubble.transform.SetParent(shieldObject.transform, false);
+            var profile = ScriptableObject.CreateInstance<ShieldProfile>();
+            SetField(profile, "_grace", 0.05f);
+            var shield = shieldObject.AddComponent<PlayerShield>();
+            SetField(shield, "_profile", profile);
+            SetField(shield, "_bubble", bubble.GetComponent<MeshRenderer>());
+            Assert.IsTrue(shield.Initialize(_life, _cylinder.Radius));
+            Assert.IsFalse(bubble.activeSelf);
+            int lives = _life.Lives;
+            try
+            {
+                Assert.IsTrue(shield.Raise(0.6f));
+                Assert.AreEqual(profile.Radius, _life.ContactRadius);
+                var ship = _ship.Position;
+                // Between the ship's own radius and the shield's: only the shield touches it.
+                var hazard = new ShieldTestHazard { ContactPosition = ship.WithHeight(ship.Height + 1.2f) };
+                _hazards.Register(hazard);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(bubble.activeSelf);
+                Assert.IsFalse(hazard.IsAlive, "it burst on the shield");
+                Assert.AreEqual(lives, _life.Lives);
+                Assert.Less(Vector3.Distance(shieldObject.transform.position, _shipObject.transform.position), 0.01f);
+
+                for (float t = 0f; t < 0.8f; t += Time.deltaTime) yield return null;
+                Assert.IsFalse(bubble.activeSelf);
+                Assert.IsFalse(shield.IsUp);
+                Assert.Less(_life.ContactRadius, profile.Radius);
+                Assert.AreEqual(PlayerStatus.Alive, _life.Status, "it can be hit again");
+                Assert.IsTrue(_life.TryDestroy());
+                Assert.IsFalse(shield.Raise(1f), "no ship, no shield");
+            }
+            finally
+            {
+                Object.DestroyImmediate(shieldObject);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
+        [Test]
+        public void HealthPowerUp_AddsOneShip()
+        {
+            var effect = ScriptableObject.CreateInstance<ExtraShipPowerUp>();
+            int lives = _life.Lives;
+            Assert.IsTrue(effect.Apply(_ship));
+            effect.Remove(_ship);
+            Assert.AreEqual(lives + 1, _life.Lives, "and a new run doesn't take it back");
+            Object.DestroyImmediate(effect);
+        }
+
+        private sealed class ShieldTestHazard : IContactHazard
+        {
+            public bool IsAlive { get; private set; } = true;
+            public float Radius => 0.1f;
+            public CylinderPosition PreviousContactPosition => ContactPosition;
+            public CylinderPosition ContactPosition { get; set; }
+            public void DestroyOnContact() => IsAlive = false;
         }
 
         private GameObject CreateDrifter()
