@@ -117,6 +117,32 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
+        public IEnumerator Bullet_TurnsToVapourOnTheSkin_AndCanNotHitAgain()
+        {
+            SetField("_target", _ship);
+            _bulletObject = Object.Instantiate(
+                UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Combat/Bullet.prefab"));
+            var bullet = _bulletObject.GetComponent<Bullet>();
+            int releases = 0;
+            bullet.Initialize(_cylinder.Radius, _registry, _ => releases++);
+            int hits = 0;
+            float right = _chaser.ContactPosition.Angle + 3f / _cylinder.Radius;    // 3 m to its left on the screen
+            bullet.Launch(new CylinderPosition(right, _chaser.ContactPosition.Height), new Vector2(60f, 0f), 0.5f, 0.1f, 1);
+            for (float t = 0f; t < 2f && releases == 0; t += Time.deltaTime)
+            {
+                yield return null;
+                if (hits > 0 || Vector3.Distance(bullet.transform.position, _chaser.Position) > _chaser.Radius + 0.15f) continue;
+                hits++;
+                Assert.AreEqual(0, releases, "it is still turning to vapour");
+            }
+            Assert.AreEqual(1, hits, "it ended at the enemy's edge");
+            Assert.AreEqual(1, releases);
+            Assert.IsTrue(_chaser.IsAlive, "one hit of two: the vapour does no damage");
+            yield return null;
+            Assert.AreEqual(1, releases);
+        }
+
+        [UnityTest]
         public IEnumerator VisualSpin_RotatesOnlyModelAndResetsWhenReused()
         {
             _chaserObject.SetActive(false);

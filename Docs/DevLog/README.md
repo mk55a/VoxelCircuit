@@ -32,6 +32,7 @@ from real notes instead of memory.
 | 07 | Power-ups: twin shots, health, shield | Built, not played yet | [log](07-power-ups/log.md) |
 | 08 | Debris lands on the base ring only | Built and measured by script; not judged in play yet | [log](08-debris-on-the-ring/log.md) |
 | 09 | Boost: a gauge round the ship, ramming, a shock cone | Built, not played by hand yet | [log](09-boost/log.md) |
+| 10 | Plasma bullets that turn to vapour | Built, not played by hand yet | [log](10-plasma-bullets/log.md) |
 
 Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
 progress GIFs. They can be written up later from those.

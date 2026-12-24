@@ -4,6 +4,10 @@ using UnityEngine;
 
 namespace CylinderShooter.Combat
 {
+    /// <summary>
+    /// One shot: flies along the cylinder, hits the first target in its way and ends there or at the end of its range. What
+    /// is left of it then turns to vapour; that is only a look and can't hit anything.
+    /// </summary>
     public sealed class Bullet : MonoBehaviour
     {
         float _cylinderRadius;
@@ -16,14 +20,17 @@ namespace CylinderShooter.Combat
         float _hitRadius;
         int _damage;
         bool _active;
+        bool _vaporising;
 
-        [SerializeField] private TrailRenderer _trail; 
-        
+        [Tooltip("Optional: draws the bolt and its vapour (on this prefab). Without it the bullet is gone the moment it ends.")]
+        [SerializeField] private BoltVapourRenderer _look;
+
         public void Initialize(float cylinderRadius, ITargetRegistry targets, Action<Bullet> release)
         {
             _cylinderRadius = cylinderRadius;
             _targets = targets;
             _release = release;
+            if (_look != null && !_look.Initialize()) _look = null;
         }
 
         /// <summary>Surface velocity: x screen-right, y up (world units/second).</summary>
@@ -35,21 +42,31 @@ namespace CylinderShooter.Combat
             _hitRadius = hitRadius;
             _damage = damage;
             _active = true;
+            _vaporising = false;
             ApplyTransform();
-            if (_trail != null) _trail.Clear();  
+            if (_look != null) _look.Launch(surfaceVelocity.magnitude);
         }
 
         void Update()
         {
-            if (!_active) return;
-
             float dt = Time.deltaTime;
+            if (!_active)
+            {
+                if (!_vaporising) return;
+                _look.Tick(dt);
+                if (!_look.IsGone) return;
+                _vaporising = false;
+                _release(this);
+                return;
+            }
+
             _lifeLeft -= dt;
-            if (_lifeLeft <= 0f) { Despawn(); return; }
+            if (_lifeLeft <= 0f) { End(); return; }
 
             Vector3 previous = transform.position;
             _position = _position.Moved(-_velocity.x * dt / _cylinderRadius, _velocity.y * dt);
             ApplyTransform();
+            if (_look != null) _look.Tick(dt);
 
             TestHits(previous, transform.position);
         }
@@ -61,8 +78,14 @@ namespace CylinderShooter.Combat
             {
                 var target = targets[i];
                 if (!target.IsAlive || !Overlap.SegmentSphere(from, to, _hitRadius, target.Position, target.Radius)) continue;
+                // It ends on the target's skin, not a whole frame's flight behind it.
+                Vector3 way = to - from;
+                float length = way.magnitude;
+                if (length > 0f)
+                    transform.position = from + way / length *
+                        Mathf.Clamp(Vector3.Dot(target.Position - from, way) / length - target.Radius, 0f, length);
                 target.TakeHit(_damage);
-                Despawn();
+                End();
                 return;
             }
         }
@@ -79,11 +102,13 @@ namespace CylinderShooter.Combat
                 transform.rotation = Quaternion.LookRotation(forward, up);
             }
         }
-        
-        void Despawn()
+
+        void End()
         {
             _active = false;
-            _release(this);
+            _vaporising = _look != null;
+            if (_vaporising) _look.Vaporise();
+            else _release(this);
         }
     }
 }
