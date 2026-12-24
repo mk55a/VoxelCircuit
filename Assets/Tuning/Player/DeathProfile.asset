@@ -22,3 +22,7 @@ MonoBehaviour:
   _chargeSize: 3
   _burstEaseOut: 3
   _heat: {x: 0.7, y: 1.3}
+  _coolSeconds: 0.3
+  _afterglowSeconds: 1
+  _riseSpeed: 1.6
+  _hollow: 0.9

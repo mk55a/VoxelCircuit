@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using CylinderShooter.Combat;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Scoring;
 using CylinderShooter.Enemies;
 using CylinderShooter.PowerUps;
 using CylinderShooter.Ship;
@@ -429,14 +430,18 @@ namespace CylinderShooter.Tests
                 Assert.IsTrue(fireball.enabled);
                 yield return null;
                 Assert.Less(Time.timeScale, 0.5f, "slow motion at impact");
-                yield return new WaitForSecondsRealtime(1.5f);
+                // Until the sequence itself ends, so the check for leftover gas doesn't depend on tuned times.
+                for (float giveUp = Time.realtimeSinceStartup + 5f; sequence.IsPlaying && Time.realtimeSinceStartup < giveUp;)
+                    yield return null;
 
                 Assert.IsTrue(near.Cleared, "an enemy 3 m away is caught by the blast");
                 Assert.IsFalse(far.Cleared, "one 40 m away is not");
                 Assert.AreEqual(false, runOver, "lives left: the run goes on");
                 Assert.AreNotEqual(PlayerStatus.Respawning, _life.Status, "the ship is back");
                 Assert.AreEqual(1f, Time.timeScale, "normal speed again");
-                Assert.IsFalse(fireball.enabled);
+                Assert.IsTrue(fireball.enabled, "glowing gas still hangs there after the blast is over");
+                yield return new WaitForSecondsRealtime(1f);
+                Assert.IsFalse(fireball.enabled, "and then it is gone");
             }
             finally
             {
@@ -444,6 +449,60 @@ namespace CylinderShooter.Tests
                 Object.DestroyImmediate(sequence.gameObject);
                 Object.DestroyImmediate(near.gameObject);
                 Object.DestroyImmediate(far.gameObject);
+            }
+        }
+
+        private sealed class FakeScore : IScoreReadout
+        {
+            public long Score => 0;
+            public double Bonus { get; set; }
+            public BonusPhase Phase => BonusPhase.Building;
+            public event System.Action<int> BonusRaised { add { } remove { } }
+            public event System.Action BonusLost { add { } remove { } }
+            public event System.Action BonusSpent { add { } remove { } }
+        }
+
+        [UnityTest]
+        public IEnumerator DeathSequence_ThrowsPiecesForTheBonusBeforeTheHit()
+        {
+            var sequence = CreateDeathSequence(out _);
+            sequence.gameObject.SetActive(false);
+            var fragments = sequence.gameObject.AddComponent<BlastFragments>();
+            var trails = new MeshRenderer[5];
+            for (int i = 0; i < trails.Length; i++)
+            {
+                var trail = new GameObject("Trail", typeof(MeshFilter), typeof(MeshRenderer));
+                trail.transform.SetParent(sequence.transform);
+                trails[i] = trail.GetComponent<MeshRenderer>();
+            }
+            SetField(fragments, "_trails", trails);
+            SetField(fragments, "_trailProfile", ScriptableObject.CreateInstance<CylinderShooter.Effects.VapourProfile>());
+            Assert.IsTrue(fragments.Initialize(ScriptableObject.CreateInstance<DeathProfile>()));
+            SetField(sequence, "_fragments", fragments);
+            var score = new FakeScore { Bonus = 2.0 };
+            ServiceLocator.Register<IScoreReadout>(score);
+            sequence.gameObject.SetActive(true);
+            yield return null;
+            yield return null;
+
+            try
+            {
+                score.Bonus = 1.0;      // the hit took it away before the sequence even heard of it
+                Assert.IsTrue(_life.TryDestroy());
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.AreEqual(4, fragments.BurningCount);
+                Assert.IsTrue(trails[3].enabled);
+                Assert.IsFalse(trails[4].enabled);
+                yield return new WaitForSecondsRealtime(2f);
+                Assert.AreEqual(0, fragments.BurningCount);
+                Assert.IsFalse(fragments.enabled, "costs nothing when it is over");
+                Assert.IsFalse(trails[0].enabled);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                ServiceLocator.Unregister<IScoreReadout>(score);
+                Object.DestroyImmediate(sequence.gameObject);
             }
         }
 

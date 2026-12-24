@@ -6,7 +6,8 @@ Shader "VoxelCircuit/Vapour"
     Properties
     {
         [HDR] _HotColor ("Hot gas", Color) = (0.02, 0.26, 0.9, 1)
-        _ColdColor ("Cooled vapour", Color) = (0.3, 0.4, 0.56, 1)
+        [HDR] _SourceColor ("Extra light where it comes out (black = none)", Color) = (0, 0, 0, 1)
+        [HDR] _ColdColor ("Cooled vapour", Color) = (0.3, 0.4, 0.56, 1)
         _Opacity ("Strength", Range(0, 1)) = 0.5
         _Cover ("Covers what is behind it (0 = pure light, 1 = smoke)", Range(0, 1)) = 0.45
         _Threads ("Threads across", Range(0, 12)) = 5
@@ -35,6 +36,7 @@ Shader "VoxelCircuit/Vapour"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _HotColor;
+                half4 _SourceColor;
                 half4 _ColdColor;
                 half _Opacity;
                 half _Cover;
@@ -82,7 +84,7 @@ Shader "VoxelCircuit/Vapour"
                 clip(amount - 0.004);
 
                 half hot = saturate(1.0 - age / _Cooling);
-                half3 colour = lerp(_ColdColor.rgb, _HotColor.rgb, hot);
+                half3 colour = lerp(_ColdColor.rgb, _HotColor.rgb, hot) + _SourceColor.rgb * saturate(1.0 - age * 5.0);
                 return half4(colour * amount, amount * _Cover * (1.0 - 0.7 * hot));
             }
             ENDHLSL

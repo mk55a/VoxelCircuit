@@ -170,9 +170,10 @@ namespace CylinderShooter.Editor
             Set(sequence, "_fireball", renderer);
             go.SetActive(true);
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(ProjectPaths.PlayerDeathPrefab));
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, ProjectPaths.PlayerDeathPrefab);
+            PrefabUtility.SaveAsPrefabAsset(go, ProjectPaths.PlayerDeathPrefab);
             Object.DestroyImmediate(go);
-            return prefab;
+            FireballSetup.AddFragments();
+            return AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.PlayerDeathPrefab);
         }
 
         private static Material LoadOrCreateFireballMaterial()
@@ -187,6 +188,7 @@ namespace CylinderShooter.Editor
             }
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(ProjectPaths.DeathBlastMaterial));
             var material = new Material(shader) { name = "Death_Blast" };
+            FireballSetup.AssignNoise(material);
             AssetDatabase.CreateAsset(material, ProjectPaths.DeathBlastMaterial);
             return material;
         }
