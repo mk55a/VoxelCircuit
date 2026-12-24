@@ -3,6 +3,7 @@ using System.Linq;
 using CylinderShooter.Arena;
 using CylinderShooter.Core;
 using CylinderShooter.Core.Arena;
+using CylinderShooter.Effects;
 using CylinderShooter.Ship;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -46,6 +47,16 @@ namespace CylinderShooter.Editor
             var so = new SerializedObject(field);
             so.FindProperty("_targetSource").objectReferenceValue = ship;
             so.ApplyModifiedProperties();
+
+            // Debris lands on this ring, not on an endless floor.
+            var debris = Object.FindFirstObjectByType<VoxelDebris>();
+            if (debris != null)
+            {
+                so = new SerializedObject(debris);
+                so.FindProperty("_border").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<ArenaBorderProfile>(ProjectPaths.ArenaBorderProfile);
+                so.ApplyModifiedProperties();
+            }
 
             EditorSceneManager.MarkSceneDirty(ship.gameObject.scene);
             Debug.Log($"Arena border added to {ship.gameObject.scene.name}. Save the scene, press Play and fly to the top: " +

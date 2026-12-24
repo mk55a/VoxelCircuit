@@ -44,6 +44,7 @@ namespace CylinderShooter.Hud
         private Label _livesLabel;
         private Action<int> _onRaised;
         private Action _onLost;
+        private Action _onSpent;
         private Action<int> _onLivesChanged;
         private BonusPhase _phase = (BonusPhase)(-1);
         private bool _blinkOff;
@@ -77,8 +78,10 @@ namespace CylinderShooter.Hud
             }
             _onRaised = HandleRaised;
             _onLost = HandleLost;
+            _onSpent = ShowBonusText;
             _score.BonusRaised += _onRaised;
             _score.BonusLost += _onLost;
+            _score.BonusSpent += _onSpent;
             ShowDigits(0);
             ShowBonusText();
 
@@ -102,6 +105,7 @@ namespace CylinderShooter.Hud
             if (_score == null) return;
             _score.BonusRaised -= _onRaised;
             _score.BonusLost -= _onLost;
+            _score.BonusSpent -= _onSpent;
         }
 
         /// <summary>"LIVES x3". Strings for 0-9 lives are made once and reused.</summary>

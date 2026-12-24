@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CylinderShooter.Enemies
 {
-    public sealed class Chaser : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IFormationMember, IBlastTarget
+    public sealed class Chaser : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IFormationMember, IBlastTarget, IRamTarget
     {
         [Header("Configuration")]
         [SerializeField] private ChaserTuning _tuning;
@@ -148,6 +148,12 @@ namespace CylinderShooter.Enemies
             {
                 DestroyInPlay(DestructionCause.Contact);
             }
+        }
+
+        /// <summary>Rammed by the boosting ship.</summary>
+        public void DestroyByRam()
+        {
+            if (IsAlive) DestroyInPlay(DestructionCause.Ram);
         }
 
         public void DestroyByBlast()

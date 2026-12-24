@@ -118,6 +118,27 @@ Warm-up), but enemies on both sides at once **did not improve** (Peak 13% → 11
 (19 m → 30 m when they wake up). The cause is number 6 above: the ship outruns whatever is behind it. Spawning can't fix
 that. If it matters in play, the levers are faster formations or enemies that chase.
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+- **"Harmless" means switched off.** While it forms, the real enemy is inactive in the pool, so it can't be hit, move or
+  attack. Only a picture of it is drawn. The other way, an "is forming" switch, would have to be checked in every enemy and
+  every weapon, and forgotten once is a bug.
+- **The cubes are moved by the graphics card.** Each corner of the mesh also stores the centre of its cube. The vertex
+  shader starts every cube at a random place in a small ball and moves it home. The script sends one number per enemy per
+  frame, the progress. The random places come from a formula fed with the cube's position (a hash), so nothing is stored.
+- **It uses the same light bands as the finished enemy**, so nothing jumps when the real one takes over.
+- **The screen's edge is calculated, not searched for** (`ScreenEdge`). The old way tried places until one was hidden. A
+  bit of geometry (where the camera's outer line of sight meets the ring) gives the answer in one step.
+- **A memory that fades** (`SideBalance`): each side keeps a sum of what it was sent, shrinking by `exp(-time / 12 s)`. Two
+  numbers do the work of a list of past groups, and older groups matter less by themselves.
+- **Pools here too:** effects and group records are reused, so a wave makes no garbage (thrown-away memory).
+- **Measuring instead of guessing:** old and new version flew the same scripted flight. That showed what improved, and also
+  what didn't: a ship at full speed still outruns everything behind it, which spawning can't fix.
+- **What went wrong, and the lesson:** forming took 1.4 s, and at 22 m/s the ship had passed the group before it woke up.
+  An effect that looks right standing still has to be checked at the game's real speed.
+
 ## Optimisation
 
 - One extra mesh per enemy type (0.5 to 1.4 MB as text in the project). The movement of the cubes is done on the graphics

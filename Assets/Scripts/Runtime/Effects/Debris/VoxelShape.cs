@@ -42,6 +42,14 @@ namespace CylinderShooter.Effects
             return shape;
         }
 
+        /// <summary>A shape that doesn't come from a model file, e.g. the scrap in front of the boosting ship.</summary>
+        public static VoxelShape FromCubes(string name, float cubeSize, Vector3[] positions, Color32[] colors)
+        {
+            if (positions == null || colors == null || positions.Length != colors.Length || cubeSize <= 0f)
+                throw new ArgumentException("Every cube needs a position and a colour, and a size above 0.");
+            return new VoxelShape(name, cubeSize, positions, colors);
+        }
+
         public static VoxelShape Parse(string json)
         {
             var data = JsonUtility.FromJson<Data>(json);

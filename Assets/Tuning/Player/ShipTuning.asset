@@ -21,9 +21,17 @@ MonoBehaviour:
   _turnTime: 0.15
   _boostSpeedMultiplier: 1.8
   _boostThrustMultiplier: 2
-  _boostDuration: 0.6
-  _boostCooldown: 2
   _boostRecoveryDeceleration: 30
+  _boostFullSeconds: 4
+  _boostSmallestSeconds: 0.2
+  _boostRefillSeconds: 360
+  _boostRefillBonusCap: 3
+  _boostRamRefund: 0.005
+  _boostRamRefundLimit: 0.05
+  _boostCreditCost: 0.3
+  _boostHeatDistance: 45
+  _boostCoolSeconds: 0.35
   _maxBankAngle: 35
   _bankSmoothing: 10
   _boostRollCount: 1
+  _boostRollSeconds: 0.6

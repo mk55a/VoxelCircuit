@@ -47,6 +47,28 @@ Now **LIVES x3 = three ships**, **LIVES x1 = the last ship**, and losing it ends
 game over screen). The tuning switch `End Run When Out Of Lives` still turns game over off for test scenes.
 - **Result:**
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+- **A timeline in real seconds.** The game slows down through Unity's time scale (one number that speeds up or slows down
+  the whole game). The death sequence itself runs on unscaled time (real time); otherwise its own slow motion would slow
+  it down too. `DeathSequenceState` only decides *when* things happen; `PlayerDeathSequence` moves time, fireball and ship.
+- **It gives time back as it found it.** The speed is remembered at the impact and restored at the end, and also if the
+  scene closes halfway. Always setting it to 1 would break the Level Debugger's speed control.
+- **The explosion is a growing distance check**, not physics: each frame of the burst, every enemy closer than the
+  fireball's edge dies. That is why enemies die as it reaches them. Distances are compared squared, which avoids a square
+  root per enemy.
+- **Every death says why** (`DestructionCause`: shot, contact, blast, by itself). Score, effects and mines each decide
+  from that. Without it, every system would need its own special case for the player's explosion.
+- **The fireball is a sphere pushed into lumps by the vertex shader** (it places every corner of the mesh): one draw call,
+  no particles. It is added as light, so it needs no sorting and writes nothing into the depth image.
+- **What went wrong, and the lesson:** a crash when hitting a mine. The code destroyed enemies while walking through the
+  list of enemies, and one mine takes its neighbours with it, so several entries vanished at once. Now it first collects
+  what was touched, then destroys. Lesson: don't change a list while going through it, not even indirectly.
+- **A second one:** `--` inside a UXML comment is illegal, and Unity then loads the whole file as empty. A test now checks
+  that every element the scripts need is in the layout.
+
 ## Optimisation
 
 Nothing is created at runtime: the fireball is a hidden child of the Player Death prefab, the game over screen is in

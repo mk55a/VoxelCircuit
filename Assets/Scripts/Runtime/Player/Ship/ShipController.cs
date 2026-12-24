@@ -1,11 +1,12 @@
 using System;
 using CylinderShooter.Combat;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Scoring;
 using UnityEngine;
 
 namespace CylinderShooter.Ship
 {
-    public sealed class ShipController : MonoBehaviour, ICameraTarget, IAimSource, IThrusterSource
+    public sealed class ShipController : MonoBehaviour, ICameraTarget, IAimSource, IThrusterSource, IBoostReadout
     {
         [SerializeField] private CylinderConfig _cylinder;
         [SerializeField] private ShipTuning _tuning;
@@ -15,7 +16,8 @@ namespace CylinderShooter.Ship
 
         ShipMotor _motor;
         ShipFacing _facing;
-        BoostAbility _boost;
+        BoostTank _boost;
+        BoostHeat _heat;
         IShipInput _input;
         CylinderPosition _previous;
         CylinderPosition _current;
@@ -26,7 +28,9 @@ namespace CylinderShooter.Ship
         public float Height => Interpolated.Height;
         public float HorizontalVelocity => _motor.Velocity.x;
         public bool IsBoosting => _boost.IsActive;
-        public float BoostProgress => _boost.ActiveProgress;
+        public float BoostFuel => _boost.Fuel;
+        public float BoostHeat => _heat.Value;
+        public bool IsOnCredit => _boost.OnCredit;
         public float Facing => _facing.Value;
         public CylinderPosition Position => Interpolated;
         public float FacingSign => _facing.Value >= 0f ? 1f : -1f;
@@ -51,7 +55,10 @@ namespace CylinderShooter.Ship
             if (_input == null) Debug.LogError("ShipController needs an IShipInput assigned.", this);
             _motor = new ShipMotor(_tuning);
             _facing = new ShipFacing();
-            _boost = new BoostAbility(_tuning);
+            // GameInstaller has registered the score by now. A scene without one has no credit.
+            ServiceLocator.TryGet<IBonusAccount>(out var bonus);
+            _boost = new BoostTank(_tuning, bonus);
+            _heat = new BoostHeat(_tuning);
             _boost.OnActiveChanged += active => OnBoostChanged?.Invoke(active);
             _current = _previous = new CylinderPosition(_startAngleDegrees * Mathf.Deg2Rad, 0f);
         }
@@ -67,9 +74,10 @@ namespace CylinderShooter.Ship
             var move = _input.Move;
 
             if (_input.ConsumeBoost()) _boost.TryActivate();
-            _boost.Tick(dt);
+            _boost.Tick(dt, _input.BoostHeld);
             _facing.Update(move.x, _tuning.TurnTime, dt);
             _motor.Step(move, _boost.IsActive, dt);
+            _heat.Tick(_boost.IsActive, _motor.Velocity.x * dt, dt);
 
             _previous = _current;
             // Increasing angle runs screen-left for a camera outside the ring, so screen-right is -angle.
@@ -81,11 +89,15 @@ namespace CylinderShooter.Ship
             _current = next.WithHeight(clamped);
         }
 
+        /// <summary>The boosting ship rammed an enemy: part of the tank comes back.</summary>
+        public void RefundRam() => _boost.RefundRam();
+
         public void StopAtCurrentPosition()
         {
             _current = _previous = Interpolated;
             _motor.Stop();
             _boost.Interrupt();
+            _heat.Reset();
             _input.ConsumeBoost();
         }
 

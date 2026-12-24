@@ -89,7 +89,7 @@ namespace CylinderShooter.PowerUps
 
         private void OnEnemyKilled(int score, DestructionCause cause)
         {
-            if (!enabled || cause != DestructionCause.Shot || !_state.AddKill()) return;
+            if (!enabled || !cause.IsKill() || !_state.AddKill()) return;
             _angle = _ship.Position.Angle - _ship.FacingSign * _profile.DistanceAhead / _cylinderRadius;
             _load.SetActive(true);
             _visual.SetActive(true);

@@ -206,6 +206,30 @@ The uGUI version was removed without a recording (owner: "i do not need ugui pro
   *logic half* of a UXML element: they name their element and switch its display or classes.
 - **Result:**
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+- **The UI is drawn into an image, and the image is shown on curved glass.** UI Toolkit draws the flat menu into one
+  RenderTexture (an image the graphics card draws into instead of the screen). The glass is an ordinary curved mesh, so
+  text and frames bend exactly with it. Bending the UI itself was the other option, but a long line has only two ends to
+  move, so it would stay straight. Code: `MenuCapture`, `MenuPanelSurface`.
+- **One image, one material, six panels.** The image (6144 x 640) has one region per glass slot. Each panel is told which
+  region is its own through a MaterialPropertyBlock (values for one object, without making a copy of the material).
+- **The ring's state is plain maths** (`MenuRingState`, in Core). Slots are counted without wrapping (…5, 6, 7), so the
+  ring keeps turning the same way; only when a slot is placed is the number wrapped onto the six real ones.
+- **The turn is smooth and the same at any frame rate:** each frame closes `1 - exp(-rate x time)` of the remaining gap.
+  A fixed share per frame would turn faster on a faster computer.
+- **The helix is animated by the graphics card.** Its mesh is made once in the editor, and each cube stores only which
+  strand it belongs to and its place in the stream. The vertex shader (the small program that places every corner of a
+  mesh) works out the rest from the time. 196 cubes, one draw call (one order to the graphics card), no script per frame.
+- **Work only when something changes:** a panel's shader values and the arrows are touched only when they differ from the
+  last frame. All six slots are drawn all the time since decision 15, so the glass overlapping itself is the cost to
+  measure.
+- **What went wrong, and the lesson:** the keys "didn't work" although every test passed, because the tests set the
+  menu's input directly and skipped the keyboard. The cause was that the Game view had no focus. A test that presses keys
+  on a virtual keyboard now covers the whole way from key to menu.
+
 ## Optimisation
 
 Budget: the menu must hold 120 FPS like the game. Cost to watch: one RenderTexture per surface, transparent glass

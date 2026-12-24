@@ -1,6 +1,9 @@
+using System.Linq;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Arena;
 using CylinderShooter.Effects;
 using NUnit.Framework;
+using Unity.Collections;
 using UnityEngine;
 
 namespace CylinderShooter.Tests
@@ -28,6 +31,86 @@ namespace CylinderShooter.Tests
             float source = CylinderSpace.TwoPi - 0.05f;
             Vector3 away = DebrisMath.AwayAlongSurface(0.05f, source);
             Assert.Less(Vector3.Dot(away, CylinderSpace.Tangent(source)), -0.99f);
+        }
+
+        [TestCase(-6f, 2.1f)]
+        [TestCase(6f, 2.1f)]
+        [TestCase(0f, 0f)]
+        public void KeepOutOfArena_TurnsInwardSpeedTowardTheCamera_AndLeavesTheRest(float across, float expected)
+        {
+            Vector3 outward = CylinderSpace.Outward(1f), along = CylinderSpace.Tangent(1f);
+            Vector3 kept = DebrisMath.KeepOutOfArena(outward * across + along * 5f + Vector3.up * 3f, outward, 0.35f);
+            Assert.AreEqual(expected, Vector3.Dot(kept, outward), 1e-3f);
+            Assert.AreEqual(5f, Vector3.Dot(kept, along), 1e-3f);
+            Assert.AreEqual(3f, kept.y, 1e-3f);
+        }
+
+        private const float Radius = 60f;
+        private const float DeckTop = -7f;
+
+        /// <summary>Drops a piece from 3 m above the deck and returns where it is after 3 seconds.</summary>
+        private static Vector3 Drop(float angle, float radius, Vector3 velocity, float frame, out bool touched)
+        {
+            var landing = new DebrisLanding(0.3f, 0.4f, 8f, 0.8f);
+            using var deck = new RingDeck(Radius, DeckTop, RingLayoutSettings.Default, Allocator.Temp);
+            Vector3 position = CylinderSpace.ToWorld(angle, DeckTop + 3f, radius);
+            touched = false;
+            for (float t = 0f; t < 3f; t += frame)
+            {
+                velocity.y -= 13.7f * frame;
+                position += velocity * frame;
+                touched |= landing.Resolve(ref position, ref velocity, 0.05f, frame, deck);
+            }
+            return position;
+        }
+
+        private static float PieceAngle(bool withPlate) =>
+            System.Array.IndexOf(ArenaRingLayout.Plates(RingLayoutSettings.Default), withPlate) * CylinderSpace.TwoPi /
+            RingLayoutSettings.Default.Segments;
+
+        [TestCase(1f / 120f)]
+        [TestCase(1f / 15f)]
+        public void Debris_OverAPlate_ComesToRestOnIt(float frame)
+        {
+            Vector3 end = Drop(PieceAngle(true), Radius, Vector3.zero, frame, out bool touched);
+            Assert.IsTrue(touched);
+            Assert.AreEqual(DeckTop + 0.05f, end.y, 0.01f);
+        }
+
+        [TestCase(Radius + 1.5f)]
+        [TestCase(Radius - 1.5f)]
+        public void Debris_BesideTheRing_FallsPastIt(float radius)
+        {
+            Vector3 end = Drop(PieceAngle(true), radius, Vector3.zero, 1f / 60f, out bool touched);
+            Assert.IsFalse(touched);
+            Assert.Less(end.y, DeckTop - 20f);
+        }
+
+        [Test]
+        public void Debris_OverAMissingPlate_FallsThrough_ButTheRailsHoldIt()
+        {
+            float hole = PieceAngle(false);
+            Assert.Less(Drop(hole, Radius, Vector3.zero, 1f / 60f, out _).y, DeckTop - 20f);
+            Assert.AreEqual(DeckTop, Drop(hole, Radius + 1.1f, Vector3.zero, 1f / 60f, out _).y, 0.1f);
+        }
+
+        [Test]
+        public void Debris_ThatBouncesOffTheFront_KeepsFalling()
+        {
+            float angle = PieceAngle(true);
+            Vector3 end = Drop(angle, Radius + 0.5f, CylinderSpace.Outward(angle) * 1f, 1f / 60f, out bool touched);
+            Assert.IsTrue(touched, "it lands on the ring first");
+            Assert.Less(end.y, DeckTop - 5f, "then goes over the edge");
+        }
+
+        [Test]
+        public void Plates_MatchTheOnesTheRingIsBuiltWith()
+        {
+            var settings = RingLayoutSettings.Default;
+            var plates = ArenaRingLayout.Plates(settings);
+            var built = ArenaRingLayout.Build(Radius, DeckTop, settings)
+                .Where(b => b.RadiusOffset == 0f && b.Size.z == settings.DeckWidth).Select(b => b.Segment).ToArray();
+            CollectionAssert.AreEqual(built, Enumerable.Range(0, plates.Length).Where(i => plates[i]).ToArray());
         }
 
         [TestCase(422, 120, 4)]

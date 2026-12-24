@@ -27,6 +27,22 @@ Found in the project settings:
 2026-12-01 · **Open** · Claude recommends: rename to VoxelCircuit, cap the frame rate, add Quit to the menu and Esc to
 leave a level. Waiting for the owner.
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+*Only the preparation so far; the build's own choices come when it is made. The settings were checked again on 2026-12-23:
+the name, the extra scene and the missing frame rate cap are still as described above.*
+
+- **Debug tools are removed at compile time.** The sandbox spawner is inside `#if UNITY_EDITOR || DEVELOPMENT_BUILD`, so
+  its code doesn't exist in a release build: it costs nothing there and nobody can switch it on. The price is a harmless
+  "missing script" warning for the object that carries it.
+- **Why a frame rate cap matters:** without one, a simple menu runs as fast as the graphics card can go, which means heat
+  and fan noise for nothing. VSync (waiting for the monitor) or `Application.targetFrameRate` both solve it. VSync also
+  prevents tearing, but follows the monitor, so it only gives 120 FPS on a 120 Hz screen.
+- **Development build for measuring, release build for players.** The Profiler needs the first one, which is slower and
+  contains the debug tools.
+
 ## Progress
 
 - 2026-12-01: log started; settings checked (above).

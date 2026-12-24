@@ -15,12 +15,33 @@ namespace CylinderShooter.Effects
         [SerializeField] private ExhaustState _cruise = new ExhaustState(0.9f, 1f, 1.8f, 1.2f);
         [SerializeField] private ExhaustState _boost = new ExhaustState(2.6f, 1.35f, 3.2f, 3.5f);
 
+        [Header("Boost build-up")]
+        [Tooltip("Length and width at full build-up, times the boost state. 1 = the flame only changes colour.")]
+        [SerializeField, Min(1f)] private float _heatSize = 1.15f;
+        [Tooltip("Brightness at full build-up, times the boost state. Keep the boost state dim: a flame that starts bright " +
+                 "is white already, and its change of colour can't be seen.")]
+        [SerializeField, Min(1f)] private float _heatBrightness = 1.25f;
+
+        [Header("Moving gas")]
+        [Tooltip("Metres per second at which the gas streams back inside the flame: X = normal, Y = at full build-up.")]
+        [SerializeField] private Vector2 _gasSpeed = new Vector2(12f, 20f);
+
+        [Tooltip("How much the flame leans along the path flown in a climb or a dive. 0 = always straight, 1 = completely.")]
+        [SerializeField, Range(0f, 1f)] private float _lean = 0.6f;
+        [Tooltip("How fast it gets there, per second.")]
+        [SerializeField, Min(0f)] private float _leanRate = 14f;
+
         [Header("Response")]
         [Tooltip("How fast the exhaust grows towards a higher level, per second. Higher = snappier flare on boost.")]
         [SerializeField, Min(0f)] private float _riseRate = 14f;
         [Tooltip("How fast it shrinks back, per second. Lower = a longer, calmer settle after boost.")]
         [SerializeField, Min(0f)] private float _fallRate = 3.5f;
 
+        public float HeatSize => _heatSize;
+        public float HeatBrightness => _heatBrightness;
+        public float GasSpeed(float heat) => Mathf.Lerp(_gasSpeed.x, _gasSpeed.y, heat);
+        public float Lean => _lean;
+        public float LeanRate => _leanRate;
         public float RiseRate => _riseRate;
         public float FallRate => _fallRate;
 

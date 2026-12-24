@@ -158,8 +158,8 @@ namespace CylinderShooter.Enemies
         private bool Forms(EnemyDefinition enemy) => _forming != null && enemy.SpawnInMesh != null;
 
         /// <summary>
-        /// Metres the ship will fly to the right while a group forms, if it keeps its speed. A boost is too short to
-        /// count on, so it is taken as cruise speed.
+        /// Metres the ship will fly to the right while a group forms, if it keeps its speed. Nobody knows how
+        /// long a boost will be held, so it is taken as cruise speed.
         /// </summary>
         private float ShipTravel(EnemyDefinition enemy, int count) => !Forms(enemy) ? 0f
             : Mathf.Clamp(_ship.HorizontalVelocity, -_ship.CruiseSpeed, _ship.CruiseSpeed) *

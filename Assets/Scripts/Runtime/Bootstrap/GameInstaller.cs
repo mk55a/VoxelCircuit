@@ -45,6 +45,11 @@ namespace CylinderShooter.Combat
         [Tooltip("Optional: the scene's shield round the ship (Prefabs/Player/PlayerShield). The shield power-up needs it.")]
         [SerializeField] private PlayerShield _shield;
 
+        [Tooltip("Optional: ramming while boosting, with the shock cone and the scrap (on Prefabs/Player/PlayerBoost).")]
+        [SerializeField] private BoostRam _boostRam;
+        [Tooltip("Optional: the half circle above the ship that shows the boost left (on Prefabs/Player/PlayerBoost).")]
+        [SerializeField] private BoostGauge _boostGauge;
+
         TargetRegistry _targets;
         ContactHazardRegistry _hazards;
         // Kept separately: LevelManager may already be destroyed when this is.
@@ -103,6 +108,7 @@ namespace CylinderShooter.Combat
             {
                 _score.Initialize(canSpawn ? _enemyPool : null, _playerWatch);
                 ServiceLocator.Register<IScoreReadout>(_score);
+                ServiceLocator.Register<IBonusAccount>(_score);
             }
 
             var life = _playerLife != null ? _playerLife
@@ -115,6 +121,9 @@ namespace CylinderShooter.Combat
 
             _hasShield = _shield != null && _shield.Initialize(life, _cylinder.Radius);
             if (_hasShield) ServiceLocator.Register<IPlayerShield>(_shield);
+
+            if (_boostRam != null) _boostRam.Initialize(life, _cylinder.Radius);
+            if (_boostGauge != null) _boostGauge.Initialize(life, _cylinder.Radius);
 
             if (_powerUps == null) return;
             for (int i = 0; i < _powerUps.Length; i++)
@@ -134,7 +143,11 @@ namespace CylinderShooter.Combat
             if (_pulses != null) ServiceLocator.Unregister<IPulseEmitter>(_pulses);
             if (_shockwave != null) ServiceLocator.Unregister<IShockwaveEmitter>(_shockwave);
             if (_runEvents != null) ServiceLocator.Unregister(_runEvents);
-            if (_score != null) ServiceLocator.Unregister<IScoreReadout>(_score);
+            if (_score != null)
+            {
+                ServiceLocator.Unregister<IScoreReadout>(_score);
+                ServiceLocator.Unregister<IBonusAccount>(_score);
+            }
             if (_lives != null) ServiceLocator.Unregister(_lives);
             if (_hasShield) ServiceLocator.Unregister<IPlayerShield>(_shield);
             _playerWatch?.Dispose();

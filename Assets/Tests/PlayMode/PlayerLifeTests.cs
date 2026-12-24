@@ -14,7 +14,14 @@ namespace CylinderShooter.Tests
     public sealed class LifeTestInput : MonoBehaviour, IShipInput, IFireInput
     {
         public Vector2 Move => Vector2.zero;
-        public bool ConsumeBoost() => false;
+        public bool Press { get; set; }
+        public bool BoostHeld { get; set; }
+        public bool ConsumeBoost()
+        {
+            bool pressed = Press;
+            Press = false;
+            return pressed;
+        }
         public int FireDirection => 0;
     }
 
@@ -197,62 +204,48 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
-        public IEnumerator DeathDuringBoost_PausesFullCooldownUntilRespawn()
+        public IEnumerator DeathDuringBoost_KeepsTheRest_AndAHeldButtonDoesNotStartAgain()
         {
-            var boost = (BoostAbility)typeof(ShipController)
-                .GetField("_boost", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_ship);
-            Assert.IsTrue(boost.TryActivate());
+            var input = _shipObject.GetComponent<LifeTestInput>();
+            input.Press = input.BoostHeld = true;
+            yield return new WaitForSeconds(0.1f);
+            Assert.IsTrue(_ship.IsBoosting);
             _life.TryDestroy();
-            Assert.IsFalse(boost.IsActive);
-            float cooldown = boost.CooldownRemaining;
-            Assert.AreEqual(_shipTuning.BoostCooldown, cooldown, 0.001f);
+            Assert.IsFalse(_ship.IsBoosting);
+            float left = _ship.BoostFuel;
+            Assert.Less(left, 1f);
             yield return new WaitForSeconds(0.06f);
             Assert.AreEqual(PlayerStatus.Respawning, _life.Status);
-            Assert.AreEqual(cooldown, boost.CooldownRemaining, 0.001f);
-            yield return new WaitForSeconds(0.15f);
-            Assert.Less(boost.CooldownRemaining, cooldown);
+            Assert.AreEqual(left, _ship.BoostFuel, "Nothing refills while there is no ship.");
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(_life.CanControl);
+            Assert.IsFalse(_ship.IsBoosting);
+            Assert.Greater(_ship.BoostFuel, left);
             Assert.AreEqual(0f, _ship.HorizontalVelocity, 0.001f);
         }
 
-        [TestCase(0, 0f)]
-        [TestCase(1, 90f)]
-        [TestCase(2, 180f)]
-        public void BoostRoll_UsesConfiguredCountAndReturnsToBank(int rolls, float quarterAngle)
+        [UnityTest]
+        public IEnumerator BoostRoll_IsAlwaysFinished_AlsoAfterATap([Values(0, 1, 2)] int rolls)
         {
             SetField(_shipTuning, "_boostRollCount", rolls);
             SetField(_shipTuning, "_maxBankAngle", 0f);
+            _shipObject.SetActive(false);
             var banking = _shipObject.AddComponent<ShipBanking>();
-            banking.enabled = false;
             SetField(banking, "_ship", _ship);
             SetField(banking, "_model", _visual.transform);
-            var boost = (BoostAbility)typeof(ShipController)
-                .GetField("_boost", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_ship);
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(_shipTuning.BoostDuration * 0.25f);
-            banking.SendMessage("LateUpdate");
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, 0f, quarterAngle), _visual.transform.localRotation), 0.01f);
-            boost.Tick(_shipTuning.BoostDuration);
-            banking.SendMessage("LateUpdate");
-            Assert.Less(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), 0.01f);
-        }
-
-        [Test]
-        public void InterruptedBoost_RestoresModelBank()
-        {
-            SetField(_shipTuning, "_maxBankAngle", 0f);
-            var banking = _shipObject.AddComponent<ShipBanking>();
-            banking.enabled = false;
-            SetField(banking, "_ship", _ship);
-            SetField(banking, "_model", _visual.transform);
-            var boost = (BoostAbility)typeof(ShipController)
-                .GetField("_boost", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_ship);
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(_shipTuning.BoostDuration * 0.25f);
-            banking.SendMessage("LateUpdate");
-            Assert.Greater(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), 80f);
-            _life.TryDestroy();
-            banking.SendMessage("LateUpdate");
-            Assert.Less(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), 0.01f);
+            _shipObject.SetActive(true);
+            _shipObject.GetComponent<LifeTestInput>().Press = true;     // a tap: 0.2 s of boost, 0.6 s of roll
+            float turned = 0f;
+            var last = _visual.transform.localRotation;
+            for (float t = 0f; t < 1f; t += Time.deltaTime)
+            {
+                yield return null;
+                turned += Quaternion.Angle(last, _visual.transform.localRotation);
+                last = _visual.transform.localRotation;
+            }
+            Assert.IsFalse(_ship.IsBoosting);
+            Assert.AreEqual(360f * rolls, turned, 5f);
+            Assert.Less(Quaternion.Angle(Quaternion.identity, last), 0.05f);
         }
 
         [Test]

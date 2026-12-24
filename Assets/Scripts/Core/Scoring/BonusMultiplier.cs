@@ -10,6 +10,7 @@ namespace CylinderShooter.Core.Scoring
     public sealed class BonusMultiplier
     {
         private readonly IScoreSettings _settings;
+        private double _owed;       // spent, but still less than one step
 
         public BonusMultiplier(IScoreSettings settings) => _settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
@@ -49,6 +50,22 @@ namespace CylinderShooter.Core.Scoring
         {
             Steps = 0;
             SinceLastKill = 0f;
+            _owed = 0;
+        }
+
+        /// <summary>
+        /// Takes <paramref name="amount"/> off the bonus, in whole steps: what doesn't fill a step yet is remembered for the
+        /// next call, so small amounts every frame add up exactly. Doesn't refill the keep timer. Returns the steps taken.
+        /// </summary>
+        public int Spend(double amount)
+        {
+            if (Steps == 0 || !(amount > 0) || _settings.BonusPerKill <= 0f) return 0;
+            _owed += amount;
+            int steps = Math.Min(Steps, (int)Math.Floor(_owed / _settings.BonusPerKill + 1e-6));
+            _owed = Math.Max(0, _owed - steps * (double)_settings.BonusPerKill);
+            Steps -= steps;
+            if (Steps == 0) Reset();
+            return steps;
         }
 
         /// <summary>Runs the keep timer. Returns true on the frame the bonus is lost.</summary>

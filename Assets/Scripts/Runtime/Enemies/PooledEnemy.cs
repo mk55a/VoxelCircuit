@@ -11,7 +11,7 @@ namespace CylinderShooter.Enemies
     /// the pool, and being hit, rammed or cleared. The enemy itself only adds how it attacks and which way it faces.
     /// </summary>
     public abstract class PooledEnemy : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IHitReporter,
-        IFormationMember, IBlastTarget
+        IFormationMember, IBlastTarget, IRamTarget
     {
         [Tooltip("The player ship. Set automatically when spawned; only needed for one placed in a scene by hand.")]
         [SerializeField] private ShipController _target;
@@ -159,6 +159,12 @@ namespace CylinderShooter.Enemies
         public void DestroyOnContact()
         {
             if (IsAlive) Die(DestructionCause.Contact);
+        }
+
+        /// <summary>Rammed by the boosting ship: gone in one hit, however tough it is.</summary>
+        public void DestroyByRam()
+        {
+            if (IsAlive) Die(DestructionCause.Ram);
         }
 
         public void DestroyByBlast()

@@ -11,6 +11,12 @@ namespace CylinderShooter.Effects
     public sealed class ThrusterExhaust : MonoBehaviour
     {
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int HeatId = Shader.PropertyToID("_Heat");
+        private static readonly int FlowId = Shader.PropertyToID("_Flow");
+
+        private const float MinLeanSpeed = 6f;      // metres per second: slower, a tiny push would swing the flame around
+        private const float MaxLeanSpeed = 200f;    // faster is a respawn
+        private const float MaxLean = 0.6f;         // metres sideways per metre ahead
 
         [Tooltip("Component that implements IThrusterSource, e.g. the ShipController.")]
         [SerializeField] private MonoBehaviour _thrusterSource;
@@ -27,6 +33,9 @@ namespace CylinderShooter.Effects
         private IThrusterSource _source;
         private MaterialPropertyBlock _flameProperties;
         private Vector2 _nozzleSize;
+        private float _flow;
+        private Vector3 _lastPosition;
+        private Vector3 _path;      // the direction flown, smoothed. Zero = as the engine points
 
         private void Awake()
         {
@@ -42,7 +51,8 @@ namespace CylinderShooter.Effects
             _flameProperties = new MaterialPropertyBlock();
             _nozzleSize = new Vector2(_flame.localScale.x, _flame.localScale.y);
             _level.Reset(ThrusterMath.Idle);
-            Apply(_profile.Evaluate(_level.Value));
+            _lastPosition = _flame.position;
+            Apply(_profile.Evaluate(_level.Value), 0f);
         }
 
         // Dragging a GameObject into the source slot picks its first script, which may not be the thruster.
@@ -67,15 +77,39 @@ namespace CylinderShooter.Effects
         {
             float target = ThrusterMath.TargetLevel(_source.Speed, _source.CruiseSpeed, _source.BoostSpeed, _source.IsBoosting);
             _level.Tick(target, _profile.RiseRate, _profile.FallRate, Time.deltaTime);
-            Apply(_profile.Evaluate(_level.Value));
+            // Added up here instead of time x speed in the shader: there a change of speed would make all the gas jump.
+            _flow += _profile.GasSpeed(_source.BoostHeat) * Time.deltaTime;
+            Lean(Time.deltaTime);
+            Apply(_profile.Evaluate(_level.Value), _source.BoostHeat);
         }
 
-        private void Apply(ExhaustState state)
+        /// <summary>
+        /// Gas that has left the engine stays on the path the ship flew, so in a climb or a dive the flame leans away from
+        /// where the engine points. A ship that turns round has no such path for a moment, and the flame goes straight.
+        /// </summary>
+        private void Lean(float deltaTime)
         {
-            _flame.localScale = new Vector3(_nozzleSize.x * state.Width, _nozzleSize.y * state.Width, state.Length);
+            if (deltaTime <= 0f) return;
+            var engine = _flame.parent;
+            var velocity = (_flame.position - _lastPosition) / deltaTime;
+            _lastPosition = _flame.position;
+            float ahead = Vector3.Dot(velocity, engine.forward);
+            bool flying = ahead > MinLeanSpeed && ahead < MaxLeanSpeed;
+            var goal = flying ? velocity / ahead - engine.forward : Vector3.zero;
+            _path = Vector3.Lerp(_path, Vector3.ClampMagnitude(goal, MaxLean), 1f - Mathf.Exp(-_profile.LeanRate * deltaTime));
+            _flame.rotation = Quaternion.FromToRotation(engine.forward, engine.forward + _path * _profile.Lean) * engine.rotation;
+        }
+
+        private void Apply(ExhaustState state, float heat)
+        {
+            float size = Mathf.Lerp(1f, _profile.HeatSize, heat);
+            _flame.localScale = new Vector3(_nozzleSize.x * state.Width * size, _nozzleSize.y * state.Width * size,
+                state.Length * size);
 
             _flameRenderer.GetPropertyBlock(_flameProperties);
-            _flameProperties.SetFloat(IntensityId, state.Brightness);
+            _flameProperties.SetFloat(IntensityId, state.Brightness * Mathf.Lerp(1f, _profile.HeatBrightness, heat));
+            _flameProperties.SetFloat(HeatId, heat);
+            _flameProperties.SetFloat(FlowId, _flow);
             _flameRenderer.SetPropertyBlock(_flameProperties);
 
             if (_light != null) _light.intensity = state.LightIntensity;

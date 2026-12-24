@@ -100,6 +100,28 @@ instead of an "is twin" switch, so three bullets would only be a third number.
 shield are used up, so they come back. Health: after 80 kills, then 120 kills after it was taken. Shield: after 60, then 80.
 0 in *Kills Between* means once per run. Each drone hovers at its own height (4, 1 and -2), so two never overlap.
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+- **A power-up is an asset** (the Strategy pattern: what happens is a part you can swap). The drone carries a
+  `PowerUpEffect` and only knows "apply" and "remove". Health and shield were added as new effects; the drone needed only
+  one new setting (*Kills Between*).
+- **The cannon has a list of barrels**, not an "is twin" switch. One bullet is a list with one entry, two bullets a list
+  with two. The effect finds it through an interface (`IMuzzles`), so it doesn't depend on that one cannon.
+- **When and how high is separate from Unity.** `PowerUpDropState` is a state machine (always in exactly one phase:
+  waiting, entering, hovering, leaving, gone), so its rules are tested in milliseconds without a scene.
+- **Picking it up is a swept check:** the paths of ship and drone in that frame, so a boost can't jump over it.
+- **The shield reuses what was there:** the ship already could be invulnerable, and enemies already burst on an invulnerable
+  ship. The shield only makes the ship's contact radius bigger. No enemy, beam or shot had to learn about shields.
+- **The order of scripts matters.** Ship first, then the drone (110), then the shield (120). Otherwise the bubble would
+  trail one frame behind the ship.
+- **The glint is a shader keyword** (a switch that builds a second version of the shader). Everything without the glint uses
+  the version that doesn't contain it, so it costs the other objects nothing.
+- **What went wrong, and the lesson:** the drone's error message listed five possible causes, and the menu item it
+  recommended couldn't repair the real one. An error should name the one thing that is missing and where to find it, and
+  a repair tool has to be tested on something broken.
+
 ## Optimisation
 
 Not measured in a build yet. The drone does nothing until it comes, and bullets come from the existing pool, now twice as many.

@@ -102,6 +102,31 @@ multi-hit enemy) and that it flies.
   (seen in a photo from the test level). Now 1.5 m/s and 0.8 s between shots: about 2 m apart (calculated, not seen in a photo yet).
 - **Result:**
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+- **The ring is decided first, then baked.** `ArenaRingLayout` is plain maths that lists every block; an editor tool turns
+  the list into meshes and saves them. Nothing is built while the game runs, and the same seed (start number for the
+  random choices) always gives the same ring. Dev log 08 reuses this list to know where debris can land.
+- **24 arcs instead of one mesh:** Unity skips whole objects that are off screen (culling). One big ring is always partly
+  on screen, so it would always be drawn completely.
+- **The field is drawn by a shader on one strip.** The ship's angle and closeness are sent to it, and each pixel works out
+  which cell it is in and how bright that cell is. The cells aren't objects. A whole number of cells fits round the ring,
+  so there is no cut cell where the circle closes.
+- **Shared behaviour in one base class** (`PooledEnemy`, the Template Method pattern: the base class runs the steps, each
+  enemy fills in its own). Place, health, pooling and being hit are written once; a new enemy adds how it attacks and
+  which way it faces. It came with the third enemy, when it was clear what they really share.
+- **Shots are pooled** (made at the start and reused, 64 of them), because making and destroying objects during play causes
+  hitches. A shot returns itself when it is switched off, whatever the reason, so none can be lost.
+- **Swept contact for the beam:** the ship flies 22 m/s and the beam is thin, so checking only where the ship is could skip
+  right over it. The check uses the ship's whole path of the frame. It is done on the cylinder rolled out flat, where an
+  upright beam is just a line.
+- **A shot is a hazard like any other** (`IProjectileHazard`), so the player's contact check covers it without new code,
+  while stages know not to count it as a living enemy.
+- **What went wrong, and the lesson:** the lamps stayed dark, because Unity removes a material's glow when its lighting
+  flag says nothing glows. Settings made by code can be undone by Unity, so the result has to be looked at, not assumed.
+
 ## Optimisation
 
 Design targets, not measured yet: the ring is baked into 24 arcs so the camera skips the ones out of view; ring and

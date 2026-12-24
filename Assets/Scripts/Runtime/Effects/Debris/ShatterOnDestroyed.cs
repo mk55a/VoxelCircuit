@@ -47,7 +47,8 @@ namespace CylinderShooter.Effects
             Vector3 push = destruction.HasInstigator
                 ? DebrisMath.AwayAlongSurface(destruction.InstigatorAngle, destruction.Position.Angle)
                 : Vector3.zero;
-            debris.Emit(_shape, _model, push, _profile);
+            float force = destruction.Cause == DestructionCause.Ram ? _profile.RamForce : 1f;
+            debris.Emit(_shape, _model, push, _profile, force);
         }
     }
 }

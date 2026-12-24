@@ -14,6 +14,7 @@ namespace CylinderShooter.Tests
     {
         public Vector2 Move => Vector2.zero;
         public bool ConsumeBoost() => false;
+        public bool BoostHeld => false;
     }
 
     public class ChaserTests

@@ -66,6 +66,27 @@ display grows past it). Lives: later.
 2026-12-01 · **Accepted** · Owner: top left, "Livesx3, Livesx2, Livesx1, Livesx0". Shown as `LIVES x3` in the HUD's
 caption style (Claude). The death sequence and game over that go with it are dev log 03.
 
+## How it works (technical)
+
+*Added 2026-12-23 by Claude, from the code and the notes in this log.*
+
+- **Events, not polling between systems** (the Observer pattern: one part announces, others listen). The enemy pool
+  reports a kill, the score service scores it, and the HUD hears that the bonus rose. An enemy knows nothing about
+  score. The HUD knows the score only through an interface (`IScoreReadout`), so it can be tested with a fake one.
+- **Kills are collected during the frame and counted at its end** (`LateUpdate`, which Unity runs after every `Update`).
+  A shockwave that kills 20 is then one rise and one train of bounces, whatever order the enemies died in.
+- **Whole numbers where it must be exact.** The bonus is stored as a number of steps, not as 1.01, 1.02... Computers can't
+  store 0.01 exactly, so adding it a hundred times drifts. The value is worked out from the steps and rounded.
+- **No garbage while it counts.** Garbage is memory that is used once and thrown away; collecting it causes hitches.
+  A rolling score would build a new text every frame, so the number is separate labels that reuse ten ready-made texts,
+  "0" to "9". The bonus does build a new text, but only when it changes.
+- **Colours are USS classes** (styles by name, like on a web page). The script only says "warning" or "critical"; which
+  yellow or red that is stays in the style file.
+- **The HUD uses real time**, so it keeps rolling and bouncing at normal speed during slow motion.
+- **What went wrong, and the lesson:** the score never updated in the real scene, because `GameInstaller` runs first and
+  called the service before its own `Awake`. The tests had used the opposite order. The service now prepares itself on
+  whichever call comes first, and a test uses the scene's real order.
+
 ## Optimisation
 
 The HUD must cost nothing noticeable: text changes only when a value changes (no string building every frame), one
