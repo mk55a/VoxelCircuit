@@ -28763,6 +28763,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ship
       objectReference: {fileID: 0}
+    - target: {fileID: 413467556652899339, guid: fe21830f4d2a56a4f96b5833db52a2b2, type: 3}
+      propertyPath: _design
+      value: 
+      objectReference: {fileID: 11400000, guid: f7824e381b5600c4285cf040a601e3c2, type: 2}
     - target: {fileID: 7415989870603161622, guid: fe21830f4d2a56a4f96b5833db52a2b2, type: 3}
       propertyPath: m_LocalPosition.x
       value: -61.2

@@ -92,12 +92,21 @@ Ships and enemies are built from cubes (voxels) and break back into cubes when d
   optimisation measured in builds, dated progress, a **shot list**) and a `media/` folder; the index is
   `Docs/DevLog/README.md`. Start the log when the feature starts, add to it as work happens, and tell the owner which
   shots to take at each step (including building and uploading releases). Same honesty rules as the case study below.
+- **Technical choices go in the dev log (owner's rule, 2026-12-23):** each log has a **How it works (technical)** part:
+  the engineering choices behind the feature (e.g. "runs as a job on another CPU thread, so it doesn't hold up the frame"),
+  why, what else was possible, what it costs, and what went wrong and taught us something. Simple language, terms
+  explained in brackets. If it is worth telling the owner in chat, it belongs in the log too.
+- **Record every change the owner asks for (owner's rule, 2026-12-22):** not only new features. In the feature's dev log (or a
+  new one) write: how it was, what was noticed (in the owner's words), the cause, how it was fixed and why that way, and the
+  result (measured or seen; empty until there is evidence). Measure or film the old version **before** changing it.
 - **Case study:** the owner is documenting how the game director / level design problem was solved. Whenever a requirement
   or decision about it changes, add an entry to `Docs/CaseStudies/GameDirector/decision-log.md` (never rewrite old ones;
   mark them *Superseded*), update `scenarios.md`, and copy `Docs/Design/GameDirector.md` into `history/` before a new
   version. Say honestly who asked for and who proposed what, and leave *Result* empty until there is real evidence.
   **When a decision is made or something is about to be replaced, remind the owner to take a screen recording first**, and say
   exactly what to show (scene, keys, what to look at) and which log entry it belongs to.
+- **Suggest stupid ideas (owner's rule, 2026-12-23):** with every feature the owner suggests, also offer unusual twists that
+  make it this game's own and not Resogun's, some of them deliberately silly. Say which one you would pick; the owner chooses.
 - Before a big visual change, show options (mock-ups) and let the owner choose.
 - **Copyright:** don't recreate existing ships, characters, logos or designs (for example the Swordfish II or the
   Endurance were declined); design original ones instead.
@@ -109,7 +118,7 @@ Ships and enemies are built from cubes (voxels) and break back into cubes when d
 ### Assemblies and folders (`Assets/Scripts`)
 | Assembly | Folder | Holds | References |
 |---|---|---|---|
-| `Game.Core` | `Scripts/Core` | Pure logic, in `UI/Menu/` (`MenuRingState`, `IMenuInput`), `Cylinder/` (`CylinderSpace`, `CylinderPosition`, `CylinderContact`, `CylinderMotion`, `Overlap`, `CylinderMeshBuilder`), `Player/Ship/` (`ShipMotor`, `ShipFacing`, `BoostAbility`, `IShipTuning`; `Thruster/`: `ThrusterMath`/`ThrusterLevel`/`ExhaustState`), `Player/Life/` (`PlayerLifeState` (+ `Dead`, `CompleteRespawn`), `ILivesReadout`), `Player/Death/` (`DeathSequenceState`, `IDeathSettings`), `Player/Shockwave/` (`ShockwaveFront`/`IShockwaveSettings`), `Scoring/` (`ScoreKeeper`, `BonusMultiplier`, `RollingCounter`, `BounceTrain`, `IScoreReadout`, `IKillReport`, `BestScoreBook`), `Combat/` (`Targets` (`IDamageable`, `ITargetRegistry`), `IDestructible`, `DestructionEvent` (+ `DestructionCause`, `IBlastTarget`), `IContactHazard`, `FireRateLimiter`, `FireSideSelector`), `Enemies/` (`ChaserSteering`), `Effects/` (`DebrisMath`, `PulseMath`), `Common/` (`ObjectPool<T>`, `ServiceLocator`) | UnityEngine (maths types) |
+| `Game.Core` | `Scripts/Core` | Pure logic, in `UI/Menu/` (`MenuRingState`, `IMenuInput`), `Cylinder/` (`CylinderSpace`, `CylinderPosition`, `CylinderContact`, `CylinderMotion`, `Overlap`, `CylinderMeshBuilder`), `Player/Ship/` (`ShipMotor`, `ShipFacing`, `IShipTuning`; `Thruster/`: `ThrusterMath`/`ThrusterLevel`/`ExhaustState`), `Player/Boost/` (`BoostTank`, `BoostHeat`, `ScrapLayout`), `Player/Life/` (`PlayerLifeState` (+ `Dead`, `CompleteRespawn`), `ILivesReadout`), `Player/Death/` (`DeathSequenceState`, `IDeathSettings`), `Player/Shockwave/` (`ShockwaveFront`/`IShockwaveSettings`), `Scoring/` (`ScoreKeeper`, `BonusMultiplier`, `RollingCounter`, `BounceTrain`, `IScoreReadout`, `IKillReport`, `BestScoreBook`), `Combat/` (`Targets` (`IDamageable`, `ITargetRegistry`), `IDestructible`, `DestructionEvent` (+ `DestructionCause`, `IBlastTarget`), `IContactHazard`, `FireRateLimiter`, `FireSideSelector`), `Enemies/` (`ChaserSteering`), `Effects/` (`DebrisMath`, `PulseMath`), `Common/` (`ObjectPool<T>`, `ServiceLocator`) | UnityEngine (maths types) |
 | `Game.Runtime` (root namespace `CylinderShooter`) | `Scripts/Runtime` | Components, in `Player/Ship/` (`ShipController`, `ShipBanking`, `ShipTuning`; `Thruster/`: `ThrusterExhaust`, `ExhaustProfile`, `IThrusterSource`), `Player/Input/`, `Player/Life/`, `Player/Shockwave/` (emitter, profile, `PlayerShockwave`), `Combat/` (`CombatInterfaces`, `TargetDummy`; `Weapons/`: `MainCannon`, `Bullet`, `BulletPool`, `WeaponTuning`), `Enemies/Chaser/`, `Enemies/Drifter/`, `Enemies/Formations/`, `Effects/Debris/`, `Effects/Pulse/`, `Camera/`, `World/` (`CylinderConfig`, `ICylinderTarget`; `Arena/`, `City/`), `Bootstrap/` (`GameInstaller`), `Debug/` (FPS overlay), `UI/Menu/` (the curved menu, UI Toolkit), `UI/Hud/` (`HudView`, `HudProfile`), `UI/GameOver/` (`GameOverScreen`), `Scoring/` (`ScoreService`, `ScoreProfile`, `PlayerPrefsBestScoreStore`), `Player/Death/` (`PlayerDeathSequence`, `DeathProfile`) | Game.Core, InputSystem |
 | `Game.Rendering` | `Scripts/Rendering` | URP renderer features and screen effects: `Outline/*`, `Shockwave/ShockwaveScreenEffects` | Game.Core, Game.Runtime, URP Core/Universal runtime |
 | `Game.Editor` | `Scripts/Editor` | `ProjectPaths` (every asset path the tools and tests use), `SceneBuilders/`, `Arena/`, `City/`, `Environment/`, `UI/` (`MainMenuBuilder`, `HudBuilder`) | |
@@ -147,9 +156,19 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
 - **Ship:** `ShipController` (fixed-step motor, interpolated render position, implements `ICameraTarget`,
   `IAimSource`, `IThrusterSource`), `ShipBanking` (model roll), `PlayerLife`/`PlayerLifeState` (lives, respawn,
   invulnerability incl. `GrantInvulnerability`), `PlayerContact` (swept contact with `IContactHazard`s, LateUpdate order 100).
+- **Ship designs (dev log 12):** one ship object, several ships: `ShipDesign` SO (`Tuning/Player/Ships`: `Ship_Shard` = default, dark blue
+  arrowhead; `Ship_Beetle` = dark metal, green streaks, slower via `ShipTuning_Beetle`; `Ship_Kestrel` = the first ship) and `ShipLook` on the
+  Ship prefab, order -50, which puts the design on before the others' `Awake`. Fly another: Ship in the scene > Ship Look > Design.
+  **Every ship is 2.2 m long** (owner: no different UI sizing), so its cubes are 0.076 m. Models: `Tools/VoxelModels/player_ships.py`,
+  then *Cylinder Shooter > Player > Set Up Ship Designs* (re-bakes the forming cubes). Keep thrust / drag above the top speed.
+  A design can bring its own `ExhaustProfile` (flame material, nozzle height), engine vapour and bullets (`BoltVapourProfile` with a material);
+  empty = the prefab's. Beetle: **green bullets, dark green, heavy, cylindrical flame** (owner): `VoxelCircuit/Heavy Exhaust`, `Beetle_Exhaust`,
+  `Bullet_Green`. Gauge, shock cone and outline stay cyan for every ship.
 - **Input:** `InputSystemShipInput` (order -100) implements `IShipInput`, `IFireInput`, `IShockwaveInput`. Bindings are created in code.
-- **Combat:** `MainCannon` (`IWeapon.TryFire(direction)`), `Bullet` (swept `Overlap.SegmentSphere`, TrailRenderer),
-  `BulletPool` (`ObjectPool<Bullet>`), `WeaponTuning`, `TargetRegistry`.
+- **Combat:** `MainCannon` (`IWeapon.TryFire(direction)`), `Bullet` (swept `Overlap.SegmentSphere`),
+  `BulletPool` (`ObjectPool<Bullet>`), `WeaponTuning`, `TargetRegistry`. Look (dev log 10): a plasma bolt that boils off gas and
+  turns to vapour where it ends: `BoltVapour` (Core), `BoltVapourRenderer`, `Bullet_Plasma` profile and material,
+  `VoxelCircuit/Bolt` (one quad; the trail's age follows from the distance, nothing is stored).
 - **Fire controls:** left mouse / J / left arrow / LT fires **screen-left**, right mouse / L / right arrow / RT fires **screen-right**, one side at
   a time (the most recent press wins), **independent of where the ship faces**. Bullets inherit ship velocity only in the travel direction.
 - **Shockwave** (player special move, key **K** / E / middle mouse / gamepad Y):
@@ -174,18 +193,84 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   - `ShockwaveProfile` SO (`Player_Shockwave`): build-up (`FormDuration` 0.5, `FormRadius` 1.2, `FormDistance` 4),
     travel (`Duration` 1.4, `EaseOut` 2.2), kill band (`Thickness` 5, `Damage` 1000), shape (`CurveDepth` 3,
     `FlattenDistance` 14), visuals (glow-over-time curve peaking at release, `VisualLength`, padding, fade).
+- **Power-ups (dev log 07):** `PowerUpDrop` (`Prefabs/Player/SupplyDrone`, listed in `GameInstaller`'s Power Ups) counts the
+  player's own kills (`IKillReport`, `Shot` only), flies in once per run from above the screen, hovers until the ship flies
+  through it (swept), then gives its `PowerUpEffect` asset and leaves. `PowerUpDropState` (Core) has the phases;
+  `Tuning/Player/PowerUpDrop_TwinShot` the numbers (40 kills). First effect: **twin shots**, `MuzzlePowerUp` ->
+  `MainCannon` as `IMuzzles` (one bullet per muzzle height). Kept for the rest of the run, also after losing a ship (owner's
+  rule). **The ship's look never changes with a power-up** (owner's choice, 2026-12-23). Models: `Tools/VoxelModels/supply_drone.py`.
+  Set up with *Cylinder Shooter > Player > Add Twin Shot Power-Up To Open Scene*. **Health** (`ExtraShipPowerUp`, +1 ship,
+  shiny green `HealthDrone`) and **shield** (`ShieldPowerUp`, 8 s) come again (`Kills Between`; 0 = once per run).
+  `PlayerShield` (own scene object that follows the ship, `IPlayerShield`, field `Shield` on `GameInstaller`; `ShieldState`
+  in Core, `Player_Shield` profile, `VoxelCircuit/Shield`) grants invulnerability and widens `PlayerLife.ContactRadius`, so
+  enemies burst on the bubble. Set up with *Add Health And Shield Power-Ups To Open Scene*; shared code in
+  `PowerUpSetupTools`. The glint on the green drone is Gameplay Toon's optional `_GAMEPLAY_SHEEN` (pickups only).
+- **Boost (dev log 09):** `BoostTank` (Core, numbers on `ShipTuning`): held, 4 s in a full tank, refills by bonus / 360 per
+  second (cap 3x: owner wants 6-7 full boosts per 20 min at 2x). Empty + a new press = **credit**: spends the bonus
+  (`IBonusAccount`, `ScoreService`) at 0.30x/s. `BoostRam` and `BoostGauge` (scene object `PlayerBoost`, `Player_Boost` profile,
+  two fields on `GameInstaller`): invincible, `PlayerContact.RamRadius` rams `IRamTarget`s (`DestructionCause.Ram`; use
+  `cause.IsKill()`, never `== Shot`). **No blast at the end** (owner): a few caught cubes (`ScrapLayout`) fly on and fall.
+  `BoostHeat` (0-1, by metres boosted) drives the shock cone (`VoxelCircuit/Shock Cone`: **small, round, hugging the nose**, owner) and the flame (blue to white). Gauge:
+  **thin, see-through, two soft colours, left to right, ship inside it, never grows; the flame may reach out** (owner). Set up with *Cylinder Shooter >
+  Player > Add Boost Ramming And Gauge To Open Scene*. New enemies must implement `IRamTarget` (`PooledEnemy` does).
 - **Enemies:** `Chaser` (steering, formation slot, voxel spin), `Drifter`. Both implement `IDamageable`,
   `IContactHazard` and `IDestructible`; they deactivate on death (pool-friendly).
 - **Formations:** `FormationDefinition` (SO), `FormationMotion`, `FormationTestSpawner` (debug sandbox: **F** spawns, **R**
   clears; Chaser-only pool inside it; spawns hidden off-screen or behind the arena, with `_hiddenBeyondDistance` for the glass arena).
+- **Lancer (dev log 05):** `Enemies/Lancer/`: stands on the base ring (`IDeckMounted`: `EnemySpawner` puts it on the deck,
+  height from `SpawnPlacement`'s Arena Border) and never moves. `ChargedBeam` (Core, reuses `ProximityFuse`): Idle →
+  Charging (harmless blinking line, 1 s, when the player is within 30 m) → Firing until destroyed. The beam is an
+  `IBeamHazard` in `ContactHazardRegistry.Beams`; `PlayerContact` tests it swept (`CylinderContact.SweptSphereBeam`), so
+  only the player is affected. `BeamEffect` + `VoxelCircuit/Beam` draw any `IBeamSource`. 3 hits: `HitFlash` flashes any
+  `IHitReporter` (`_FlashColor` in Gameplay Toon). *Cylinder Shooter > Enemies > Build Lancer And Add To Spawn Test Level*
+  makes the assets and adds its cost and stage rows (only what is missing); model from `Tools/VoxelModels/lancer.py`.
+- **Spitter and enemy shots (dev log 05):** `PooledEnemy` is the base class for new enemies: place,
+  health, pooling, contact; the enemy adds only `Prepare`/`OnPlaced`/`Attack`/`OnRemoved`/`FacingAt`. `MountedEnemy` adds
+  standing on the border (Lancer, Spitter). Shooters run a `VolleyCycle` (Core): warn, fire once or as a burst, rest. The
+  Spitter fires 3 non-stop from spawn to death. The **Gunner** flies in a slow formation, turns to the player (`AimMath`)
+  and fires bursts. **Enemy shots are slow obstacles that limit where the player can fly, not attacks meant to hit**
+  (owner's rule). `IDeckMounted.CanHang` makes the spawner hang it under a beacon when the
+  upper lane is asked for. **Enemy shots are shared by all enemy types** (owner's rule): `Combat/EnemyShots/`:
+  `IEnemyShotPool.Get()`, then `EnemyShot.Hold(profile, ...)`, `SetCharge`, `Launch()`; each shooter has its own
+  `EnemyShotProfile`. A shot is an `IProjectileHazard`: the player's swept contact test covers it, and stages don't
+  count it as alive. The scene needs an `Enemy Shot Pool` on `GameInstaller`: *Cylinder Shooter > Enemies > Build Spitter
+  And Add To Open Scene*. Gunner: *Build Gunner And Add To Open Scene*.
+  Setup code shared in `EnemySetupTools`/`EnemyShotSetup`; models from `Tools/VoxelModels/spitter.py`, `gunner.py`.
+- **Spawning (dev log 06):** `GroupPlanner` picks the side (`SideBalance`: mostly the one that has had less lately), then
+  the lane (without pincers never one just entered from the other side: the lane changes, **not** the side). `SpawnPlacer`
+  puts the nearest member just past the **normal** screen edge (`ScreenEdge`, boost view ignored), allowing for the ship's
+  flight while the group forms; when taken: other heights, up to 10 m further out, then the group waits. Never far away.
+  Enemies then **materialise**: `FormingGroups` keeps them inactive in the pool (`EnemyPool.Reserve` counts them) and shows
+  a `SpawnInEffect` (`VoxelCircuit/Spawn In`, mesh of loose cubes per enemy); `SpawnInTimeline` (Core) has the timing: one
+  alone takes 0.7 s; a formation builds up **one member after another** (owner's rule, at most 2 s) and activates together. `IFormationMember.SpawnRotation` gives the pose. Set up or re-bake after changing a model:
+  *Cylinder Shooter > Enemies > Set Up Spawn-In Effect*. Tuning: `Director/SpawnPlacement`, `Effects/SpawnIn_Enemy`.
 - **Destruction:** `IDestructible.Destroyed(DestructionEvent)` → `ShatterOnDestroyed` → `IDebrisEmitter` (`VoxelDebris`:
   one shared world-space particle system, cube mesh, floor-plane collision, `DebrisProfile` SO, `VoxelShape` reads
-  `*_Voxels.json`). `PulseOnDestroyed` → `IPulseEmitter` (`PulseEmitter`: flash, ring, sparks; `PulseProfile`).
+  `*_Voxels.json`). Debris never flies into the city: `DebrisMath.KeepOutOfArena` turns the inward part of each throw
+  toward the camera (`Off The Ring` on the `DebrisProfile`). It lands only on the base ring (`RingDeck`, same layout as the
+  baked mesh, missing plates are holes; `DebrisLanding` in Core, run by `DebrisLandingJob` with Burst) and falls past it
+  elsewhere, when `Border` on the scene's `Voxel Debris` is set; empty = endless flat floor (dev log 08).
+  `PulseOnDestroyed` → `IPulseEmitter` (`PulseEmitter`: flash, ring, sparks; `PulseProfile`).
+  Enemy kills (dev log 11) all go through `Pulse_Vaporize`; `PulseProfile.For(cause)` picks: **shot = the ship explodes, hot pink**
+  (`Explosion_Kill`, `VoxelCircuit/Enemy Explosion`: flash, fireball, pops, fragments; hyper reactive, brightest on the first frame),
+  **rammed or burst on the shield = blue plasma** (`Pulse_Ram`, `VoxelCircuit/Plasma Burst`). Never the player's yellow, and **no white
+  ring or flash anywhere in combat** (owner); the Bomber's blast is a bigger pink one (`Explosion_Blast`). `LiveBursts` (Core, at most
+  48), `BurstProfile`, `BurstBatch` (one instanced draw call per kind, no scene set-up). Set up with *Set Up Kill Explosions*.
 - **Exhaust:** `ThrusterExhaust` reads any `IThrusterSource`. Thrust level 0 = idle, 1 = cruise, 2 = boost; above cruise
-  speed it follows leftover boost speed. Rise and fall rates differ. `ExhaustProfile` SO; flame = stepped voxel mesh +
-  `VoxelCircuit/Exhaust` shader (`_Intensity` via MaterialPropertyBlock); optional point light. No particles (the owner removed sparks).
+  speed it follows leftover boost speed. Rise and fall rates differ. `ExhaustProfile` SO; the flame is
+  one camera-facing quad with `VoxelCircuit/Exhaust`: realistic burning gas (core, shock diamonds, torn sheath; the script adds up
+  `_Flow`). Above cruise speed `VapourTrailRenderer` (Core `VapourTrail`: puffs with drag and spread, `VapourProfile` SO,
+  `VoxelCircuit/Vapour`) leaves engine vapour and a streak from each wing tip. Set up on the Ship prefab with *Cylinder Shooter >
+  Player > Set Up Exhaust And Vapour On Ship Prefab* (done). Shared noise: `VapourNoise.hlsl`. No spark particles (owner).
 - **Arena:** `CylinderBand` ([ExecuteAlways] procedural wall/ring meshes; `_faceInward` for rings seen from inside),
   glass arena ring (`ArenaGlassBuilder`). The old opaque test-section builder and its textures were removed.
+- **Arena border (dev log 05):** a solid base ring below, an open sky above. `ArenaRingLayout` (Core) decides the ring's
+  blocks, *Cylinder Shooter > Arena > Add Arena Border To Open Scene* (`ArenaBorderBuilder`) bakes them into 24 arcs
+  (`Art/Arena/Arena_Ring.asset`) and makes `Prefabs/Arena/ArenaBorder` (Base Ring, 32 Beacons, Top Field), then connects
+  it to the scene's ship; run it again after changing baked values on `Tuning/World/ArenaBorderProfile`. `BorderField`
+  lights up a patch of cells over the ship near the top limit (`BorderProximity`, `VoxelCircuit/Border Field` shader:
+  cool white, only the near side drawn). The beacon comes from `Tools/VoxelModels/beacon.py`; ring and beacons share its
+  palette and the `Arena_Border` material. **Never a matching top ring**: the owner found it small and constraining.
 - **City:** modular voxel kit (`Art/City`: bases, shafts, setback, crowns; 0.5 m voxels, 4 m grid, 4 m height steps,
   one shared `City` material/palette + `City_Emission` for lit windows), `CityGenerator` + editor.
 - **Main menu (`MainMenuScene`, first in the build), UI Toolkit:** curved glass panels on a ring (radius 9 on
@@ -226,10 +311,15 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   HUD To Open Scene* adds both to a level scene; GameDirector has them.
 - **Player death and game over:** `PlayerDeathSequence` (`Prefabs/Player/PlayerDeath`, `DeathProfile`) listens to
   `PlayerLife.Destroyed`: slow motion (0.15x) while a fireball swells for 0.35 s, then at the burst the speed snaps
-  back (restoring the speed it started from), the fireball (`VoxelCircuit/Death Blast`, noise-lumped sphere, hidden
-  child) grows to the blast radius (9 m) and burns away, destroying every `IBlastTarget` it reaches
-  (`DestructionCause.Blast`: debris only, no pulse, no score, mines just pop), and the ship reappears 70% in via
-  `PlayerLife.CompleteRespawn()`. Lives count ships including the one flying (LIVES x3 = 3 ships); losing the last
+  back (restoring the speed it started from), the fireball (`VoxelCircuit/Death Blast`: a ray-marched volume of gas that cools
+  and fades: **bright yellow, white glowing centre, never blue, never dark smoke** (owner), `FireballGas` in Core, lumps from
+  `Art/VFX/Fireball_Noise`, about 1 to 1.7 ms; the glow outlives the sequence; hidden child; `BlastFragments` throws 2-5 burning
+  pieces past the blast by the bonus before the hit, looks only) grows to the blast radius (9 m) and burns away, destroying every `IBlastTarget` it reaches
+  (`DestructionCause.Blast`: debris only, no pulse, no score, mines just pop), and the next ship can be flown **5 s after the hit** and is
+  invulnerable for 5 s (owner; `PlayerLifeTuning`, one countdown in `PlayerLifeState`). `ShipReforming` (on the same prefab) shows
+  it forming out of its cubes in the last 1.2 s with the enemies' `SpawnInEffect` (re-bake after changing the ship's model:
+  *Cylinder Shooter > Player > Set Up Ship Re-Forming*). Until then **enemies carry on** (`ShipController.IsPresent`: nothing
+  chases or aims at the empty spot) and **the director spawns and saves nothing** (`IPlayerWatch.IsPresent`). Lives count ships including the one flying (LIVES x3 = 3 ships); losing the last
   (on LIVES x1, lives reach 0) sets `PlayerStatus.Dead` (tuning `End Run When Out Of Lives`) and
   the sequence's `Finished(true)` opens `GameOverScreen` (`Prefabs/UI/GameOver`, `UI/GameOver`): score, best per scene
   (`BestScoreBook` + PlayerPrefs, NEW BEST), Replay / Menu with Left/Right + Enter; time frozen behind it. **UXML
@@ -259,12 +349,14 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
 - **Mood: "low cloud, city glow."** Heavy overcast lit from below by the city, warm purple haze, no stars.
   Buildings stay **grey**, lit by scene lights; about 12-25% of windows are lit warm amber. Street lights are warm
   (`#FF8A4C` / `#FFB35C`). **No violet or magenta lights**: that is the enemies' colour.
-- **Colour language:** player = **cyan/blue** (ship `Kestrel`, bullets, exhaust, shockwave). Enemies = palette C,
+- **Colour language:** player = **cyan/blue** (ship `Shard`, bullets, exhaust, shockwave). Enemies = palette C,
   **hot magenta** (`#D62478` body, `#FF8028` secondary, `#343246` structure, `#FFDC78` accent). Gameplay must always
   be the clearest thing on screen.
 - **Ship look:** stands out without glow or shiny reflections (a metallic look comes from the palette, not specular).
   Glow comes only lightly from the exhaust and grows on boost.
-- **Voxel style everywhere:** stepped and quantized gradients, blocky clouds, blocky plasma cells, cube debris.
+- **Models and city are voxel; effects are realistic, and so is their physics** (owner, 2026-12-24): smooth moving gas, fire and
+  light, no stepped or blocky effects. Debris stays cubes: it is pieces of the models. Done so far: exhaust, vapour, shock cone, death
+  fireball, player bullets, kill explosions. Still in the old blocky style: clouds, shockwave, the pickups' pulses, beams. Ask before changing those.
 - **Rejected for now:** bullet impact bursts on every hit (too heavy), recoil, muzzle flash, exhaust spark particles.
   Hit feedback for tougher enemies goes **on the enemy** (a hit-flash component listening to damage), not the bullet.
 
@@ -280,7 +372,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
 
 ## 5. Decisions log (keep these)
 - Side-view game: models face the camera side-on; banking shows top and bottom.
-- Bullet tunnelling was fixed with swept segment-vs-sphere tests. Trail length × fire rate decides whether trails merge (Time about 0.03).
+- Bullet tunnelling was fixed with swept segment-vs-sphere tests. Trail length × fire rate decides whether trails merge (`Bullet_Plasma`: Trail Seconds 0.07, merges above 0.14). Judge effect sizes at the normal camera distance, not in close-ups (the first plasma bolts were too big for the owner).
 - Glass arena: the spawner counts far points as hidden (`_hiddenBeyondDistance` ≈ 102), because an opaque arena is no longer there to hide spawns.
 - Shading option **D** for all gameplay objects: toon bands + minimum brightness + rim + outline.
 - Heat haze, not lens distortion, is the shockwave's main distortion (a small lens thump at release is optional).
@@ -293,7 +385,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   leftovers, `SpaceFighter.fbx`, stray materials, the old arena textures and `ArenaSectionBuilder`). After it:
   EditMode 153/155 (the two failures are listed in section 8), PlayMode 21/21.
 - Next: the **survival director** (backlog 3), built and tested in the new `GameDirector` scene. The owner chose it
-  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 4.1: Level → Waves → Stages, a credit director).
+  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 4.3: Level → Waves → Stages, a credit director).
   **Built (2026-11-25):** steps 1 and 2. `Core/Levels/` (`LevelRunner`, `IWaveRunner`, `StagedWaveRunner`, `StageRunner`, end
   rules, `IRunEvents`), `Runtime/Levels/` (`LevelManager`, `LevelDefinition`, `WaveDefinition`, `StandardWaveDefinition`,
   `StageDefinition`), `Runtime/Debug/` (`IRunDebug`), `Editor/Levels/` (Level Debugger window, tuning snapshot, setup menus),
@@ -316,6 +408,16 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   a level, the unlock rule (deferred), gamepad menu input (later), the itch.io build (dev log 04). **Player death + game over: dev log 03**, built 2026-12-01, not played by hand;
   EditMode 251/253, PlayMode 47/47. **Scoring and HUD: dev log 02**, built (2026-12-01), works in play (owner checked); EditMode 242/244, PlayMode 44/44 before the
   score-wiring fix (tests not re-run since).
+- **New ships: dev log 12** (2026-12-24): Shard and Beetle built and tested in copies, not played by hand; EditMode 371/373, PlayMode 88/88.
+  Open: what the slow Beetle gets in return, and choosing a ship in the menu.
+- **Boost: dev log 09** (2026-12-23): tank, ramming, shock cone, credit, gauge. Built and tested in copies, not played by
+  hand; the owner runs its menu item once.
+- **Power-ups: dev log 07** (2026-12-23): twin shots, health, shield. Built and tested in copies, not played by hand;
+  EditMode 293/295, PlayMode 74/74. The owner runs the health and shield menu item once.
+- **Enemy spawning: dev log 06** (2026-12-22): closer, both sides, materialising. Built and measured by script, not played by
+  hand; EditMode 287/289, PlayMode 69/69. The owner runs its menu item once.
+- **Arena border and Lancer: dev log 05** (2026-12-22), built, tested in copies, not played by hand; the owner adds each
+  with its menu item. The Spitter and Gunner are built too (EditMode 282/284, PlayMode 63/63). Open: beam and shot colours.
 - The **Bomber** (sea mine, proximity fuse) is built: `Enemies/Bomber/`, `ProximityFuse` in Core, `FuseLamps`,
   `PulseOnDetonated`, `IFormationMember`. In the sandbox, **B** spawns `FormationTestSpawner`'s Alternate Prefab.
   After it (2026-11-24): EditMode 164/166, PlayMode 24/24.
@@ -331,7 +433,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   exhaust, the toon shading + outline or the heat haze. Update it only when the owner asks, in their voice.
 
 ## 7. Backlog (in rough order)
-1. **Formation spawn-in** (decided): a formation's enemies spawn **one at a time, visibly**, each holding its slot
+1. **Formation spawn-in** (built 2026-12-22 for the director, dev log 06; `FormationTestSpawner` still has the old way): a formation's enemies spawn **one at a time, visibly**, each holding its slot
    until the whole formation has spawned (**under 2 s total**), then the formation moves and all members activate
    together. Spawning enemies are harmless and **not registered as targets** until active. A spawn animation comes later as polish.
    Spawning on screen also removes the brute-force hidden-spawn search in `FormationTestSpawner`. Needs a safe distance from the player.
@@ -340,7 +442,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
    (that file is editor/dev-build only, so a release build has no enemy pool today). Pool Drifters too.
 3. **Survival director:** budget, enemy cap, cooldowns, rising and falling intensity, a 10-minute run. One spawn-in at a time.
 4. **Effects budget:** a scene-wide cap on live debris pieces (thin out per kill when busy), a per-frame pulse cap. Kill bursts are the main frame-time risk.
-5. Gunner enemy (multi-hit) + on-enemy hit flash; enemy bullets pooled.
+5. Gunner enemy (multi-hit) + on-enemy hit flash; enemy bullets pooled. (Built 2026-12-22, dev log 05.)
 6. Shockwave **charge meter** (build-up over time; gates `PlayerShockwave`).
 7. Player death explosion (fire-like, with a shockwave ring), off-screen indicators, hit-stop and screen shake, sound. (Death explosion and game over: built 2026-12-01, dev log 03.)
 8. Bullet feel: revisit later (option "A voxel slug" was the recommendation; parked by the owner).
@@ -352,6 +454,10 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
     so until there is one: snapshot at the start of `GameDirector`, play and restart the level a few times, snapshot
     again. Do it in a Development Build, like the CPU profiling. Remind the owner when a menu or a full 10-minute run
     exists, or before the Windows build (9).
+11. **Tuning pass for fun (owner, 2026-12-22):** readjust the **camera FOV** and the **height the ship can fly**
+    (`CylinderConfig` -6..6) together. Until then leave the Chaser's `VerticalLine` max count at 20, although at most 7
+    fit today and bigger ones are dropped. When the height changes, recheck: that limit, the border (baked, rerun its
+    menu), the Lancer's beam, the Spitter's shot range.
 
 ## 8. Known cleanup (rule violations and housekeeping)
 - `FormationTestSpawner` creates "Inactive Chaser Pool" and "Formation Occlusion Probe" GameObjects at runtime, and
@@ -366,7 +472,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
 - `Shaft_2x2_FinsA.obj` (+ its material) is part of the city kit but no building prefab uses it yet.
 
 ## 9. Controls (current)
-WASD / up and down arrows move · Space boost · Left mouse / J / left arrow fire left · Right mouse / L / right arrow fire right · K / E / middle mouse shockwave ·
+WASD / up and down arrows move · Space boost (hold; again when empty = credit) · Left mouse / J / left arrow fire left · Right mouse / L / right arrow fire right · K / E / middle mouse shockwave ·
 Gamepad: left stick, A boost, LT/RT fire, Y shockwave · Sandbox: F spawn formation, R clear ·
 Main menu: Left/Right arrow choose a panel, Enter activates, Backspace goes back.
 

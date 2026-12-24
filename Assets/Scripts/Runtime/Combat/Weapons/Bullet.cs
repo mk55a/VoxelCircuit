@@ -34,7 +34,9 @@ namespace CylinderShooter.Combat
         }
 
         /// <summary>Surface velocity: x screen-right, y up (world units/second).</summary>
-        public void Launch(CylinderPosition start, Vector2 surfaceVelocity, float lifetime, float hitRadius, int damage)
+        /// <param name="look">How the shot looks. Null = the look on this prefab.</param>
+        public void Launch(CylinderPosition start, Vector2 surfaceVelocity, float lifetime, float hitRadius, int damage,
+            BoltVapourProfile look = null)
         {
             _position = start;
             _velocity = surfaceVelocity;
@@ -44,7 +46,7 @@ namespace CylinderShooter.Combat
             _active = true;
             _vaporising = false;
             ApplyTransform();
-            if (_look != null) _look.Launch(surfaceVelocity.magnitude);
+            if (_look != null) _look.Launch(surfaceVelocity.magnitude, look);
         }
 
         void Update()

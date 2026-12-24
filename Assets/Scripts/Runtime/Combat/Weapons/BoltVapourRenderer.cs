@@ -23,6 +23,8 @@ namespace CylinderShooter.Combat
         private BoltVapour _bolt;
         private MaterialPropertyBlock _properties;
         private float _seed;
+        private BoltVapourProfile _shown;       // the look it has now: its own, or the one of the gun that fired it
+        private Material _ownMaterial;
 
         public bool IsGone => _bolt.IsGone;
 
@@ -38,6 +40,8 @@ namespace CylinderShooter.Combat
                 enabled = false;
                 return false;
             }
+            _ownMaterial = _renderer.sharedMaterial;
+            Wear(_profile);
             _bolt = new BoltVapour(_profile);
             _properties = new MaterialPropertyBlock();
             // So that two bolts side by side don't carry the same pattern. Not Random: gameplay shares its dice.
@@ -45,15 +49,28 @@ namespace CylinderShooter.Combat
             return true;
         }
 
-        public void Launch(float speed)
+        /// <param name="look">The look of the gun that fired it. Null = the profile on this prefab.</param>
+        public void Launch(float speed, BoltVapourProfile look = null)
         {
+            if (look == null) look = _profile;
+            if (look != _shown)
+            {
+                Wear(look);
+                _bolt.Use(look);
+            }
             _bolt.Launch(speed);
             _seed = Mathf.Repeat(_seed + 41.3f, 500f);
             // The shader spreads the quad out, so the camera has to be told how much room it needs.
-            float back = speed * _profile.TrailSeconds + _profile.BodyLength;
-            float side = 6f * _profile.PuffRadius + _profile.TrailWidth + 10f * _profile.Radius;
+            float back = speed * _shown.TrailSeconds + _shown.BodyLength;
+            float side = 6f * _shown.PuffRadius + _shown.TrailWidth + 10f * _shown.Radius;
             _renderer.localBounds = new Bounds(new Vector3(0f, 0f, -0.5f * back), new Vector3(side, side, back + side));
             Apply();
+        }
+
+        private void Wear(BoltVapourProfile look)
+        {
+            _shown = look;
+            _renderer.sharedMaterial = look.Material != null ? look.Material : _ownMaterial;
         }
 
         public void Vaporise() => _bolt.Vaporise();
@@ -67,8 +84,8 @@ namespace CylinderShooter.Combat
         private void Apply()
         {
             _properties.SetVector(StateId, new Vector4(_bolt.Flown, Mathf.Max(1f, _bolt.Speed), _bolt.TrailLength, _seed));
-            _properties.SetVector(EndId, new Vector4(_bolt.Vaporised, _bolt.SinceEnd, _profile.PuffRadius, _profile.TrailSeconds));
-            _properties.SetVector(ShapeId, new Vector4(_profile.Radius, _profile.BodyLength, _profile.TrailWidth, 0f));
+            _properties.SetVector(EndId, new Vector4(_bolt.Vaporised, _bolt.SinceEnd, _shown.PuffRadius, _shown.TrailSeconds));
+            _properties.SetVector(ShapeId, new Vector4(_shown.Radius, _shown.BodyLength, _shown.TrailWidth, 0f));
             _renderer.SetPropertyBlock(_properties);
         }
     }

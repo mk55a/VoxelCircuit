@@ -14,7 +14,7 @@ namespace CylinderShooter.Ship
     {
         [Tooltip("Draws the cubes: the child 'Forming Ship' (Spawn In Effect with the Ship_Spawn_In material).")]
         [SerializeField] private SpawnInEffect _effect;
-        [Tooltip("The ship as loose cubes (Art/Ships/Ship_SpawnIn).")]
+        [Tooltip("The ship as loose cubes. Only used when the ship has no Ship Look: otherwise its design has the shape.")]
         [SerializeField] private Mesh _shape;
 
         private PlayerLife _life;
@@ -35,6 +35,8 @@ namespace CylinderShooter.Ship
                 return;
             }
             _life = life;
+            if (life.TryGetComponent<ShipLook>(out var look) && look.Design != null && look.Design.FormingShape != null)
+                _shape = look.Design.FormingShape;
             _formSeconds = formSeconds;
             _effect.Initialize();
             // The real ship appears in this same event, so the two are never drawn together and there is no gap.

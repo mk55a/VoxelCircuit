@@ -25,8 +25,10 @@ namespace CylinderShooter.Editor
                 Debug.LogError($"{ShipPath} is missing.");
                 return;
             }
-            // Room for the ball the cubes start in, plus the ship itself.
-            var mesh = SpawnInSetup.Bake(ship, MeshPath, GatherRadius + 2f);
+            // Every ship design has its own cubes; this mesh is only for a ship without a Ship Look.
+            ShipDesignSetup.BakeFormingShapes();
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
+            if (mesh == null) mesh = SpawnInSetup.Bake(ship, MeshPath, GatherRadius + 2f);
             if (mesh == null) return;
             bool isNew = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath) == null;
             var material = EnemySetupTools.LoadOrCreateMaterial(MaterialPath, "VoxelCircuit/Spawn In");

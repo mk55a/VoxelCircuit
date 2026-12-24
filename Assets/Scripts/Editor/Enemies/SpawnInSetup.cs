@@ -77,13 +77,19 @@ namespace CylinderShooter.Editor
             var model = source.FindProperty("_model").objectReferenceValue as Transform;
             if (model == null) model = prefab.transform;
 
+            return Bake(data, prefab.transform.worldToLocalMatrix * model.localToWorldMatrix, path, boundsRadius);
+        }
+
+        /// <summary>Bakes the loose cubes of a model. <paramref name="toRoot"/>: from the model to the object it sits in.</summary>
+        internal static Mesh Bake(TextAsset voxels, Matrix4x4 toRoot, string path, float boundsRadius)
+        {
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(path));
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool isNew = mesh == null;
             if (isNew) mesh = new Mesh();
-            Fill(mesh, VoxelShape.Load(data), prefab.transform.worldToLocalMatrix * model.localToWorldMatrix,
-                boundsRadius);
-            mesh.name = prefab.name + "_SpawnIn";
+            // Parsed fresh: a cached shape could be the model from before it was exported again.
+            Fill(mesh, VoxelShape.Parse(voxels.text), toRoot, boundsRadius);
+            mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
             if (isNew) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
             return mesh;

@@ -92,6 +92,9 @@ namespace CylinderShooter.Ship
             _current = next.WithHeight(clamped);
         }
 
+        /// <summary>Flies with the tuning of another ship. Only before this component's Awake, which builds the motor from it.</summary>
+        internal void UseTuning(ShipTuning tuning) => _tuning = tuning;
+
         /// <summary>The boosting ship rammed an enemy: part of the tank comes back.</summary>
         public void RefundRam() => _boost.RefundRam();
 

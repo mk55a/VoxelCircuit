@@ -35,6 +35,9 @@ namespace CylinderShooter.Effects
             _destructible.Destroyed += HandleDestroyed;
         }
 
+        /// <summary>Breaks into the cubes of another model. Only before this component's Awake.</summary>
+        internal void UseVoxels(TextAsset voxelData) => _voxelData = voxelData;
+
         private void OnDestroy()
         {
             if (_destructible != null) _destructible.Destroyed -= HandleDestroyed;

@@ -5,11 +5,14 @@ namespace CylinderShooter.Combat
 {
     /// <summary>
     /// Size and timing of the player's plasma bolts. Only the look: damage, speed, range and hit radius are on WeaponTuning.
-    /// Colours are on the material.
+    /// Colours are on the material. Each ship can have its own (Bullets on its Ship Design).
     /// </summary>
     [CreateAssetMenu(menuName = "Cylinder Shooter/Bolt Vapour Profile")]
     public sealed class BoltVapourProfile : ScriptableObject, IBoltVapourSettings
     {
+        [Tooltip("Colours of the bolt (Materials/Combat). Empty = the material on the Bullet prefab.")]
+        [SerializeField] private Material _material;
+
         [Header("The bolt")]
         [Tooltip("Half the thickness of the white-hot bolt, in metres.")]
         [SerializeField, Min(0.01f)] private float _radius = 0.075f;
@@ -29,6 +32,7 @@ namespace CylinderShooter.Combat
         [Tooltip("How far the vapour spreads from where the bolt ended, in metres.")]
         [SerializeField, Min(0.05f)] private float _puffRadius = 0.4f;
 
+        public Material Material => _material;
         public float Radius => _radius;
         public float BodyLength => _bodyLength;
         public float TrailSeconds => _trailSeconds;

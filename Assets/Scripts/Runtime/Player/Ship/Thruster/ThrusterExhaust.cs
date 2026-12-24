@@ -49,11 +49,16 @@ namespace CylinderShooter.Effects
             }
 
             _flameProperties = new MaterialPropertyBlock();
-            _nozzleSize = new Vector2(_flame.localScale.x, _flame.localScale.y);
+            _nozzleSize = _profile.NozzleHeight > 0f ? Vector2.one * _profile.NozzleHeight
+                : new Vector2(_flame.localScale.x, _flame.localScale.y);
+            if (_profile.Flame != null) _flameRenderer.sharedMaterial = _profile.Flame;
             _level.Reset(ThrusterMath.Idle);
             _lastPosition = _flame.position;
             Apply(_profile.Evaluate(_level.Value), 0f);
         }
+
+        /// <summary>Burns like another engine. Only before this component's Awake.</summary>
+        internal void UseProfile(ExhaustProfile profile) => _profile = profile;
 
         // Dragging a GameObject into the source slot picks its first script, which may not be the thruster.
         // Swap it for the component on that object that actually implements IThrusterSource.

@@ -4,12 +4,18 @@ using UnityEngine;
 namespace CylinderShooter.Effects
 {
     /// <summary>
-    /// How one kind of engine exhaust behaves ("Kestrel Exhaust", later enemy engines).
-    /// Colours live in the flame material; this asset holds size, brightness and response.
+    /// How one kind of engine exhaust behaves ("Kestrel Exhaust", "Beetle Exhaust", later enemy engines).
+    /// Colours and shape live in the flame material; this asset holds size, brightness and response.
     /// </summary>
     [CreateAssetMenu(menuName = "Cylinder Shooter/Effects/Exhaust Profile")]
     public sealed class ExhaustProfile : ScriptableObject
     {
+        [Header("Kind of flame")]
+        [Tooltip("The flame's material: VoxelCircuit/Exhaust is a pointed flame, VoxelCircuit/Heavy Exhaust a thick column. Empty = the material in the prefab.")]
+        [SerializeField] private Material _flame;
+        [Tooltip("Height of the nozzle in metres, which is the thickness of the flame at a width of 1. 0 = the size in the prefab.")]
+        [SerializeField, Min(0f)] private float _nozzleHeight;
+
         [Header("States")]
         [SerializeField] private ExhaustState _idle = new ExhaustState(0.35f, 0.8f, 1.1f, 0.4f);
         [SerializeField] private ExhaustState _cruise = new ExhaustState(0.9f, 1f, 1.8f, 1.2f);
@@ -37,6 +43,8 @@ namespace CylinderShooter.Effects
         [Tooltip("How fast it shrinks back, per second. Lower = a longer, calmer settle after boost.")]
         [SerializeField, Min(0f)] private float _fallRate = 3.5f;
 
+        public Material Flame => _flame;
+        public float NozzleHeight => _nozzleHeight;
         public float HeatSize => _heatSize;
         public float HeatBrightness => _heatBrightness;
         public float GasSpeed(float heat) => Mathf.Lerp(_gasSpeed.x, _gasSpeed.y, heat);

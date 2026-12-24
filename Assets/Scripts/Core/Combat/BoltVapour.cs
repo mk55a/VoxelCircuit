@@ -19,9 +19,12 @@ namespace CylinderShooter.Core
     /// </summary>
     public sealed class BoltVapour
     {
-        private readonly IBoltVapourSettings _settings;
+        private IBoltVapourSettings _settings;
 
-        public BoltVapour(IBoltVapourSettings settings) =>
+        public BoltVapour(IBoltVapourSettings settings) => Use(settings);
+
+        /// <summary>Another kind of bolt from now on. Pooled bolts are shared by every ship.</summary>
+        public void Use(IBoltVapourSettings settings) =>
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
         public float Speed { get; private set; }

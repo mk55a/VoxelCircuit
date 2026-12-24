@@ -189,12 +189,12 @@ namespace CylinderShooter.Tests
             Assert.AreEqual(0f, heat.Value);
         }
 
-        [Test]
-        public void ScrapCubes_StayBetweenTheShipAndTheGauge_AndDontOverlap()
+        [TestCase("Kestrel"), TestCase("Shard"), TestCase("Beetle")]
+        public void ScrapCubes_StayBetweenTheShipAndTheGauge_AndDontOverlap(string model)
         {
             Assert.AreEqual(ScrapLayout.CubeCount, ScrapLayout.CubesFor(500));
             float half = ScrapLayout.CubeSize * 0.5f;
-            var json = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Art/Ships/Kestrel/Kestrel_Voxels.json");
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Art/Ships/{model}/{model}_Voxels.json");
             var ship = VoxelShape.Load(json);
             for (int i = 0; i < ScrapLayout.CubeCount; i++)
             {

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9af247dbebcf164dae8058c3fb42210, type: 3}
+  m_Name: Ship_Beetle
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Ship.ShipDesign
+  _tuning: {fileID: 11400000, guid: ee43760bc4be7394798ae46b7dec77eb, type: 2}
+  _model: {fileID: -2432090755550338912, guid: b42d6af3e3b7c114abc575cba10e4aeb, type: 3}
+  _material: {fileID: 2100000, guid: a2eff75a94f4f504fbac3be3df204451, type: 2}
+  _voxels: {fileID: 4900000, guid: 9225a8f03558fa046997afd83432534a, type: 3}
+  _formingShape: {fileID: 4300000, guid: 38109f2117cc62f48a5eb2a09f787f4a, type: 2}
+  _nozzle: {x: 0, y: 0.076, z: -1.102}
+  _wingTip: {x: 0.456, y: 0.076, z: -0.8}
+  _exhaust: {fileID: 11400000, guid: 460e93cde9730ef46ad58e4cf5453b29, type: 2}
+  _engineVapour: {fileID: 2100000, guid: 72e62d0c84ac28b45bf4fcf6edf323a1, type: 2}
+  _bullets: {fileID: 11400000, guid: 468526af36d2b2e439ef8fd83a9a8f03, type: 2}
