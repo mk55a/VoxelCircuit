@@ -47,7 +47,10 @@ namespace CylinderShooter.Effects
             // Cleared by the player's death explosion: debris only, no pulse (owner's choice).
             if (destruction.Cause == DestructionCause.Blast) return;
             if (!ServiceLocator.TryGet<IPulseEmitter>(out var pulses)) return;
-            pulses.Emit(transform.position, _radius, _profile);
+            Vector3 push = destruction.HasInstigator
+                ? DebrisMath.AwayAlongSurface(destruction.InstigatorAngle, destruction.Position.Angle)
+                : Vector3.zero;
+            pulses.Emit(transform.position, _radius, _profile.For(destruction.Cause), push);
         }
 
         private float MeasureRadius(Transform root)

@@ -1,4 +1,6 @@
+using CylinderShooter.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CylinderShooter.Effects
 {
@@ -29,6 +31,16 @@ namespace CylinderShooter.Effects
         [Tooltip("Spark thickness in metres (length comes from speed on a Stretched Billboard).")]
         [SerializeField, Min(0.01f)] private float _sparkSize = 0.08f;
 
+        [Header("Burst")]
+        [Tooltip("Optional: an explosion of fire or plasma (e.g. Tuning/Effects/Explosion_Kill). It has its own colours.")]
+        [FormerlySerializedAs("_plasma")]
+        [SerializeField] private BurstProfile _burst;
+
+        [Header("Other causes")]
+        [Tooltip("Optional: played instead of this one when the player flew into it (ramming, or its shield), e.g. " +
+                 "Tuning/Effects/Pulse_Ram.")]
+        [SerializeField] private PulseProfile _rammed;
+
         public Color Color => _color;
         public float FlashSize => _flashSize;
         public float FlashLifetime => _flashLifetime;
@@ -38,5 +50,10 @@ namespace CylinderShooter.Effects
         public Vector2 SparkSpeed => _sparkSpeed;
         public Vector2 SparkLifetime => _sparkLifetime;
         public float SparkSize => _sparkSize;
+        public BurstProfile Burst => _burst;
+
+        /// <summary>The pulse for something destroyed this way.</summary>
+        public PulseProfile For(DestructionCause cause) =>
+            _rammed != null && (cause == DestructionCause.Ram || cause == DestructionCause.Contact) ? _rammed : this;
     }
 }

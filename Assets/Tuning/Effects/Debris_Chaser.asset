@@ -18,7 +18,10 @@ MonoBehaviour:
   _sizeMultiplier: 1
   _burstSpeed: {x: 2, y: 6}
   _pushSpeed: {x: 4, y: 9}
+  _ramForce: 3.5
+  _shotForce: 2.2
   _upSpeed: {x: 1, y: 4}
   _towardCameraSpeed: {x: 0.5, y: 2.5}
+  _offTheRing: 0.35
   _maxSpinDegreesPerSecond: 540
   _lifetime: {x: 2.5, y: 4}

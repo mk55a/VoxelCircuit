@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 674507921306dce43a3964f414843e19, type: 3}
+  m_Name: Pulse_Ram
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Effects.PulseProfile
+  _color: {r: 0.49, g: 0.98, b: 1, a: 1}
+  _flashSize: 0
+  _flashLifetime: 0.06
+  _ringSize: 0
+  _ringLifetime: 0.22
+  _sparkCount: 0
+  _sparkSpeed: {x: 8, y: 16}
+  _sparkLifetime: {x: 0.15, y: 0.3}
+  _sparkSize: 0.08
+  _burst: {fileID: 11400000, guid: 2f1fc20fe7177d1478b2ccdf0b331299, type: 2}
+  _rammed: {fileID: 0}
