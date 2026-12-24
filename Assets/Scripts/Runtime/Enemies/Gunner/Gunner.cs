@@ -62,8 +62,11 @@ namespace CylinderShooter.Enemies
 
         protected override void Attack(float deltaTime, float alongRing, bool playerTargetable)
         {
-            float wanted = AimMath.DegreesTowards(ContactPosition, PlayerPosition, Cylinder.Radius);
-            _aimDegrees = Mathf.MoveTowardsAngle(_aimDegrees, wanted, _tuning.TurnSpeed * deltaTime);
+            if (playerTargetable)                              // nobody there: the barrel stays where it was
+            {
+                float wanted = AimMath.DegreesTowards(ContactPosition, PlayerPosition, Cylinder.Radius);
+                _aimDegrees = Mathf.MoveTowardsAngle(_aimDegrees, wanted, _tuning.TurnSpeed * deltaTime);
+            }
             Vector2 aim = AimMath.Direction(_aimDegrees);
             var muzzle = AimMath.Ahead(ContactPosition, aim, _tuning.BarrelLength, Cylinder.Radius);
 

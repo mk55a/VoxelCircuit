@@ -16,9 +16,6 @@ namespace CylinderShooter.Core
 
         /// <summary>How fast the game speed returns to normal at the burst (per second; higher = snappier).</summary>
         float RecoverRate { get; }
-
-        /// <summary>When the ship reappears, as a fraction of the burst (0.7 = while the explosion is fading).</summary>
-        float RespawnAt { get; }
     }
 
     public enum DeathPhase
@@ -32,14 +29,13 @@ namespace CylinderShooter.Core
 
     /// <summary>
     /// The player's death as a timeline, in real seconds (so slow motion does not stretch it): impact, a short
-    /// build-up in slow motion, then the burst, when the game speed snaps back so the explosion feels heavy, and the
-    /// ship reappearing while the explosion fades. It only reports; the runtime side moves time, effects and the ship.
+    /// build-up in slow motion, then the burst, when the game speed snaps back so the explosion feels heavy. It only
+    /// reports; the runtime side moves time and effects. When the next ship comes is <see cref="PlayerLifeState"/>'s job.
     /// </summary>
     public sealed class DeathSequenceState
     {
         private readonly IDeathSettings _settings;
         private float _time;
-        private bool _respawned;
 
         public DeathSequenceState(IDeathSettings settings) =>
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -77,16 +73,15 @@ namespace CylinderShooter.Core
             _time = 0f;
             ChargeProgress = 0f;
             ReleaseProgress = 0f;
-            _respawned = false;
         }
 
         /// <summary>
-        /// Advances by <paramref name="realDeltaTime"/>. Reports, for this step only, whether the burst started, the
-        /// ship should reappear, or the sequence finished.
+        /// Advances by <paramref name="realDeltaTime"/>. Reports, for this step only, whether the burst started or the
+        /// sequence finished.
         /// </summary>
-        public void Tick(float realDeltaTime, out bool released, out bool respawn, out bool finished)
+        public void Tick(float realDeltaTime, out bool released, out bool finished)
         {
-            released = respawn = finished = false;
+            released = finished = false;
             if (Phase == DeathPhase.Idle) return;
             _time += Math.Max(0f, realDeltaTime);
 
@@ -101,11 +96,6 @@ namespace CylinderShooter.Core
             }
 
             ReleaseProgress = Clamp01((_time - charge) / Math.Max(0.0001f, _settings.ReleaseSeconds));
-            if (!_respawned && ReleaseProgress >= Clamp01(_settings.RespawnAt))
-            {
-                _respawned = true;
-                respawn = true;
-            }
             if (ReleaseProgress < 1f) return;
             finished = true;
             Phase = DeathPhase.Idle;

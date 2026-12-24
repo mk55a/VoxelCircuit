@@ -414,7 +414,7 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
-        public IEnumerator DeathSequence_SlowsTime_ClearsNearbyEnemies_AndBringsTheShipBack()
+        public IEnumerator DeathSequence_SlowsTime_AndClearsNearbyEnemies()
         {
             var sequence = CreateDeathSequence(out var fireball);
             var near = CreateBlastTarget(new Vector3(0f, 3f, 0f));
@@ -437,7 +437,6 @@ namespace CylinderShooter.Tests
                 Assert.IsTrue(near.Cleared, "an enemy 3 m away is caught by the blast");
                 Assert.IsFalse(far.Cleared, "one 40 m away is not");
                 Assert.AreEqual(false, runOver, "lives left: the run goes on");
-                Assert.AreNotEqual(PlayerStatus.Respawning, _life.Status, "the ship is back");
                 Assert.AreEqual(1f, Time.timeScale, "normal speed again");
                 Assert.IsTrue(fireball.enabled, "glowing gas still hangs there after the blast is over");
                 yield return new WaitForSecondsRealtime(1f);
@@ -450,6 +449,62 @@ namespace CylinderShooter.Tests
                 Object.DestroyImmediate(near.gameObject);
                 Object.DestroyImmediate(far.gameObject);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator NextShip_FormsAtTheEndOfTheWait_AndTurnsIntoTheRealOneInTheSameFrame()
+        {
+            // Longer than the other tests' 0.1 s, so there is a wait before it starts to form.
+            object state = typeof(PlayerLife).GetField("_state", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_life);
+            SetField(state, "_respawnDelay", 0.6f);
+            var go = new GameObject("Reforming");
+            var child = new GameObject("Forming Ship", typeof(MeshFilter), typeof(MeshRenderer));
+            child.transform.SetParent(go.transform);
+            var shape = new Mesh();
+            var reforming = go.AddComponent<ShipReforming>();
+            SetField(reforming, "_effect", child.AddComponent<CylinderShooter.Effects.SpawnInEffect>());
+            SetField(reforming, "_shape", shape);
+            reforming.Initialize(_life, 0.3f);
+            try
+            {
+                Assert.IsFalse(child.activeSelf);
+                _life.TryDestroy();
+                yield return null;
+                Assert.IsFalse(child.activeSelf, "nothing there yet: the explosion has the stage");
+                bool formed = false;
+                for (float t = 0f; t < 3f && _life.Status == PlayerStatus.Respawning; t += Time.deltaTime)
+                {
+                    yield return null;
+                    formed |= child.activeSelf;
+                    Assert.AreNotEqual(child.activeSelf && _visual.activeSelf, true, "never both");
+                }
+                Assert.IsTrue(formed);
+                Assert.IsTrue(_visual.activeSelf);
+                Assert.IsFalse(child.activeSelf);
+                Assert.AreEqual(PlayerStatus.Invulnerable, _life.Status);
+                Assert.Less(Vector3.Distance(child.transform.position, _shipObject.transform.position), 0.01f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(shape);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Chaser_FliesOn_WhileThereIsNoShip()
+        {
+            _enemyObject = CreateChaser();
+            _enemyObject.SetActive(false);
+            _life.TryDestroy();
+            SetField(_enemyObject.GetComponent<Chaser>(), "_startAngleDegrees", 5f);
+            SetField(_enemyObject.GetComponent<Chaser>(), "_startHeadingDegrees", 180f);   // away from where the ship was
+            _enemyObject.SetActive(true);
+            var chaser = _enemyObject.GetComponent<Chaser>();
+            float before = chaser.ContactPosition.Angle;
+            for (int i = 0; i < 3 && !_life.CanControl; i++) yield return null;
+            Assert.Greater(CylinderSpace.ShortestDelta(before, chaser.ContactPosition.Angle), 0f, "it kept going");
+            Assert.AreEqual(0f, chaser.ContactPosition.Height, 0.001f);
         }
 
         private sealed class FakeScore : IScoreReadout

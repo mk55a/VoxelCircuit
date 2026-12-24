@@ -6,7 +6,7 @@ namespace CylinderShooter.Ship
 {
     /// <summary>
     /// Tuning for the player's death: slow motion at impact, the explosion's build-up and burst, the radius it clears,
-    /// and when the ship reappears.
+    /// and how long the next ship takes to form. When that ship can fly again is on PlayerLifeTuning.
     /// </summary>
     [CreateAssetMenu(menuName = "Cylinder Shooter/Player Death Profile")]
     public sealed class DeathProfile : ScriptableObject, IDeathSettings, IFireballSettings, IFragmentSettings
@@ -20,8 +20,6 @@ namespace CylinderShooter.Ship
         [SerializeField, Min(0.05f)] private float _releaseSeconds = 0.7f;
         [Tooltip("How fast the game speed returns to normal at the burst, per second. 12 = almost back after 0.25 s.")]
         [SerializeField, Min(0f)] private float _recoverRate = 12f;
-        [Tooltip("When the ship reappears, as a fraction of the burst. 0.7 = while the explosion is fading.")]
-        [SerializeField, Range(0f, 1f)] private float _respawnAt = 0.7f;
 
         [Header("Blast")]
         [Tooltip("Enemies within this many metres of the ship are destroyed as the explosion reaches them " +
@@ -39,13 +37,12 @@ namespace CylinderShooter.Ship
         [Header("Fire and glowing gas (looks only: nothing here changes which enemies die)")]
         [Tooltip("Seconds after the burst until the fire has lost two thirds of its heat. Higher = burns longer.")]
         [SerializeField, Min(0.01f)] private float _coolSeconds = 0.3f;
-        [Tooltip("Seconds after the burst until the last golden glow is gone. The ship is back after about 0.5 s, so keep it short.")]
+        [Tooltip("Seconds after the burst until the last golden glow is gone. ")]
         [FormerlySerializedAs("_smokeSeconds")]
         [SerializeField, Min(0.05f)] private float _afterglowSeconds = 1f;
         [Tooltip("How fast the hot gas ends up rising, in metres per second.")]
         [SerializeField, Min(0f)] private float _riseSpeed = 1.6f;
-        [Tooltip("How empty the middle gets as the gas flies outward. 0 = stays full, 0.8 = a thin shell. " +
-                 "The ship comes back in the middle, so a low value hides it.")]
+        [Tooltip("How empty the middle gets as the gas flies outward. 0 = stays full, 0.8 = a thin shell. ")]
         [SerializeField, Range(0f, 0.95f)] private float _hollow = 0.9f;
 
         [Header("Burning pieces thrown out past the explosion (looks only: they hit nothing)")]
@@ -65,11 +62,15 @@ namespace CylinderShooter.Ship
         [Tooltip("Seconds until a piece has burned out.")]
         [SerializeField, Min(0.05f)] private float _fragmentBurnSeconds = 1f;
 
+        [Header("The next ship")]
+        [Tooltip("Seconds the ship takes to form out of its cubes. This is the last part of the Respawn Delay on " +
+                 "PlayerLifeTuning, not extra time. 0 = it is suddenly there.")]
+        [SerializeField, Min(0f)] private float _formSeconds = 1.2f;
+
         public float SlowScale => _slowScale;
         public float ChargeSeconds => _chargeSeconds;
         public float ReleaseSeconds => _releaseSeconds;
         public float RecoverRate => _recoverRate;
-        public float RespawnAt => _respawnAt;
         public float BlastRadius => _blastRadius;
         public float StartSize => _startSize;
         public float ChargeSize => _chargeSize;
@@ -86,5 +87,6 @@ namespace CylinderShooter.Ship
         public float FragmentDrag => _fragmentDrag;
         public float FragmentGravity => _fragmentGravity;
         public float FragmentBurnSeconds => _fragmentBurnSeconds;
+        public float FormSeconds => _formSeconds;
     }
 }

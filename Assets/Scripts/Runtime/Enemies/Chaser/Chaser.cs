@@ -99,7 +99,7 @@ namespace CylinderShooter.Enemies
             {
                 _position = _formation.PositionAt(_formationSlot);
                 _heading = _formation.HeadingAt(_formationSlot);
-                if (_formation.IsWithinDetectionRange(_position, targetPosition))
+                if (_target.IsPresent && _formation.IsWithinDetectionRange(_position, targetPosition))
                 {
                     _formation.RemoveMember();
                     _formation = null;
@@ -107,9 +107,13 @@ namespace CylinderShooter.Enemies
                 ApplyPosition();
                 return;
             }
-            _heading = ChaserSteering.TurnWithinBounds(_heading, _position, targetPosition,
-                _cylinder.Radius, _tuning.Speed, _tuning.TurnSpeed, Time.deltaTime,
-                _cylinder.MinHeight, _cylinder.MaxHeight);
+            _heading = _target.IsPresent
+                ? ChaserSteering.TurnWithinBounds(_heading, _position, targetPosition,
+                    _cylinder.Radius, _tuning.Speed, _tuning.TurnSpeed, Time.deltaTime,
+                    _cylinder.MinHeight, _cylinder.MaxHeight)
+                : ChaserSteering.KeepCourse(_heading, _position,
+                    _cylinder.Radius, _tuning.Speed, _tuning.TurnSpeed, Time.deltaTime,
+                    _cylinder.MinHeight, _cylinder.MaxHeight);
             _position = ChaserSteering.MoveWithinBounds(_position, _heading, _tuning.Speed,
                 _cylinder.Radius, Time.deltaTime, _cylinder.MinHeight, _cylinder.MaxHeight);
             ApplyPosition();

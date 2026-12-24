@@ -36,6 +36,9 @@ namespace CylinderShooter.Ship
         public float FacingSign => _facing.Value >= 0f ? 1f : -1f;
         public float NormalizedVelocity => Mathf.Clamp(_motor.Velocity.x / _tuning.MaxSpeed, -1.5f, 1.5f);
         public ShipTuning Tuning => _tuning;
+
+        /// <summary>False between losing a ship and flying the next one: there is nothing to chase or aim at.</summary>
+        public bool IsPresent => _life == null || _life.CanControl;
         public float Speed => Mathf.Abs(_motor.Velocity.x);
         public float CruiseSpeed => _tuning.MaxSpeed;
         public float BoostSpeed => _tuning.MaxSpeed * _tuning.BoostSpeedMultiplier;
@@ -66,7 +69,7 @@ namespace CylinderShooter.Ship
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
-            if (_life != null && !_life.CanControl)
+            if (!IsPresent)
             {
                 _input.ConsumeBoost();
                 return;
@@ -98,6 +101,7 @@ namespace CylinderShooter.Ship
             _motor.Stop();
             _boost.Interrupt();
             _heat.Reset();
+            _facing.Settle();
             _input.ConsumeBoost();
         }
 

@@ -1,8 +1,8 @@
 # Game Director: design
 
-Status: **version 4.2, built** (2026-12-22: sides, distance, materialising; section 5), not yet playtested. Open decisions are in section 12.
-Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1). The reasons behind each change are
-in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 20 to 23, and 26).
+Status: **version 4.3, built** (2026-12-24: it waits while the player has no ship; section 4), not yet playtested. Open decisions are in section 12.
+Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1, v4.2). The reasons behind each change are
+in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 20 to 23, 26 and 27).
 
 **The idea in one sentence:** the designer sets *how much pressure* a stage puts on the player and *which enemies* it may
 use; the director decides *what, how many, where and when*, by itself, while the game runs.
@@ -121,6 +121,9 @@ size *small* gives a steady trickle; *big* gives calm, then a burst. Patience ke
 **Credits while full:** they keep coming in, up to the cap, so clearing a crowd can be followed straight away by a group.
 **Between stages:** each stage starts with its own Starting credits. **Enemies alive at a stage change** stay.
 
+**No player, no spending.** Between losing a ship and flying the next one (5 s) the director stands still: no spawning, no
+saving, and the cooldown waits. The stage's clock keeps running.
+
 **Patience is not a cooldown.** The cooldown is a deliberate pause *after* a group. Patience is how long the director is
 willing to *save* for one group before settling for something smaller.
 
@@ -230,8 +233,8 @@ and Scripted Squads, `StageIntensityGraph`.
 
 ## 12. Open decisions (yours)
 
-1. **Death:** when the player dies mid-stage, does the director keep spending, pause, or lose its saved credits?
-   Built for now: it keeps going, and the streak ends.
+1. ~~**Death:** when the player dies mid-stage, does the director keep spending, pause, or lose its saved credits?~~
+   Decided 2026-12-24 (decision 27): it pauses and keeps its credits; the streak ends.
 2. Should the streak cool down gradually instead of ending at once on a hit?
 3. A pause between waves (for a title on the glass, a power-up)?
 4. The starting numbers in the test level are guesses. Playtesting decides them.

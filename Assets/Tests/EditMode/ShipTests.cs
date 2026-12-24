@@ -78,5 +78,15 @@ namespace CylinderShooter.Tests
             for (int i = 0; i < 9; i++) facing.Update(-1f, 0.15f, Dt);
             Assert.AreEqual(-1f, facing.Value, 1e-4f);
         }
+
+        [Test]
+        public void Facing_SettlesTheWayItWasMostlyFacing()
+        {
+            var facing = new ShipFacing();
+            for (int i = 0; i < 6; i++) facing.Update(-1f, 0.15f, Dt);
+            Assert.That(facing.Value, Is.InRange(-0.99f, -0.01f), "halfway through the turn");
+            facing.Settle();
+            Assert.AreEqual(-1f, facing.Value);
+        }
     }
 }

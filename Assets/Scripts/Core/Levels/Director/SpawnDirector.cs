@@ -8,6 +8,8 @@ namespace CylinderShooter.Core
     {
         /// <summary>No stage is running.</summary>
         Idle,
+        /// <summary>The player has no ship right now: nothing spawns and nothing is saved up.</summary>
+        PlayerGone,
         /// <summary>The stage's time is up and it waits for a clear: no more buying.</summary>
         StoppedBuying,
         /// <summary>No enemy is switched on with a weight, formations and a cost in this level.</summary>
@@ -111,6 +113,12 @@ namespace CylinderShooter.Core
             if (stageRunner == null || stageRunner.IsComplete)
             {
                 State = DirectorState.Idle;
+                return;
+            }
+            // Not even saving: otherwise the new ship would be met by everything that was held back.
+            if (_player != null && !_player.IsPresent)
+            {
+                State = DirectorState.PlayerGone;
                 return;
             }
             var stage = stageRunner.Settings;

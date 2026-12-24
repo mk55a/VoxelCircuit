@@ -52,6 +52,9 @@ namespace CylinderShooter.Core
         public int Lives { get; private set; }
         public PlayerStatus Status { get; private set; }
 
+        /// <summary>Seconds until the next ship is flying. 0 when none is on its way.</summary>
+        public float RespawnRemaining => Status == PlayerStatus.Respawning ? Math.Max(0f, _remaining) : 0f;
+
         public void AddLives(int count)
         {
             if (count < 0 || count > int.MaxValue - Lives)
@@ -86,18 +89,6 @@ namespace CylinderShooter.Core
             }
             _remaining = _respawnDelay;
             SetStatus(PlayerStatus.Respawning);
-            return true;
-        }
-
-        /// <summary>
-        /// Ends the respawn wait now (the death sequence brings the ship back as its explosion fades). Returns false
-        /// when the ship is not waiting to respawn.
-        /// </summary>
-        public bool CompleteRespawn()
-        {
-            if (Status != PlayerStatus.Respawning) return false;
-            _remaining = _invulnerabilityDuration;
-            SetStatus(_remaining > 0f ? PlayerStatus.Invulnerable : PlayerStatus.Alive);
             return true;
         }
 

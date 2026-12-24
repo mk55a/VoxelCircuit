@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: PlayerLifeTuning
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Ship.PlayerLifeTuning
   _startingLives: 3
-  _respawnDelay: 10
-  _invulnerabilityDuration: 2
+  _respawnDelay: 5
+  _invulnerabilityDuration: 5
   _contactRadius: 0.8

@@ -273,6 +273,18 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
   7-9 → 2-3 groups, enemies on both sides at once 53% → 69% of the Peak. Play: not judged yet.
 - **Recording:** before and after are in `Docs/DevLog/06-enemy-spawning/media/`. Full story: that folder's `log.md`.
 
+### 27. The director waits while the player has no ship
+2026-12-24 · **Accepted, built, not judged in play** · Owner (the rule), Claude (credits and cooldown wait too)
+- **Problem:** the next ship now takes 5 s to come (dev log 03, decision 7). Open decision 1 of the design asked what the
+  director does then; until now it kept going.
+- **Decision (Owner):** no enemy spawning while there is no player. Enemies already there carry on with their movement.
+- **Detail (Claude):** it saves no credits either and the cooldown stands still. *Other option:* keep saving; then the pause would
+  end with several groups in a row, just when the player is back.
+- **Trade-off:** the stage's clock keeps running, so a stage with a death in it brings about 5 s less of enemies: dying makes a
+  stage slightly easier. A group that was already forming at the hit still finishes.
+- **Result:** in a scripted run no group came and the credits stood still from the hit until the ship was back. Play: not judged yet.
+- **Recording:** before: `Docs/DevLog/03-player-death/media/11-yellow-core-scripted.mp4`; after: `12-next-ship-forms-scripted.mp4` there.
+
 ---
 
 ## Template

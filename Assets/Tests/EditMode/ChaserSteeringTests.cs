@@ -148,6 +148,23 @@ namespace CylinderShooter.Tests
             }
         }
 
+        [TestCase(0f), TestCase(150f), TestCase(-70f), TestCase(90f)]
+        public void KeepCourse_FliesStraightOn_AndLevelsOffBeforeTheEdge(float start)
+        {
+            const float radius = 60f, speed = 14f, dt = 0.02f;
+            var position = new CylinderPosition(0.3f, 0f);
+            float heading = ChaserSteering.KeepCourse(start, position, radius, speed, 100f, dt, -40f, 40f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(start, heading), 0.05f, "nothing in the way: the same course");
+            heading = start;
+            for (int i = 0; i < 500; i++)
+            {
+                heading = ChaserSteering.KeepCourse(heading, position, radius, speed, 200f, dt, -6f, 6f);
+                position = ChaserSteering.Move(position, heading, speed, radius, dt);
+                Assert.That(position.Height, Is.InRange(-6f, 6f));
+            }
+            Assert.AreEqual(0f, Mathf.Sin(heading * Mathf.Deg2Rad), 0.02f, "level by now");
+        }
+
         [Test]
         public void Prefab_HasTuningAndVisibleMesh()
         {

@@ -16,7 +16,6 @@ MonoBehaviour:
   _chargeSeconds: 0.35
   _releaseSeconds: 0.7
   _recoverRate: 12
-  _respawnAt: 0.7
   _blastRadius: 9
   _startSize: 0.8
   _chargeSize: 3

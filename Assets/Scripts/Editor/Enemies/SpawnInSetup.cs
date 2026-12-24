@@ -52,32 +52,44 @@ namespace CylinderShooter.Editor
         internal static bool Bake(EnemyDefinition enemy)
         {
             var prefab = enemy.Prefab?.gameObject;
-            var shatter = prefab != null ? prefab.GetComponent<ShatterOnDestroyed>() : null;
-            var source = shatter != null ? new SerializedObject(shatter) : null;
-            var data = source?.FindProperty("_voxelData").objectReferenceValue as TextAsset;
-            if (data == null)
-            {
-                Debug.LogWarning($"'{enemy.DisplayName}' has no ShatterOnDestroyed with voxel data on its prefab, so it " +
-                                 "can't show itself forming.", enemy);
-                return false;
-            }
-            var model = source.FindProperty("_model").objectReferenceValue as Transform;
-            if (model == null) model = prefab.transform;
-
-            string path = $"{MeshFolder}/{prefab.name}_SpawnIn.asset";
-            ProjectPaths.EnsureFolder(MeshFolder);
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            bool isNew = mesh == null;
-            if (isNew) mesh = new Mesh();
-            Fill(mesh, VoxelShape.Load(data), prefab.transform.worldToLocalMatrix * model.localToWorldMatrix);
-            mesh.name = prefab.name + "_SpawnIn";
-            if (isNew) AssetDatabase.CreateAsset(mesh, path);
-            else EditorUtility.SetDirty(mesh);
+            var mesh = prefab != null ? Bake(prefab, $"{MeshFolder}/{prefab.name}_SpawnIn.asset", BoundsRadius) : null;
+            if (mesh == null) return false;
             if (enemy.SpawnInMesh != mesh) DirectorSetup.SetReference(enemy, "_spawnInMesh", mesh);
             return true;
         }
 
-        private static void Fill(Mesh mesh, VoxelShape shape, Matrix4x4 toRoot)
+        /// <summary>
+        /// Bakes the loose cubes of any prefab that shatters (enemies, the player's ship). Null, with a warning, when it has
+        /// no voxel data.
+        /// </summary>
+        /// <param name="boundsRadius">Half the size of the box the camera checks: room for the ball the cubes start in.</param>
+        internal static Mesh Bake(GameObject prefab, string path, float boundsRadius)
+        {
+            var shatter = prefab.GetComponent<ShatterOnDestroyed>();
+            var source = shatter != null ? new SerializedObject(shatter) : null;
+            var data = source?.FindProperty("_voxelData").objectReferenceValue as TextAsset;
+            if (data == null)
+            {
+                Debug.LogWarning($"'{prefab.name}' has no ShatterOnDestroyed with voxel data, so it can't show itself forming.",
+                    prefab);
+                return null;
+            }
+            var model = source.FindProperty("_model").objectReferenceValue as Transform;
+            if (model == null) model = prefab.transform;
+
+            ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(path));
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            if (isNew) mesh = new Mesh();
+            Fill(mesh, VoxelShape.Load(data), prefab.transform.worldToLocalMatrix * model.localToWorldMatrix,
+                boundsRadius);
+            mesh.name = prefab.name + "_SpawnIn";
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static void Fill(Mesh mesh, VoxelShape shape, Matrix4x4 toRoot, float boundsRadius)
         {
             float size = shape.VoxelSize;
             Vector3Int Cell(Vector3 p) => Vector3Int.RoundToInt(p / size * 2f);     // halves: a model may sit on half cells
@@ -112,7 +124,7 @@ namespace CylinderShooter.Editor
             mesh.SetColors(colors);
             mesh.SetUVs(0, centres);
             mesh.SetTriangles(triangles, 0);
-            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (BoundsRadius * 2f));
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (boundsRadius * 2f));
         }
 
         private static SpawnInEffect LoadOrCreatePrefab(Material material)

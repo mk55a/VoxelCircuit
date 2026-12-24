@@ -9,10 +9,10 @@ namespace CylinderShooter.Ship
     /// <summary>
     /// The player's death: on impact the game slows down and a fireball swells where the ship was; at the burst the
     /// game speed snaps back (so the explosion feels heavy), the fireball grows outward and destroys every enemy it
-    /// reaches (debris only, no score), and the ship reappears at the same place as it fades. On the last life it
+    /// reaches (debris only, no score). The next ship forms later (<see cref="ShipReforming"/>). On the last life it
     /// raises <see cref="Finished"/> with true instead, and the game over screen takes it from there.
     /// The timeline is <see cref="DeathSequenceState"/>, the cooling gas is <see cref="FireballGas"/>; this moves
-    /// time, the fireball and the ship. The glowing gas and the burning pieces
+    /// time and the fireball. The glowing gas and the burning pieces
     /// (<see cref="BlastFragments"/>) outlive the sequence: they only look, the blast is over by then.
     /// </summary>
     [DisallowMultipleComponent]
@@ -35,6 +35,8 @@ namespace CylinderShooter.Ship
         [SerializeField] private MeshRenderer _fireball;
         [Tooltip("Optional: burning pieces thrown out past the explosion (on this prefab).")]
         [SerializeField] private BlastFragments _fragments;
+        [Tooltip("Optional: shows the next ship forming out of its cubes (on this prefab).")]
+        [SerializeField] private ShipReforming _reforming;
 
         private DeathSequenceState _state;
         private FireballGas _gas;
@@ -71,6 +73,7 @@ namespace CylinderShooter.Ship
             _block = new MaterialPropertyBlock();
             _fireball.enabled = false;
             if (_fragments != null && !_fragments.Initialize(_profile)) _fragments = null;
+            if (_reforming != null) _reforming.Initialize(_life, _profile.FormSeconds);
             _onDestroyed = HandleDestroyed;
             _life.Destroyed += _onDestroyed;
         }
@@ -114,16 +117,14 @@ namespace CylinderShooter.Ship
 
         private void Advance()
         {
-            _state.Tick(Time.unscaledDeltaTime, out bool released, out bool respawn, out bool finished);
+            _state.Tick(Time.unscaledDeltaTime, out bool released, out bool finished);
             Time.timeScale = _baseTimeScale * _state.TimeScale;
             if (released && _fragments != null && _cylinder != null)
                 _fragments.Throw(_at, _cylinder.Radius, BlastFragment.CountFor(_bonus, _profile));
             if (_state.Phase == DeathPhase.Releasing || finished) ClearEnemies(CurrentSize() * 0.5f);
-            if (respawn && _life.Status == PlayerStatus.Respawning) _life.CompleteRespawn();
             if (!finished) return;
 
             Time.timeScale = _baseTimeScale;
-            if (_life.Status == PlayerStatus.Respawning) _life.CompleteRespawn();
             Finished?.Invoke(_life.Status == PlayerStatus.Dead);
         }
 

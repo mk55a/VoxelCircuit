@@ -20,8 +20,7 @@ namespace CylinderShooter.Core
 
     /// <summary>
     /// The physics of a fireball after the burst: it cools the way everything hot cools (fast at first, then slower), what
-    /// has cooled is a faint glow that thins out, hot gas rises, and the middle empties because the gas flies outward (which is also
-    /// what keeps the ship visible when it comes back there). Runs in game time, so slow motion slows the fire too.
+    /// has cooled is a faint glow that thins out, hot gas rises, and the middle empties because the gas flies outward. Runs in game time, so slow motion slows the fire too.
     /// The size is not in here: that is the blast's reach, and it decides which enemies die.
     /// </summary>
     public sealed class FireballGas

@@ -93,7 +93,27 @@ yellow would be what makes it better than the black edges?"
   fire. There is no blue and no smoke. Cooled gas is only a faint warm glow, so the edges simply fade out.
 - The leftover gas is gone sooner: 1 s after the burst instead of 1.5 s. Claude's choice: a dim yellow haze looks like dirty
   smoke. The centre light goes out before the ship is back, so it doesn't hide the ship.
-- **Result:** *(open: not played by hand yet)*. Scripted film: `media/11-yellow-core-scripted.mp4`.
+- **Result:** Owner, 2026-12-24: "yes keep the explosion." Scripted film: `media/11-yellow-core-scripted.mp4`.
+
+### 7. Five seconds without a ship, then it forms out of its cubes
+2026-12-24 · **Accepted**; replaces the ship's return in decision 2 · Owner's idea and numbers: "Player doesn't spawn immediately.
+Let the explosion happen, the player takes good 5s to spawn again. Just like how enemy ships, the voxel particles come together
+to make the ship, the player ship is formed and is invincible for 5s." Enemies "are just continuing their movement if no player is
+on screen", and "stop any enemy spawning during the 5 seconds there is no player present".
+- *How it was:* the ship was back 0.85 s after the hit, inside its own explosion, with 2 s of protection
+  (`media/11-yellow-core-scripted.mp4`). Losing a ship hardly interrupted anything, and the explosion had no moment of its own.
+- *Now:* the next ship can be flown **5 s** after the hit. In the last **1.2 s** its cubes fly together where the old ship was lost.
+  Then it can't be hurt for **5 s**.
+- *Enemies:* Chasers used to turn towards the ship's position even when there was no ship, so they would have circled the
+  empty spot. Now they fly straight on (and level off at the arena's edge), formations stay together, Gunners hold their aim.
+  Mines, Lancers and Gunners start no new attack (that was already so). Spitters keep firing: they never aim at anyone.
+- *Spawning:* the director brings nothing in. It also saves no credits and its pause between groups stands still (Claude's
+  choice), or the new ship would be met by everything that was held back. Case study: decision 27.
+- **Claude's choices, easy to change:** the 1.2 s of forming are *part of* the 5 s; the protection counts from the moment you can
+  fly; a group that was already forming when the ship was hit finishes forming (cubes that vanish halfway look like a mistake);
+  the stage's clock keeps running.
+- **Result:** *(open: not played by hand yet)*. In the scripted film nothing spawned in those 5 s, the 12 enemies flew on past,
+  and the ship was back on time with 5 s of protection: `media/12-next-ship-forms-scripted.mp4`.
 
 ## How it works (technical)
 
@@ -150,6 +170,18 @@ yellow would be what makes it better than the black edges?"
   just come back (yellow on the purple sky). It now switches off with the heat. (3) A test looked for leftover gas 1.5 s after
   the hit, which failed when the gas got shorter. It now looks at the moment the sequence ends: test the rule ("the gas outlives
   the sequence"), not a tuned number.
+- **The 5 s wait needed no new timer (decision 7).** `PlayerLifeState` always had a respawn countdown; the death sequence cut it
+  short. That shortcut is gone, so one class decides when the ship is back. The countdown runs in game time: it stops when the
+  game is paused, and the slow motion at the impact makes it about 0.3 s longer in real time.
+- **The ship forms with the enemies' effect.** One mesh holds all the ship's loose cubes, and the shader moves them to their
+  places from one number (0 = nothing, 1 = formed). So it is one draw call and nothing is worked out per cube on the CPU. Only the
+  mesh (`Art/Ships/Ship_SpawnIn`) and the material (`Ship_Spawn_In`, cyan instead of magenta) are new. *Other option:* pulling the
+  real debris cubes back together; nicer as an idea, but the debris is shared by everything that breaks, so nobody knows which
+  cubes were the ship's.
+- **No double picture and no gap:** the cubes are switched off by the same event that switches the real ship on, so it happens
+  in the same frame.
+- **A ship lost halfway through a turn** would have formed end-on to the camera, because turning stops when the ship is gone.
+  The turn is now finished at the moment of the hit, while nobody can see it.
 - **The burning pieces reuse the boost's vapour trail.** `VapourTrail` (Core) only needs a position and a strength per frame, so
   it doesn't matter whether a ship or a burning piece leaves the trail. The drawing was moved out of `VapourTrailRenderer`
   into `VapourRibbon`, so both use the same code. One small mesh per piece, made at the start, off when nothing burns.
@@ -218,6 +250,13 @@ With the yellow fire (decision 6): 0.8 to 1.6 ms, measured the same way, and for
   `DeathProfile`: Afterglow Seconds 1.5 -> 1. No scene or prefab changed. EditMode 336/338 (the two known failures), PlayMode
   79/79 (one test changed, see the technical part). Not played by hand.
 
+- 2026-12-24: **the next ship** (decision 7). New: `ShipReforming` (Runtime), `ShipReformingSetup` (Editor),
+  `ChaserSteering.KeepCourse`, `IPlayerWatch.IsPresent`, `DirectorState.PlayerGone`, `Art/Ships/Ship_SpawnIn`,
+  `Materials/VFX/Ship_Spawn_In`. `PlayerDeath` prefab: only additions (made by *Cylinder Shooter > Player > Set Up Ship
+  Re-Forming*, already run; run it again after changing the ship's model). `PlayerLifeTuning`: Respawn Delay 10 -> 5,
+  Invulnerability Duration 2 -> 5. `DeathProfile`: Form Seconds is new, Respawn At is gone (nothing uses it any more).
+  EditMode 342/344 (the two known failures), PlayMode 81/81. Not played by hand.
+
 ## Shots
 
 | # | What to capture | File | Done |
@@ -232,4 +271,6 @@ With the yellow fire (decision 6): 0.8 to 1.6 ms, measured the same way, and for
 | 8 | The realistic fireball (scripted, made by Claude) | `media/08-realistic-fireball-scripted.mp4` | Done |
 | 10 | The energy core explosion with 2, 4 and 5 pieces (scripted, made by Claude) | `media/10-energy-core-scripted.mp4` | Done |
 | 11 | The bright yellow explosion (scripted, made by Claude) | `media/11-yellow-core-scripted.mp4` | Done |
+| 12 | The 5 s without a ship, enemies flying on, the ship forming (scripted, made by Claude) | `media/12-next-ship-forms-scripted.mp4` | Done |
+| 13 | The same in play: get hit while Chasers follow you, wait, then fly through an enemy in the first 5 s | `media/13-next-ship-in-play.mp4` | |
 | 9 | The explosion in play: die next to a formation at 1.00x, then with a bonus of 1.50x or more, then on the last life | `media/09-realistic-fireball-in-play.mp4` | |

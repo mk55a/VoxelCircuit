@@ -56,6 +56,12 @@ namespace CylinderShooter.Core
             return Mathf.MoveTowardsAngle(headingDegrees, tangentHeading, turnSpeed * deltaTime);
         }
 
+        /// <summary>Nobody to chase: keeps flying the way it was going, and only levels off before the arena's edge.</summary>
+        public static float KeepCourse(float headingDegrees, CylinderPosition position, float radius, float speed,
+            float turnSpeed, float deltaTime, float minHeight, float maxHeight) =>
+            TurnWithinBounds(headingDegrees, position, Move(position, headingDegrees, 1f, radius, 1f), radius, speed,
+                turnSpeed, deltaTime, minHeight, maxHeight);
+
         public static CylinderPosition MoveWithinBounds(CylinderPosition position, float headingDegrees,
             float speed, float radius, float deltaTime, float minHeight, float maxHeight)
         {

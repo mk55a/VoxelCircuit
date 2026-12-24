@@ -389,6 +389,7 @@ namespace CylinderShooter.Editor
             switch (director.State)
             {
                 case DirectorState.Idle: return "nothing (no stage running)";
+                case DirectorState.PlayerGone: return "waiting for the player's next ship";
                 case DirectorState.StoppedBuying: return "stopped buying; waiting for the stage to be cleared";
                 case DirectorState.NothingEnabled: return "nothing to buy: no enemy is on with a weight, formations and a cost";
                 case DirectorState.StageFull: return "waiting for room (a limit is reached)";

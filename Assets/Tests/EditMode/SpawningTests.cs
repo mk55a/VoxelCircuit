@@ -166,6 +166,7 @@ namespace CylinderShooter.Tests
         {
             public float Height { get; set; }
             public float FacingSign { get; set; } = 1f;
+            public bool IsPresent { get; set; } = true;
             public event Action Hit;
             public void GetHit() => Hit?.Invoke();
         }
@@ -423,6 +424,28 @@ namespace CylinderShooter.Tests
             Assert.AreEqual(1, _spawner.Spawned.Count);
             Assert.AreEqual(DirectorState.CoolingDown, _director.State);
             Step(0.3f);
+            Assert.AreEqual(2, _spawner.Spawned.Count);
+        }
+
+        [Test]
+        public void Director_SpawnsAndSavesNothingWhileThereIsNoPlayer()
+        {
+            _stage.StartingCredits = 100f;
+            _stage.CreditsPerSecond = 2f;
+            _stage.Cooldown = 1f;
+            Start();
+            Step(0.1f);
+            Assert.AreEqual(1, _spawner.Spawned.Count);
+            float credits = _director.Credits;
+            _player.IsPresent = false;
+            Step(5f);
+            Assert.AreEqual(1, _spawner.Spawned.Count);
+            Assert.AreEqual(credits, _director.Credits, 1e-4f, "or the next ship would be met by all of it at once");
+            Assert.AreEqual(DirectorState.PlayerGone, _director.State);
+            _player.IsPresent = true;
+            Step(0.5f);
+            Assert.AreEqual(1, _spawner.Spawned.Count, "the pause between groups waited too");
+            Step(0.7f);
             Assert.AreEqual(2, _spawner.Spawned.Count);
         }
 
