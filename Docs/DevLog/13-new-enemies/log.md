@@ -31,6 +31,8 @@ Goal: enemies that belong in the same game as the new ships and the realistic ef
   - **Saved for a later enemy:** the Hive Bomber (the rolled-up shell). Its script is kept: `bomber_b` in `ArtSource/Ideas/enemy_styles.py`.
 
 ### 2. A Chaser with a sleek front
+**Superseded 2026-12-25** by [log 15](../15-homing-chasers/log.md): the wedge, its roof and its roll are gone. The Chaser is now a homing drone.
+
 2026-12-25 · **Open, the owner chooses** · asked for by the owner, shapes proposed by Claude
 - **Asked for:** the front of a sports car, with the loose pieces of Fragments. Only the feeling of such a front: low, long and pointed. No real
   car's shape, lamps or badge (project rule).

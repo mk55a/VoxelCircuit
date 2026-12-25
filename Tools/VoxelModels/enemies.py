@@ -3,7 +3,7 @@ a bright core (Bomber, Chaser, Lancer); what shoots is a fat shell of plates wit
 
 Shapes are written with x = forward, y = across (towards the camera), z = up, and turned into Unity's axes when exported.
 Cubes are 7.6 cm, like the player's ships (the Chaser's 6.6 cm). The sizes have to fit the game:
-- Chaser: at most 1.8 m long, the distance between two of them in a formation.
+- Chaser: at most 1.8 m long, the distance between two of them in a formation; the same from all four sides.
 - Bomber: clearly less than 1.8 m each way, or a row of them turns into a wall.
 - Gunner: barrel tip 1.15 m in front of the centre (GunnerTuning).
 - Lancer: feet 1.026 m below the centre, light 0.25 m above it (LancerTuning).
@@ -14,9 +14,12 @@ Cylinder Shooter > Enemies > Set Up Enemy Looks:
     "C:/Program Files/Blender Foundation/Blender 5.2/5.2/python/bin/python.exe" Tools/VoxelModels/enemies.py
 """
 
+import json
 import math
 import os
+import shutil
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,45 +55,72 @@ def plates(voxels, profile, seams):
                 voxels[(x, y, z)] = "S" if x in seams else shade(z / max(radius, 1), 0.45, 0.45)
 
 
+def tube(voxels, x, radius, slot):
+    for y in span(-3, 3):
+        for z in span(-3, 3):
+            if math.hypot(y, z) <= radius:
+                voxels[(x, y, z)] = slot(y, z)
+
+
 def chaser():
-    """A low sports-car wedge; the rear end and the tail wing float behind a bright core. Has a top and a bottom."""
+    """A racing drone's slim body with one eye (dev log 15). Shape and paint are the same from all four sides, so it has no
+    top and only its nose has to turn. Its four fins are separate, on hinges: chaser_fin()."""
     voxels = {}
-    for x in span(-4, 11):
-        front = (11.6 - x) / 16.6
-        top = -2.4 + 5.6 * front ** 0.85 + (1.7 * math.sin(math.pi * (3 - x) / 10) if -7 < x < 3 else 0)
-        wide = 6.8 * min(1, front * 2.0) ** 0.6
-        for y in span(-7, 7):
-            if abs(y) > wide:
-                continue
-            fender = 1.0 if 3 <= x <= 7 and abs(y) >= 5 else 0
-            surface = top - (abs(y) / 7) ** 2 * 1.4 + fender
-            for z in span(-3 if x < 8 else -2, 7):
-                if z > max(surface, -2.6):
+    for x in span(-6, 8):
+        radius = 1.2 if x == 8 else 2.1 if x > 4 else 2.6 if x >= -3 else 1.7
+        tube(voxels, x, radius, lambda y, z: "L" if x >= 6 or x == -6 else "N" if x in (5, -5) else "S" if x == -1
+             else "T" if abs(y) + abs(z) < 3 else "U")
+    return voxels
+
+
+def chaser_fin():
+    """One fin, its hinge at the origin and the blade pointing back."""
+    voxels = {}
+    for x in span(-10, 0):
+        half = 2 if -8 <= x <= -3 else 1
+        for y in span(-half, half):
+            for z in (0, 1):
+                if z and (abs(y) == half or x > -2 or x < -8):
                     continue
-                slot = ("N" if z == -3 else "E" if z == -2 and x > 2 else "V" if z < -1
-                        else "T" if z > surface - 1 and x > 2 and abs(y) < 5 else "U")
-                if -3 <= x <= 2 and z >= 2 and z > surface - 2.4 and abs(y) < 6:
-                    slot = "K"                                              # cabin glass
-                if 5 <= x <= 7 and abs(y) >= 4 and z > surface - 1.1:
-                    slot = "L"                                              # headlamps
-                if -3 <= x <= 0 and abs(y) >= 5 and -2 + (x + 3) * 0.5 <= z <= 0:
-                    slot = "K"                                              # side intakes
-                voxels[(x, y, z)] = slot
-    for x in (-6, -5):
-        for y in span(-4, 4):
-            for z in span(-2, 1):
-                voxels[(x, y, z)] = "L"
-    for x in span(-11, -7):
-        for y in span(-7, 7):
-            for z in span(-3, 3):
-                if z > 3 + (x + 7) * 0.35 or abs(y) < 2 or abs(z) == 3 and abs(y) > 5:
-                    continue
-                voxels[(x, y, z)] = ("L" if x == -11 and z in (0, 1) else "N" if x == -11 or z == -3
-                                     else "U" if z > -2 else "V")
-    for x in span(-11, -7):
-        for y in span(-7, 7):
-            voxels[(x, y, 6 if x < -9 else 5)] = "N" if abs(y) == 7 else "E" if x == -7 else "U"
-    return {(x, y, z - 1): slot for (x, y, z), slot in voxels.items()}      # so that it rolls round its middle
+                voxels[(x, y, z)] = ("E" if x <= -9 or abs(y) == half and x < -5 else "N" if x == 0
+                                     else "T" if z else "U")
+    return voxels
+
+
+# Where the fins sit on the body, folded: a quarter turn apart, between up and sideways (degrees round the nose), their
+# hinge this far out and forward (metres), and this far open. The Chaser prefab has to match (EnemyLookTests).
+FIN_ROLLS = (45, 135, 225, 315)
+FIN_OUT, FIN_FORWARD = 0.17, 0.12
+FIN_FOLDED = 12
+
+
+def fin_to_body(point, roll):
+    """From a fin's own space to the body's, both in Unity's axes (z forward)."""
+    x, y, z = point
+    fold, turn = math.radians(FIN_FOLDED), math.radians(roll)
+    y, z = y * math.cos(fold) - z * math.sin(fold) + FIN_OUT, y * math.sin(fold) + z * math.cos(fold) + FIN_FORWARD
+    return x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn), z
+
+
+def write_chaser_parts(asset_dir, source_dir):
+    """The fin's own files, and the whole drone's cubes for its debris (Chaser_Voxels.json)."""
+    with tempfile.TemporaryDirectory() as temp:
+        export("Chaser_Fin", to_unity(chaser_fin()), PALETTE, CUBE_SIZES["Chaser"], temp, source_dir,
+               description="One fin, hinge at the origin.")
+        # Same palette as the body, so it shares the body's textures and material.
+        for name in ("Chaser_Fin.obj", "Chaser_Fin_Voxels.json"):
+            shutil.copyfile(os.path.join(temp, name), os.path.join(asset_dir, name))
+        with open(os.path.join(temp, "Chaser_Fin_Voxels.json")) as f:
+            fin = json.load(f)
+    whole_path = os.path.join(asset_dir, "Chaser_Voxels.json")
+    shutil.copyfile(whole_path, os.path.join(asset_dir, "Chaser_Body_Voxels.json"))
+    with open(whole_path) as f:
+        whole = json.load(f)
+    for roll in FIN_ROLLS:
+        whole["voxels"] += [{"p": [round(v, 4) for v in fin_to_body(cube["p"], roll)], "c": cube["c"]}
+                            for cube in fin["voxels"]]
+    with open(whole_path, "w", newline="\n") as f:
+        json.dump(whole, f, separators=(",", ":"))
 
 
 def gunner():
@@ -220,7 +250,7 @@ def spitter():
 
 
 ENEMIES = {
-    "Chaser": (chaser, "Wedge with loose rear pieces."),
+    "Chaser": (chaser, "Racing drone, body only: the fins are Chaser_Fin."),
     "Gunner": (gunner, "Shell plates and one barrel."),
     "Bomber": (bomber, "A cube caught bursting."),
     "Lancer": (lancer, "Loose blades round a floating light."),
@@ -239,4 +269,6 @@ if __name__ == "__main__":
         count, faces = export(name, to_unity(build()), PALETTE, CUBE_SIZES.get(name, VOXEL_SIZE),
                               os.path.join(root, "Assets", "Art", "Enemies", name), os.path.join(root, "ArtSource"),
                               description=description)
+        if name == "Chaser":
+            write_chaser_parts(os.path.join(root, "Assets", "Art", "Enemies", name), os.path.join(root, "ArtSource"))
         print(f"{name}: {count} cubes, {faces} faces")

@@ -76,36 +76,63 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void ChaserPrefab_RollsInsteadOfDrilling()
+        public void Chaser_LooksTheSameFromAllFourSides_SoItNeedsNoTop()
+        {
+            var shape = Shape("Chaser");
+            for (int i = 0; i < shape.Count; i++)
+            {
+                Vector3 p = shape.Positions[i], turned = new(-p.y, p.x, p.z);           // a quarter turn round the nose
+                int match = System.Array.FindIndex(shape.Positions, q => (q - turned).sqrMagnitude < 0.0001f);
+                Assert.GreaterOrEqual(match, 0, $"no cube at {turned}");
+                Assert.AreEqual(shape.Colors[i], shape.Colors[match], $"other paint at {turned}");
+            }
+        }
+
+        [Test]
+        public void ChaserPrefab_ItsPartsMakeUpItsDebris_AndTheShapeThatForms()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Chaser.prefab");
-            Assert.IsNull(prefab.GetComponent<ChaserVisualSpin>(), "it has a top now, so it must not drill");
-            var roll = new SerializedObject(prefab.GetComponent<ChaserRoll>());
-            var model = roll.FindProperty("_model").objectReferenceValue as Transform;
-            Assert.IsNotNull(model);
-            Assert.AreNotSame(prefab.transform, model);
-            Assert.IsTrue(model.IsChildOf(prefab.transform));
-            Assert.IsNotNull(roll.FindProperty("_tuning").objectReferenceValue);
+            var parts = prefab.GetComponent<VoxelParts>().Parts;
+            Assert.AreEqual(5, parts.Count, "a body and four fins");
+            var cubes = new List<Vector3>();
+            foreach (var part in parts)
+                foreach (var p in VoxelShape.Parse(part.Voxels.text).Positions) cubes.Add(part.Transform.TransformPoint(p));
+
+            var debris = Shape("Chaser").Positions;
+            Assert.AreEqual(cubes.Count, debris.Length);
+            foreach (var p in debris)
+                Assert.IsTrue(cubes.Exists(c => (c - p).sqrMagnitude < 0.0001f), $"no cube of the prefab at {p}: the fins in " +
+                    "enemies.py and on the prefab are in different places");
+
+            var formed = new List<Vector3>();
+            AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Art/Enemies/SpawnIn/Chaser_SpawnIn.asset").GetUVs(0, formed);
+            Assert.IsNotEmpty(formed);
+            foreach (var centre in new HashSet<Vector3>(formed))
+                Assert.IsTrue(cubes.Exists(c => (c - centre).sqrMagnitude < 0.0001f),
+                    "baked from another shape: run Cylinder Shooter > Enemies > Set Up Spawn-In Effect");
         }
 
         [Test]
-        public void UprightRoll_StaysWhereItWasThenRollsOver()
+        public void ChaserPrefab_IsConnected_AndNothingRollsItOver()
         {
-            var roll = new UprightRoll();
-            roll.Turned();
-            Assert.AreEqual(180f, Mathf.Abs(roll.Angle), 0.01f, "nothing jumps in the frame the object turns");
-            for (int i = 0; i < 60; i++) roll.Step(20f, 9f, 1f / 60f);
-            Assert.AreEqual(20f, roll.Angle, 0.5f);
-        }
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Chaser.prefab");
+            Assert.IsNull(prefab.GetComponent<ChaserVisualSpin>(), "only its nose turns: no drilling");
+            foreach (var component in prefab.GetComponentsInChildren<Component>(true))
+                Assert.IsNotNull(component, "no missing scripts left behind");
+            Assert.IsInstanceOf<ChaserTuning>(new SerializedObject(prefab.GetComponent<Chaser>())
+                .FindProperty("_tuning").objectReferenceValue);
 
-        [Test]
-        public void UprightRoll_IsTheSameAtEveryFrameRate()
-        {
-            UprightRoll slow = new(), fast = new();
-            slow.Turned(); fast.Turned();
-            for (int i = 0; i < 6; i++) slow.Step(0f, 9f, 1f / 30f);
-            for (int i = 0; i < 24; i++) fast.Step(0f, 9f, 1f / 120f);
-            Assert.AreEqual(slow.Angle, fast.Angle, 0.1f);
+            var mover = new SerializedObject(prefab.GetComponent<DroneFins>());
+            foreach (string field in new[] { "_drone", "_model", "_profile" })
+                Assert.IsNotNull(mover.FindProperty(field).objectReferenceValue, field);
+            Assert.AreEqual(4, mover.FindProperty("_fins").arraySize);
+            var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.AreEqual(5, renderers.Length);
+            foreach (var renderer in renderers)
+            {
+                Assert.AreEqual("Chaser_Toon", renderer.sharedMaterial.name, renderer.name);
+                Assert.AreEqual(prefab.layer, renderer.gameObject.layer, "the outline only draws this layer");
+            }
         }
     }
 }

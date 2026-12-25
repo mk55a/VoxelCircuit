@@ -65,6 +65,14 @@ namespace CylinderShooter.Editor
         /// <param name="boundsRadius">Half the size of the box the camera checks: room for the ball the cubes start in.</param>
         internal static Mesh Bake(GameObject prefab, string path, float boundsRadius)
         {
+            if (prefab.TryGetComponent(out VoxelParts several))
+            {
+                var pieces = new List<(TextAsset, Matrix4x4)>();
+                foreach (var part in several.Parts)
+                    if (part.Voxels != null && part.Transform != null)
+                        pieces.Add((part.Voxels, prefab.transform.worldToLocalMatrix * part.Transform.localToWorldMatrix));
+                return Bake(pieces, path, boundsRadius);
+            }
             var shatter = prefab.GetComponent<ShatterOnDestroyed>();
             var source = shatter != null ? new SerializedObject(shatter) : null;
             var data = source?.FindProperty("_voxelData").objectReferenceValue as TextAsset;
@@ -81,46 +89,53 @@ namespace CylinderShooter.Editor
         }
 
         /// <summary>Bakes the loose cubes of a model. <paramref name="toRoot"/>: from the model to the object it sits in.</summary>
-        internal static Mesh Bake(TextAsset voxels, Matrix4x4 toRoot, string path, float boundsRadius)
+        internal static Mesh Bake(TextAsset voxels, Matrix4x4 toRoot, string path, float boundsRadius) =>
+            Bake(new[] { (voxels, toRoot) }, path, boundsRadius);
+
+        private static Mesh Bake(IReadOnlyList<(TextAsset Voxels, Matrix4x4 ToRoot)> pieces, string path, float boundsRadius)
         {
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(path));
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool isNew = mesh == null;
             if (isNew) mesh = new Mesh();
-            // Parsed fresh: a cached shape could be the model from before it was exported again.
-            Fill(mesh, VoxelShape.Parse(voxels.text), toRoot, boundsRadius);
+            Fill(mesh, pieces, boundsRadius);
             mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
             if (isNew) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
             return mesh;
         }
 
-        private static void Fill(Mesh mesh, VoxelShape shape, Matrix4x4 toRoot, float boundsRadius)
+        private static void Fill(Mesh mesh, IReadOnlyList<(TextAsset Voxels, Matrix4x4 ToRoot)> pieces, float boundsRadius)
         {
-            float size = shape.VoxelSize;
-            Vector3Int Cell(Vector3 p) => Vector3Int.RoundToInt(p / size * 2f);     // halves: a model may sit on half cells
-            var filled = new HashSet<Vector3Int>();
-            foreach (var p in shape.Positions) filled.Add(Cell(p));
-
             var positions = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>();
             var colors = new List<Color32>();
             var centres = new List<Vector3>();
-            Vector3 cube = toRoot.lossyScale * size;
-            for (int i = 0; i < shape.Count; i++)
+            foreach (var (voxels, toRoot) in pieces)
             {
-                var cell = Cell(shape.Positions[i]);
-                if (filled.Contains(cell + Vector3Int.right * 2) && filled.Contains(cell + Vector3Int.left * 2) &&
-                    filled.Contains(cell + Vector3Int.up * 2) && filled.Contains(cell + Vector3Int.down * 2) &&
-                    filled.Contains(cell + Vector3Int.forward * 2) && filled.Contains(cell + Vector3Int.back * 2))
-                    continue;                                                       // buried: never seen once formed
-                Vector3 centre = toRoot.MultiplyPoint3x4(shape.Positions[i]);
-                CubeMeshWriter.AddBox(positions, normals, triangles, centre, toRoot.rotation, cube);
-                for (int v = 0; v < CubeMeshWriter.VerticesPerCube; v++)
+                // Parsed fresh: a cached shape could be the model from before it was exported again.
+                var shape = VoxelShape.Parse(voxels.text);
+                float size = shape.VoxelSize;
+                Vector3Int Cell(Vector3 p) => Vector3Int.RoundToInt(p / size * 2f);     // halves: a model may sit on half cells
+                var filled = new HashSet<Vector3Int>();
+                foreach (var p in shape.Positions) filled.Add(Cell(p));
+
+                Vector3 cube = toRoot.lossyScale * size;
+                for (int i = 0; i < shape.Count; i++)
                 {
-                    colors.Add(shape.Colors[i]);
-                    centres.Add(centre);
+                    var cell = Cell(shape.Positions[i]);
+                    if (filled.Contains(cell + Vector3Int.right * 2) && filled.Contains(cell + Vector3Int.left * 2) &&
+                        filled.Contains(cell + Vector3Int.up * 2) && filled.Contains(cell + Vector3Int.down * 2) &&
+                        filled.Contains(cell + Vector3Int.forward * 2) && filled.Contains(cell + Vector3Int.back * 2))
+                        continue;                                                       // buried: never seen once formed
+                    Vector3 centre = toRoot.MultiplyPoint3x4(shape.Positions[i]);
+                    CubeMeshWriter.AddBox(positions, normals, triangles, centre, toRoot.rotation, cube);
+                    for (int v = 0; v < CubeMeshWriter.VerticesPerCube; v++)
+                    {
+                        colors.Add(shape.Colors[i]);
+                        centres.Add(centre);
+                    }
                 }
             }
             mesh.Clear();

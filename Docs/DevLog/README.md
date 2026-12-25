@@ -36,6 +36,8 @@ from real notes instead of memory.
 | 11 | Kill explosions: fire when shot, plasma when rammed | Built, not played by hand yet | [log](11-plasma-kills/log.md) |
 | 12 | New player ships: a triangular fighter and a slow green one | Built, not played by hand yet | [log](12-new-ships/log.md) |
 | 13 | New enemy looks | Built, not played by hand yet | [log](13-new-enemies/log.md) |
+| 14 | Chasers keep apart: no more stacks | Built and measured by script; not judged in play yet | [log](14-chasers-keep-apart/log.md) |
+| 15 | Homing Chasers: a drone without a top side | Built: Falcon with a pilot and a lunge; not judged in play yet | [log](15-homing-chasers/log.md) |
 
 Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
 progress GIFs. They can be written up later from those.

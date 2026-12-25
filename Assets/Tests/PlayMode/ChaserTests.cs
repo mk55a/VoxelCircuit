@@ -143,24 +143,129 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
-        public IEnumerator Roll_KeepsTheRoofUpWhicheverWayItFlies([Values(0f, 180f, 150f, -30f)] float heading)
+        public IEnumerator ThreeInExactlyTheSamePlace_MoveApart_AndKeepChasing()
+        {
+            var second = Object.Instantiate(_chaserObject);
+            var third = Object.Instantiate(_chaserObject);
+            try
+            {
+                var all = new[] { _chaser, second.GetComponent<Chaser>(), third.GetComponent<Chaser>() };
+                float before = CylinderSpace.SurfaceDistance(_chaser.ContactPosition, new CylinderPosition(-0.5f, 0f), _cylinder.Radius);
+                yield return new WaitForSeconds(0.6f);
+                for (int a = 0; a < 3; a++)
+                    for (int b = a + 1; b < 3; b++)
+                        Assert.Greater(CylinderSpace.SurfaceDistance(all[a].ContactPosition, all[b].ContactPosition,
+                            _cylinder.Radius), 0.6f);
+                Assert.Less(CylinderSpace.SurfaceDistance(_chaser.ContactPosition, new CylinderPosition(-0.5f, 0f),
+                    _cylinder.Radius), before - 3f, "they still come for the ship");
+            }
+            finally
+            {
+                Object.DestroyImmediate(second);
+                Object.DestroyImmediate(third);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SixChasers_TakeTurnsToLunge()
+        {
+            SetField(_tuning, "_lungeRest", Vector2.zero);          // all of them want to, all the time
+            SetField(_tuning, "_lungeRange", 100f);
+            var others = new GameObject[5];
+            try
+            {
+                for (int i = 0; i < others.Length; i++) others[i] = Object.Instantiate(_chaserObject);
+                var all = new System.Collections.Generic.List<Chaser> { _chaser };
+                foreach (var other in others) all.Add(other.GetComponent<Chaser>());
+                int most = 0;
+                for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+                {
+                    yield return null;
+                    int attacking = 0;
+                    foreach (var c in all) if (c.Phase is PilotPhase.Warning or PilotPhase.Lunging) attacking++;
+                    most = Mathf.Max(most, attacking);
+                }
+                Assert.AreEqual(_tuning.LungesAtOnce, most);
+            }
+            finally
+            {
+                foreach (var other in others) Object.DestroyImmediate(other);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TurningBack_NothingRollsOver()
         {
             _chaserObject.SetActive(false);
-            var model = new GameObject("Model").transform;
-            model.SetParent(_chaserObject.transform, false);
-            var roll = _chaserObject.AddComponent<ChaserRoll>();
-            SetField(roll, "_model", model);
-            SetField(roll, "_tuning", _tuning);
-            SetField(_tuning, "_speed", 0f);
-            SetField(_tuning, "_turnSpeed", 0f);
-            SetField(_chaser, "_startHeadingDegrees", heading);
+            SetField(_chaser, "_startHeadingDegrees", 180f);        // the ship is on the other side
             _chaserObject.SetActive(true);
-            Assert.Greater(_chaserObject.transform.up.y, 0.5f);
-            yield return new WaitForSeconds(0.8f);
+            Vector3 nose = _chaserObject.transform.forward;
+            Vector3 start = _chaserObject.transform.position;
+            float firstSide = Mathf.Sign(Vector3.Dot(new Vector3(start.x, 0f, start.z), _chaserObject.transform.right));
+            float mostTurned = 1f;
+            for (float t = 0f; t < 1f; t += Time.deltaTime)
+            {
+                yield return null;
+                Vector3 at = _chaserObject.transform.position, outward = new Vector3(at.x, 0f, at.z).normalized;
+                float side = Vector3.Dot(outward, _chaserObject.transform.right);
+                Assert.Greater(side * firstSide, 0.999f, "the same side stays towards the camera");
+                mostTurned = Mathf.Min(mostTurned, Vector3.Dot(nose, _chaserObject.transform.forward));
+            }
+            Assert.Less(mostTurned, -0.9f, "it did turn back");
+        }
 
-            Vector3 at = _chaserObject.transform.position, outward = new Vector3(at.x, 0f, at.z).normalized;
-            Assert.Greater(model.up.y, 0.5f, "the roof is on top");
-            Assert.Greater(Vector3.Dot(model.up, outward), 0.2f, "and leans towards the camera");
+        private sealed class FakeDrone : MonoBehaviour, IDroneReadout
+        {
+            public float Brake { get; set; }
+            public float Warning { get; set; }
+        }
+
+        [UnityTest]
+        public IEnumerator Fins_OpenWhenItBrakes_TrembleBeforeALunge_AndFoldWhenReused()
+        {
+            var root = new GameObject("Test drone");
+            var profile = ScriptableObject.CreateInstance<DroneFinsProfile>();
+            try
+            {
+                root.SetActive(false);
+                var model = new GameObject("Model").transform;
+                model.SetParent(root.transform, false);
+                var fin = new GameObject("Fin").transform;
+                fin.SetParent(model, false);
+                var folded = Quaternion.Euler(12f, 0f, 0f);
+                fin.localRotation = folded;
+                var drone = root.AddComponent<FakeDrone>();
+                var fins = root.AddComponent<DroneFins>();
+                SetField(fins, "_drone", drone);
+                SetField(fins, "_model", model);
+                SetField(fins, "_fins", new[] { fin });
+                SetField(fins, "_profile", profile);
+                root.SetActive(true);
+
+                drone.Brake = 1f;
+                yield return new WaitForSeconds(0.7f);
+                Assert.AreEqual(profile.BrakeAngle, Quaternion.Angle(folded, fin.localRotation), 3f);
+                Assert.AreEqual(Vector3.zero, model.localPosition, "braking alone doesn't make it tremble");
+
+                drone.Brake = 0f;
+                drone.Warning = 1f;
+                float moved = 0f;
+                for (int i = 0; i < 10; i++)
+                {
+                    yield return null;
+                    moved = Mathf.Max(moved, model.localPosition.magnitude);
+                }
+                Assert.Greater(moved, 0.01f);
+
+                root.SetActive(false);
+                Assert.Less(Quaternion.Angle(folded, fin.localRotation), 0.1f);
+                Assert.AreEqual(Vector3.zero, model.localPosition);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(profile);
+            }
         }
 
         [UnityTest]
@@ -176,7 +281,6 @@ namespace CylinderShooter.Tests
             SetField(spin, "_degreesPerSecond", 90f);
             SetField(spin, "_speedVariation", 0f);
             SetField(_tuning, "_speed", 0f);
-            SetField(_tuning, "_turnSpeed", 0f);
             _chaserObject.SetActive(true);
 
             Quaternion initialModel = model.localRotation;
