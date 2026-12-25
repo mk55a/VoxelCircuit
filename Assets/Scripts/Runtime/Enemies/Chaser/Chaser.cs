@@ -32,6 +32,8 @@ namespace CylinderShooter.Enemies
         public bool HasValidTuning => _tuning != null && _tuning.HitRadius > 0f && _tuning.Health > 0;
         public Vector3 Position => transform.position;
         public float Radius => _tuning.HitRadius;
+        /// <summary>Crashing into it takes more than shooting it: see the tuning.</summary>
+        float IContactHazard.Radius => _tuning.ContactRadius;
         public CylinderPosition PreviousContactPosition { get; private set; }
         public CylinderPosition ContactPosition => _position;
         public bool IsInFormation => _formation != null;
@@ -187,6 +189,8 @@ namespace CylinderShooter.Enemies
             // Side-on to the camera: the model's side faces outward, and its up stays in the
             // screen plane, perpendicular to travel (pitches with the heading, never degenerate).
             Vector3 up = Vector3.Cross(direction, CylinderSpace.Outward(angle));
+            // The model has a roof: flying left it must not show its floor on top. ChaserRoll smooths the change.
+            if (up.y < 0f) up = -up;
             return Quaternion.LookRotation(direction, up);
         }
     }

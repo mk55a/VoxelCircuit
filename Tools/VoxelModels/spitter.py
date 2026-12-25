@@ -1,4 +1,6 @@
-"""Spitter: the enemy with three fixed barrels that stands on the base ring, or hangs upside down from a beacon.
+"""OLD LOOK: replaced by enemies.py (dev log 13). Running this overwrites the new model with the old one.
+
+Spitter: the enemy with three fixed barrels that stands on the base ring, or hangs upside down from a beacon.
 
 The barrels show where its shots will go before it fires. The angles, pivot and length here must match SpitterTuning
 (38 degrees, 0.65 m below the centre, 1.65 m). The model is the same from behind, so it can hang either way round.

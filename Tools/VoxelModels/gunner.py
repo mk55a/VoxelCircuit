@@ -1,4 +1,6 @@
-"""Gunner: the flying enemy that turns to face the player and fires bursts. An armoured eye with one heavy barrel.
+"""OLD LOOK: replaced by enemies.py (dev log 13). Running this overwrites the new model with the old one.
+
+Gunner: the flying enemy that turns to face the player and fires bursts. An armoured eye with one heavy barrel.
 
 It turns all the way round, so the model is the same upside down and from behind. Forward is +Z. The barrel tip is
 1.15 m in front of the centre: this must match GunnerTuning.

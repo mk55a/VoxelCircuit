@@ -104,7 +104,7 @@ namespace CylinderShooter.Tests
             var model = prefab.transform.Find("Lancer").GetComponentInChildren<MeshRenderer>();
             Assert.AreEqual("VoxelCircuit/Gameplay Toon", model.sharedMaterial.shader.name);
             Assert.AreEqual(LayerMask.NameToLayer("Gameplay"), model.gameObject.layer);
-            Assert.AreEqual(1.05f, model.bounds.extents.y, 0.01f, "Height Above Deck is half the model's height.");
+            Assert.AreEqual(1.026f, model.bounds.extents.y, 0.01f, "Height Above Deck is half the model's height.");
         }
 
         [Test]

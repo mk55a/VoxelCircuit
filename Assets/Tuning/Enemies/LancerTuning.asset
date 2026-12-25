@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.LancerTuning
   _hitRadius: 1
   _health: 3
-  _heightAboveDeck: 1.05
+  _heightAboveDeck: 1.026
   _wakeRange: 30
   _warningDuration: 1
   _blinkRateStart: 5

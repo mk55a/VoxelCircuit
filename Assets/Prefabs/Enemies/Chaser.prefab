@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 1004}
   - component: {fileID: 5227014962827612262}
   - component: {fileID: 362786494091661980}
-  - component: {fileID: 843721905218721305}
+  - component: {fileID: 472894551211280443}
   m_Layer: 6
   m_Name: Chaser
   m_TagString: Untagged
@@ -91,7 +91,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Effects.PulseOnDestroyed
   _profile: {fileID: 11400000, guid: 5beee0af3254b51418ad11ba0db078a5, type: 2}
   _model: {fileID: 8455237986034168131}
---- !u!114 &843721905218721305
+--- !u!114 &472894551211280443
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -100,12 +100,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 1000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6d2d91b51cdb46d6923c9700452e0eb5, type: 3}
+  m_Script: {fileID: 11500000, guid: d61c50ddfc8b4c24382dae6514c79148, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.ChaserVisualSpin
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.ChaserRoll
   _model: {fileID: 8455237986034168131}
-  _degreesPerSecond: 335.7
-  _speedVariation: 29.3
+  _tuning: {fileID: 11400000, guid: a07f088d90e14881a4ac09a898781525, type: 2}
 --- !u!1001 &8276968897732269736
 PrefabInstance:
   m_ObjectHideFlags: 0

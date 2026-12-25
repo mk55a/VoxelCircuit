@@ -1,4 +1,6 @@
-"""Bomber: a voxel sea mine (look option B, "banded mine").
+"""OLD LOOK: replaced by enemies.py (dev log 13). Running this overwrites the new model with the old one.
+
+Bomber: a voxel sea mine (look option B, "banded mine").
 
 Round magenta body, an orange belt around the middle, dark horns with amber tips, and four small amber lamps above
 the belt that glow (they blink while the mine is armed). Seen side-on in game: the belt reads as a horizontal band.

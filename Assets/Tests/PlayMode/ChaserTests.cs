@@ -143,6 +143,27 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
+        public IEnumerator Roll_KeepsTheRoofUpWhicheverWayItFlies([Values(0f, 180f, 150f, -30f)] float heading)
+        {
+            _chaserObject.SetActive(false);
+            var model = new GameObject("Model").transform;
+            model.SetParent(_chaserObject.transform, false);
+            var roll = _chaserObject.AddComponent<ChaserRoll>();
+            SetField(roll, "_model", model);
+            SetField(roll, "_tuning", _tuning);
+            SetField(_tuning, "_speed", 0f);
+            SetField(_tuning, "_turnSpeed", 0f);
+            SetField(_chaser, "_startHeadingDegrees", heading);
+            _chaserObject.SetActive(true);
+            Assert.Greater(_chaserObject.transform.up.y, 0.5f);
+            yield return new WaitForSeconds(0.8f);
+
+            Vector3 at = _chaserObject.transform.position, outward = new Vector3(at.x, 0f, at.z).normalized;
+            Assert.Greater(model.up.y, 0.5f, "the roof is on top");
+            Assert.Greater(Vector3.Dot(model.up, outward), 0.2f, "and leans towards the camera");
+        }
+
+        [UnityTest]
         public IEnumerator VisualSpin_RotatesOnlyModelAndResetsWhenReused()
         {
             _chaserObject.SetActive(false);

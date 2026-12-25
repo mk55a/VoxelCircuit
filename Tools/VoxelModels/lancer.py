@@ -1,4 +1,6 @@
-"""Lancer: the enemy that stands on the base ring and fires a constant beam upwards (look "Fork").
+"""OLD LOOK: replaced by enemies.py (dev log 13). Running this overwrites the new model with the old one.
+
+Lancer: the enemy that stands on the base ring and fires a constant beam upwards (look "Fork").
 
 Two dark prongs hold the beam above a glowing lens; four clamps grip the ring. The front (+X) faces the camera and the
 model is the same from behind. The pivot is the centre, so the feet are 1.05 m below it.
