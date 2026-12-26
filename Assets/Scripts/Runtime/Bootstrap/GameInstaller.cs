@@ -50,6 +50,9 @@ namespace CylinderShooter.Combat
         [Tooltip("Optional: the half circle above the ship that shows the boost left (on Prefabs/Player/PlayerBoost).")]
         [SerializeField] private BoostGauge _boostGauge;
 
+        [Tooltip("Optional: the shockwaves the player has and earns (the 'Shockwave Stock' object). Empty = no limit.")]
+        [SerializeField] private ShockwaveStock _shockwaveStock;
+
         TargetRegistry _targets;
         ContactHazardRegistry _hazards;
         // Kept separately: LevelManager may already be destroyed when this is.
@@ -58,6 +61,7 @@ namespace CylinderShooter.Combat
         ILivesReadout _lives;
         bool _hasEnemyShots;
         bool _hasShield;
+        bool _hasStock;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         IRunDebug _runDebug;
 #endif
@@ -111,6 +115,13 @@ namespace CylinderShooter.Combat
                 ServiceLocator.Register<IBonusAccount>(_score);
             }
 
+            _hasStock = _shockwaveStock != null && _shockwaveStock.Initialize(canSpawn ? _enemyPool : null);
+            if (_hasStock)
+            {
+                ServiceLocator.Register<IShockwaveStock>(_shockwaveStock);
+                ServiceLocator.Register<IShockwaveReadout>(_shockwaveStock);
+            }
+
             var life = _playerLife != null ? _playerLife
                 : _enemySpawner != null && _enemySpawner.Ship != null ? _enemySpawner.Ship.GetComponent<PlayerLife>() : null;
             if (life != null)
@@ -150,6 +161,11 @@ namespace CylinderShooter.Combat
             }
             if (_lives != null) ServiceLocator.Unregister(_lives);
             if (_hasShield) ServiceLocator.Unregister<IPlayerShield>(_shield);
+            if (_hasStock)
+            {
+                ServiceLocator.Unregister<IShockwaveStock>(_shockwaveStock);
+                ServiceLocator.Unregister<IShockwaveReadout>(_shockwaveStock);
+            }
             _playerWatch?.Dispose();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (_runDebug != null) ServiceLocator.Unregister(_runDebug);

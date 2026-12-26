@@ -1,4 +1,5 @@
 using CylinderShooter.Combat;
+using CylinderShooter.Core;
 using CylinderShooter.Effects;
 using UnityEngine;
 
@@ -6,14 +7,16 @@ namespace CylinderShooter.Ship
 {
     /// <summary>
     /// Turns the player's ship into one of the <see cref="ShipDesign"/>s when the level starts. To fly another ship, put
-    /// its design here; nothing else in the scene has to change.
+    /// its design here; nothing else in the scene has to change. When the level was started from the main menu, the ship
+    /// chosen there is flown instead.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-50)]    // the ship's other components read their tuning and cubes in their own Awake
     [RequireComponent(typeof(ShipController), typeof(ShatterOnDestroyed))]
     public sealed class ShipLook : MonoBehaviour
     {
-        [Tooltip("The ship to fly (Tuning/Player/Ships): Ship_Shard, Ship_Beetle or Ship_Kestrel. Read when the level starts.")]
+        [Tooltip("The ship to fly (Tuning/Player/Ships): Ship_Shard, Ship_Beetle or Ship_Kestrel. Read when the level starts. " +
+                 "A level started from the main menu flies the ship chosen there.")]
         [SerializeField] private ShipDesign _design;
 
         [Header("Parts")]
@@ -33,6 +36,11 @@ namespace CylinderShooter.Ship
 
         private void Awake()
         {
+            if (ServiceLocator.TryGet<IShipChoice>(out var choice))
+            {
+                var chosen = choice.DesignOf(ShipChoiceBook.FirstPlayer);
+                if (chosen != null) _design = chosen;
+            }
             string problem =
                 _design == null ? "'Design' is empty: use one of Tuning/Player/Ships" :
                 _design.MissingField != null ? $"'{_design.MissingField}' is empty on the design '{_design.name}'" :

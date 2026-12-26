@@ -18,10 +18,15 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void TheHud_HasLivesBonusAndSevenDigits()
+        public void TheHud_HasEveryElementTheHudUses()
         {
             var root = Clone(ProjectPaths.HudUxml);
             Assert.IsNotNull(root.Q<Label>(HudView.LivesName));
+            Assert.IsNotNull(root.Q(HudView.LivesBoxName));
+            Assert.IsNotNull(root.Q<HealthIcon>(HudView.LivesIconName));
+            Assert.IsNotNull(root.Q<Label>(HudView.WavesName));
+            Assert.IsNotNull(root.Q(HudView.WavesBoxName));
+            Assert.IsNotNull(root.Q<ShockwaveIcon>(HudView.WavesIconName));
             Assert.IsNotNull(root.Q<Label>(HudView.BonusName));
             for (int i = 0; i < HudView.DigitCount; i++)
                 Assert.IsNotNull(root.Q<Label>(HudView.DigitPrefix + i), HudView.DigitPrefix + i);
@@ -37,6 +42,9 @@ namespace CylinderShooter.Tests
             Assert.IsNotNull(root.Q(GameOverScreen.NewBestName), GameOverScreen.NewBestName);
             Assert.IsNotNull(root.Q(GameOverScreen.ReplayName), GameOverScreen.ReplayName);
             Assert.IsNotNull(root.Q(GameOverScreen.MenuName), GameOverScreen.MenuName);
+            foreach (string name in new[] { GameOverScreen.TitleName, GameOverScreen.ShipName, GameOverScreen.ScoreBoxName,
+                         GameOverScreen.BestBoxName, GameOverScreen.BestCaptionName, GameOverScreen.ChoicesName })
+                Assert.IsNotNull(root.Q(name), name);
         }
     }
 }

@@ -154,6 +154,38 @@ inside of the slots behind the front panel) with only a soft glow behind the hel
   lights the helix from behind. Without the column the whole helix shows, including every rung.
 - **Result:**
 
+### 20. A new look for the menu: the tunnel dial
+2026-12-26 · **Asked by the owner:** "lets also see more designs for main menu then, obviously similaar to our current one. Thematically cylindrical but aany other tries you got ?"
+- **No city in the menu (owner):** "I do not want the city in the main menu. It is in its own scene and just on it's own, maybe a visual/simulation in the back not compulsory."
+  Claude's first round had the city in the middle of the ring; all five were redone in an empty dusk scene.
+- **Five designs (Claude), on a canvas:** 1, today's glass ring, with loose cubes in the middle that build a ship and drift apart again. 2, no panels: the words stand on the ring, while
+  Chasers hunt a ship above them. 3, a big dial at the side with a tunnel of cubes inside. 4, a lock: three stacked rings for mode, level and ship; START lights up when they line up.
+  5, the silly one: the ship is there and you shoot the word you want.
+- **Down to two (owner):** "The glass ring aand the tunnel daial are nice, lets see full menu screen navigation for both." The words on the ring, the lock and shooting the menu are out.
+- **All screens for both (Claude), clickable on the canvas.** Same screens in both: Home (Play, Ships, Controls, Settings, Credits, Exit), levels, ships, keyboard and gamepad, sound / music /
+  screen, credits, leave or stay, and the start of a level. Enter goes in, Backspace goes back. The ship is chosen once under Ships and remembered, so Play > Level 1 stays two presses.
+  - *Glass ring:* left and right choose; going in raises a new ring from below. The cubes in the middle fall apart and build the ship you are looking at.
+  - *Tunnel dial:* up and down choose; going in flies you deeper into the tunnel. Starting a level shoots the ship down it.
+- **Favourite: the tunnel dial (owner):** "I love tunnel dial. But adding two player, couch multiplayer will not work i think with tunnel dial, as it shows selected ship."
+  - **Proposed (Claude):** one dial with two pointers. When player 2 joins, the dial slides from the side to the middle; player 1 chooses on its left edge, player 2 on its right, each with their
+    own colour, and both ships fly in the tunnel. A ready ship turns its nose into the tunnel; when both are ready they dive in. All other screens keep the dial at the side, with both ships in it.
+  - *Not decided:* whether the game gets two players at all, player 2's colour (green in the design), and whether both may fly the same ship.
+- **Chosen (owner):** the tunnel dial for one player. "love it. no need for player 2 yet. We will do  that later."
+- **How it was:** the glass ring of decisions 15 to 19, `media/20-old-menu.mp4`.
+- **Result:** built, `media/21-tunnel-dial.mp4`. *What it is like to use: open, the owner hasn't tried it yet.*
+
+### 21. Decided while building the dial
+2026-12-26 · Claude decided, the owner can change any of it
+- **The tunnel is real 3D, the dial is UI.** Text stays sharp and can be edited in the UI Builder, and the ship in the tunnel is the real model with the cube effect ships already form with.
+- **The ship chosen in the menu flies in the level, but only when the level was started from the menu.** Pressing Play in `GameDirector` itself still flies the **Design** on its Ship Look, so
+  testing a ship there works as before.
+- **The choice is saved per player** (player 1 for now), so a second player needs a second number and no other way of saving.
+- **Settings only has Screen** (full screen or a window). Sound and music come when the game has sound.
+- **Credits say "made by mk55a"** until the owner chooses a name (`UI/Menu/DialMenu.uxml`, the element `game`).
+- **Up and Down now also work wherever Left and Right did** (the same input is used by the game over screen).
+- **The old glass ring is deleted.** Asked by the owner on 2026-12-26: "delete the old ring one also." Its scripts, tests, layouts, shaders and assets are gone (37 files). It can still be found in git, and
+  `media/20-old-menu.mp4` shows it.
+
 ## How it was first built (uGUI) · *Superseded by decision 13*
 
 1. **Panel layouts are uGUI prefabs** (one per panel: Play, Controls, Level 1, ...), with TextMeshPro text, on a UI
@@ -208,6 +240,26 @@ The uGUI version was removed without a recording (owner: "i do not need ugui pro
 
 ## How it works (technical)
 
+### The tunnel dial (since 2026-12-26)
+
+- **The camera's view is shifted, not turned.** The dial's middle is at the right of the screen, and the tunnel's middle has to be exactly there. Turning the camera to the side would do that too,
+  but then the rings are seen at an angle and become egg-shaped. An off-centre projection (the rule for how 3D is flattened onto the screen) keeps them round. `DialProjection` works it out from the
+  circle's real place in the UI, so tunnel and dial also fit on wide and on narrow screens; tests check three shapes.
+- **The tunnel is one mesh that never changes.** It has 18 rings of 48 cubes, each only knowing its place in the ring and its ring's number. The shader (a small program on the graphics card) places
+  them from one number, how many rings have been flown. When a ring passes, every ring takes over the number of the one before it, so the tunnel is endless. One draw call, no script per cube.
+- **Which cubes are missing or pink is not stored either:** it is worked out from the ring's number with a hash (a sum that gives a random-looking but always equal answer).
+- **The distance starts again at 1024 rings,** together with the pattern. A decimal number that keeps growing gets less exact, and after some hours the tunnel would start to stutter.
+- **Deciding and drawing are apart.** `DialMenu` knows the screen, the word and what Enter does. `DialMenuView` (words), `MenuTunnel` and `MenuShip` only look at it. What a word does is a small
+  component (`IDialAction`), so a new kind of word is a new class and nothing else changes.
+- **How the ship gets into the level:** the menu registers `IShipChoice` as a service (something other code can ask for). It stays when the menu's scene closes, and `ShipLook` asks for it before the
+  ship wakes up. No service means the level wasn't started from the menu.
+- **Loading is hidden behind the dive.** The level loads in the background from the moment you press Enter, and may start once the dive is over and the loading is done.
+- **Changing ships is one number that goes down and up again:** the old ship falls apart, then the new one forms. Pressing quickly just turns it round where it is, so nothing waits in a queue.
+- **What went wrong:** the long streaks of the dive first stuck out over the dial's rim, because a cube grew to both sides of its ring. Now it only grows into the depth. And the first film showed
+  the menu too slowly: menus run on real time (they must also work while the game is paused), and the filming script took longer per frame than the film showed. It now waits for the real time.
+
+### The glass ring (until 2026-12-26)
+
 *Added 2026-12-23 by Claude, from the code and the notes in this log.*
 
 - **The UI is drawn into an image, and the image is shown on curved glass.** UI Toolkit draws the flat menu into one
@@ -240,7 +292,8 @@ Built in from the start:
 - UI Toolkit version: no camera. The PanelSettings draws the document into the image itself; whether it redraws a
   still menu every frame is **to be checked in the Profiler** (UI Toolkit keeps its meshes between frames, so the
   cost should be small either way).
-- Only the panel in front and the one turning in are drawn (`IsInView`); the others' renderers are off.
+- The tunnel dial: one draw call for the tunnel (about 20,000 corners), one for the background, three at most for the ship. **Frame time not measured.**
+- (Ring) Only the panel in front and the one turning in are drawn (`IsInView`); the others' renderers are off.
 - The image has mipmaps (smaller copies) so the parts of the panel that lean away do not shimmer.
 - No per-frame allocations: the input flags, the ring state and the history stack are made once.
 - To measure: Development Build, Profiler, frame time with the menu still and while turning.
@@ -312,6 +365,14 @@ Built in from the start:
   - Renders from a real run of MainMenuScene with keys pressed (a throwaway PlayMode test, deleted after):
     `media/03a`-`03e`. **Not yet played by hand.**
 
+- 2026-12-26: **the tunnel dial is built** (decisions 20 and 21). MainMenuScene rebuilt by *Cylinder Shooter > UI > Create Or Reset Main Menu Scene*. Seven screens: Home, Play, Ships, Controls,
+  Settings, Credits, Exit. Filmed by script with real key presses, from Home to flying the chosen Beetle in Level 1. Tests: EditMode 445/446 (the known city test), PlayMode 99/100. The one failure,
+  `VisualSpin_RotatesOnlyModelAndResetsWhenReused`, is in the Chaser tests and not caused by the menu: it also failed on the project without the menu, and passed with it when run again (Chasers get a
+  random pilot, and sometimes that pilot steers a little). **Not played by hand, not measured in a build.**
+
+- 2026-12-26: **the glass ring is deleted.** First checked that nothing else refers to any of its files, by name or by Unity's file ids, and tried it in copies. Tests after it: EditMode 429/430 (the known
+  city test), PlayMode 95/95. The totals are lower only because the ring's own 21 tests went with it; the Chaser test that fails now and then passed this time.
+
 ## Shots
 
 | # | What to capture | File | Done |
@@ -335,5 +396,8 @@ Built in from the start:
 | 3h | `UI/Menu/Menu_Capture` selected, its preview in the Inspector | `media/03h-menu-image.png` | |
 | 4 | Sliding and snapping Home → Controls (recording) | `media/04-slide-snap.mp4` | |
 | 5 | Play → Level select, Level 2 and 3 locked (recording) | `media/05-level-select.mp4` | |
+| 20 | **Before:** the glass ring: turning, Play, the levels, back (made by Claude) | `media/20-old-menu.mp4` | Done |
+| 21 | The tunnel dial: choosing the Beetle, Controls, starting Level 1 (made by Claude) | `media/21-tunnel-dial.mp4` | Done |
+| 22 | The dial played by hand, with quick presses up and down in Ships (recording) | `media/22-dial-in-play.mp4` | |
 | 6 | Profiler in a build with the menu open (frame time) | `media/06-menu-profiler.png` | |
 | 7 | HUD in game: score, combo, lives | `media/07-hud.png` | |

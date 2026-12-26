@@ -1,0 +1,197 @@
+/*
+ * The tunnel dial menu. Sizes for a 1920 x 1080 screen (UI/Screen_Panel scales them). The tunnel's camera is fitted to
+ * .dial, so the tunnel follows when you move the dial or change its size.
+ */
+
+.menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.menu Label {
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+/* The circle: radius 700, its middle 420 from the right. */
+.dial {
+    position: absolute;
+    right: -280px;
+    top: 50%;
+    width: 1400px;
+    height: 1400px;
+    margin-top: -700px;
+    border-width: 3px;
+    border-radius: 700px;
+    border-color: rgba(111, 227, 255, 0.45);
+}
+
+.pointer {
+    position: absolute;
+    left: -14px;
+    top: 50%;
+    width: 22px;
+    height: 92px;
+    margin-top: -46px;
+    background-color: rgb(111, 227, 255);
+}
+
+/* Screens and arms have no size and sit in the dial's middle: they turn and grow round that point. */
+.screen {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+}
+
+.arm {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+/* right = the dial's radius + the gap to the rim. */
+.word {
+    position: absolute;
+    right: 750px;
+    top: -90px;
+    width: 1000px;
+    height: 180px;
+    font-size: 128px;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("../Fonts/Exo2-ExtraBoldItalic.ttf");
+    color: rgb(111, 227, 255);
+    transform-origin: 100% 50%;
+}
+
+.screen--small .word {
+    font-size: 104px;
+}
+
+.word--chosen {
+    color: rgb(223, 249, 255);
+}
+
+.detail {
+    position: absolute;
+    right: 750px;
+    top: 72px;
+    width: 1000px;
+    height: 44px;
+    font-size: 34px;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("../Fonts/Exo2-MediumItalic.ttf");
+    color: rgb(158, 238, 255);
+}
+
+.logo {
+    position: absolute;
+    left: 80px;
+    top: 56px;
+    flex-direction: row;
+    font-size: 52px;
+}
+
+.logo-voxel {
+    -unity-font-definition: url("../Fonts/Exo2-ExtraBoldItalic.ttf");
+    color: rgb(255, 255, 255);
+}
+
+.logo-circuit {
+    -unity-font-definition: url("../Fonts/Exo2-LightItalic.ttf");
+    color: rgb(111, 227, 255);
+}
+
+.screen-title {
+    position: absolute;
+    left: 82px;
+    top: 122px;
+    font-size: 36px;
+    -unity-font-definition: url("../Fonts/Exo2-MediumItalic.ttf");
+    color: rgb(158, 238, 255);
+}
+
+.hints {
+    position: absolute;
+    right: 80px;
+    bottom: 56px;
+    flex-direction: row;
+    -unity-font-definition: url("../Fonts/BarlowCondensed-SemiBold.ttf");
+    font-size: 26px;
+    letter-spacing: 2px;
+}
+
+.hint {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    margin-left: 16px;
+    padding-left: 24px;
+    padding-right: 24px;
+    border-width: 2px;
+    border-color: rgb(111, 227, 255);
+    background-color: rgba(11, 12, 24, 0.8);
+    color: rgb(223, 249, 255);
+}
+
+.hint--arrow {
+    width: 70px;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.key {
+    font-size: 20px;
+    opacity: 0.65;
+}
+
+.menu .key {
+    margin-right: 14px;
+}
+
+.hint--action {
+    background-color: rgb(111, 227, 255);
+    color: rgb(11, 12, 24);
+}
+
+.hint--locked {
+    background-color: rgba(11, 12, 24, 0.8);
+    color: rgb(111, 227, 255);
+    opacity: 0.45;
+}
+
+.hint--off {
+    opacity: 0.3;
+}
+
+/* A square with two borders, turned 45 degrees. */
+.chevron {
+    width: 16px;
+    height: 16px;
+    border-color: rgb(223, 249, 255);
+    rotate: 45deg;
+}
+
+.chevron--up {
+    top: 4px;
+    border-left-width: 4px;
+    border-top-width: 4px;
+}
+
+.chevron--down {
+    top: -4px;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+}
+
+.hint--action .key {
+    opacity: 1;
+}

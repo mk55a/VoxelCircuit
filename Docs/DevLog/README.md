@@ -23,7 +23,7 @@ from real notes instead of memory.
 | # | Feature | Status | Log |
 |---|---|---|---|
 | — | Game director (spawning, waves, credits) | Built, not playtested | [Case study](../CaseStudies/GameDirector/decision-log.md) (older format, kept as it is) |
-| 01 | Front-end UI: curved menu and in-game HUD | Menu built, not played by hand; HUD not started | [log](01-front-end-ui/log.md) |
+| 01 | Front-end UI: curved menu and in-game HUD | New main menu (tunnel dial) built, not played by hand yet; the HUD is in 02 and 17 | [log](01-front-end-ui/log.md) |
 | 02 | Scoring and the in-game HUD | Built, works in play (owner, 2026-12-01) | [log](02-scoring-hud/log.md) |
 | 03 | Player death, explosion and game over | Built, not played by hand | [log](03-player-death/log.md) |
 | 04 | First itch.io release (build and upload) | Preparing | [log](04-itch-release/log.md) |
@@ -39,6 +39,7 @@ from real notes instead of memory.
 | 14 | Chasers keep apart: no more stacks | Built and measured by script; not judged in play yet | [log](14-chasers-keep-apart/log.md) |
 | 15 | Homing Chasers: a drone without a top side | Built: Falcon with a pilot and a lunge; not judged in play yet | [log](15-homing-chasers/log.md) |
 | 16 | The shockwave, made realistic | Plasma front built; it opens into the same ( ) everywhere; last change not played by hand | [log](16-shockwave/log.md) |
+| 17 | The top of the screen and the game over screen | Built: Heat HUD, shockwave stock, game over along the ring; not played by hand yet | [log](17-hud-and-game-over/log.md) |
 
 Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
 progress GIFs. They can be written up later from those.

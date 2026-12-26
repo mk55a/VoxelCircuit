@@ -1,25 +1,24 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <!-- Game over, drawn flat on the screen (UI/Screen_Panel). GameOverScreen shows "game-over" when the run ends and
-         fills "final-score", "best-score" and "new-best"; Left/Right move the selected class between the choices.
+    <!-- Game over, drawn flat on the screen (UI/Screen_Panel) over the view along the ring. GameOverScreen looks the
+         elements up by name, moves and fades them in, and puts the portrait of the ship you flew into "ship".
+         "new-best" takes the place of "best-caption" when the best score was beaten.
          (XML comments must never contain two hyphens in a row, or the whole file fails to load.) -->
     <Style src="GameOver.uss" />
     <ui:VisualElement name="game-over" class="game-over">
-        <ui:VisualElement class="panel">
-            <ui:Label text="GAME OVER" class="title" />
-            <ui:Label text="SCORE" class="caption" />
+        <ui:VisualElement name="ship" class="ship" picking-mode="Ignore" />
+        <ui:Label name="title" text="GAME OVER" class="title" />
+        <ui:VisualElement name="score-box" class="score-box">
+            <ui:Label text="Score" class="caption" />
             <ui:Label name="final-score" text="00000" class="final-score" />
-            <ui:Label name="new-best" text="NEW BEST" class="new-best" />
-            <ui:Label name="best-score" text="BEST 00000" class="best" />
-            <ui:VisualElement class="choices">
-                <ui:Label name="choice-replay" text="REPLAY" class="choice choice--selected" />
-                <ui:Label name="choice-menu" text="MENU" class="choice" />
-            </ui:VisualElement>
-            <ui:VisualElement class="hints">
-                <ui:Label text="LEFT / RIGHT" class="key" />
-                <ui:Label text="Select" class="meaning" />
-                <ui:Label text="ENTER" class="key" />
-                <ui:Label text="Confirm" class="meaning" />
-            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="best-box" class="best-box">
+            <ui:Label name="best-caption" text="Best score" class="caption" />
+            <ui:Label name="new-best" text="New best score" class="caption new-best" />
+            <ui:Label name="best-score" text="00000" class="best" />
+        </ui:VisualElement>
+        <ui:VisualElement name="choices" class="choices">
+            <ui:Label name="choice-replay" text="TRY AGAIN" class="choice choice--selected" />
+            <ui:Label name="choice-menu" text="EXIT TO MAIN MENU" class="choice" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

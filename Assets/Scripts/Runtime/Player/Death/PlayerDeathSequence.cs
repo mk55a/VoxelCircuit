@@ -54,6 +54,9 @@ namespace CylinderShooter.Ship
         /// <summary>The sequence ended. True = no lives left (the run is over).</summary>
         public event Action<bool> Finished;
 
+        /// <summary>The life it belongs to. Its ship is the one that was flown.</summary>
+        public PlayerLife Life => _life;
+
         public bool IsPlaying => _state != null && _state.IsActive;
 
         void Awake()

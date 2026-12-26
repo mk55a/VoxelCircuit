@@ -1,6 +1,7 @@
 /*
  * In-game HUD. Sizes are for a 1920 x 1080 screen; UI/Screen_Panel scales them to any screen.
- * Player colours are cyan; the bonus colours say how long it has left (HudView switches the classes).
+ * Everything is white with a dark shadow, so it reads in front of the city; only the bonus has colours, which say how
+ * long it has left (HudView switches the classes and sets the size of the bonus).
  */
 
 .hud {
@@ -9,29 +10,54 @@
     top: 0;
     right: 0;
     bottom: 0;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("../Fonts/SairaSemiCondensed-ExtraBold.ttf");
+    -unity-font-style: italic;
+    text-shadow: 0 3px 0 rgb(11, 12, 24);
 }
 
-.caption {
-    font-size: 16px;
-    color: rgb(111, 191, 221);
-    letter-spacing: 4px;
-    -unity-font-style: bold;
-    margin: 0;
-    padding: 0;
-}
+/* ---- ships and shockwaves, top left ---- */
 
-/* ---- lives, top left ---- */
-
-.lives {
+.stocks {
     position: absolute;
     left: 48px;
-    top: 36px;
-    font-size: 36px;
-    color: rgb(223, 249, 255);
-    letter-spacing: 4px;
-    -unity-font-style: bold;
-    margin: 0;
+    top: 26px;
+    height: 72px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.stock {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 44px;
+}
+
+.stock-number {
+    font-size: 64px;
+    margin: 0 0 0 16px;
+    translate: 0 -12px;         /* the font sits low in its line; this lines the numbers up with the icons */
     padding: 0;
+}
+
+.health-icon {
+    width: 54px;
+    height: 54px;
+}
+
+.shockwave-icon {
+    width: 66px;
+    height: 54px;
+}
+
+/* A ship was just lost. */
+.stock--hurt {
+    color: rgb(255, 74, 74);
+}
+
+/* No shockwaves left. */
+.stock--empty {
+    opacity: 0.45;
 }
 
 /* ---- score, top right ---- */
@@ -39,8 +65,7 @@
 .score-box {
     position: absolute;
     right: 48px;
-    top: 28px;
-    align-items: flex-end;
+    top: 10px;
 }
 
 .digits {
@@ -49,10 +74,8 @@
 
 /* Every digit has the same width, so the number does not jiggle while it rolls. */
 .digit {
-    width: 38px;
-    font-size: 56px;
-    color: rgb(223, 249, 255);
-    -unity-font-style: bold;
+    width: 48px;
+    font-size: 84px;
     -unity-text-align: middle-center;
     margin: 0;
     padding: 0;
@@ -64,15 +87,13 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 24px;
+    top: 10px;
     align-items: center;
 }
 
 .bonus {
-    font-size: 52px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    letter-spacing: 2px;
+    font-size: 60px;
+    -unity-text-align: upper-center;
     margin: 0;
     padding: 0;
     transform-origin: center;
@@ -95,5 +116,5 @@
 }
 
 .bonus--critical.bonus--blink-off {
-    color: rgba(255, 74, 74, 0.2);
+    opacity: 0.35;
 }

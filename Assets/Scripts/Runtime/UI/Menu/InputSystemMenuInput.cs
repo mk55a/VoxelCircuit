@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace CylinderShooter.Menu
 {
     /// <summary>
-    /// Keyboard menu input: Left / Right arrow choose a panel, Enter activates it, Backspace goes back. Bindings are
+    /// Keyboard menu input: Left / Up and Right / Down arrow choose, Enter activates, Backspace goes back. Bindings are
     /// made in code, like the ship's. Gamepad bindings come later.
     /// </summary>
     public sealed class InputSystemMenuInput : MonoBehaviour, IMenuInput
@@ -27,7 +27,9 @@ namespace CylinderShooter.Menu
         void Awake()
         {
             _previous = new InputAction("Menu Previous", InputActionType.Button, "<Keyboard>/leftArrow");
+            _previous.AddBinding("<Keyboard>/upArrow");
             _next = new InputAction("Menu Next", InputActionType.Button, "<Keyboard>/rightArrow");
+            _next.AddBinding("<Keyboard>/downArrow");
             _confirm = new InputAction("Menu Confirm", InputActionType.Button, "<Keyboard>/enter");
             _confirm.AddBinding("<Keyboard>/numpadEnter");
             _back = new InputAction("Menu Back", InputActionType.Button, "<Keyboard>/backspace");
