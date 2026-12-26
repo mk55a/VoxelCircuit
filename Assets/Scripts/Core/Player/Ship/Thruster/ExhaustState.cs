@@ -11,7 +11,7 @@ namespace CylinderShooter.Core
         [SerializeField, Min(0f)] private float _length;
         [Tooltip("Multiplier on the nozzle size set by the flame's X/Y scale.")]
         [SerializeField, Min(0f)] private float _width;
-        [Tooltip("Flame shader intensity. Above about 1.3 the flame starts to bloom.")]
+        [Tooltip("How hot the flame burns: about 0.4 is deep blue, 0.8 cyan, above 1.1 white with a glow around it.")]
         [SerializeField, Min(0f)] private float _brightness;
         [SerializeField, Min(0f)] private float _lightIntensity;
 

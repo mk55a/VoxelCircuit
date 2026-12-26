@@ -13,7 +13,6 @@ namespace CylinderShooter.Tests
             public float ChargeSeconds { get; set; } = 0.4f;
             public float ReleaseSeconds { get; set; } = 1f;
             public float RecoverRate { get; set; } = 12f;
-            public float RespawnAt { get; set; } = 0.7f;
         }
 
         private sealed class MemoryStore : IBestScoreStore
@@ -32,27 +31,34 @@ namespace CylinderShooter.Tests
             Assert.IsTrue(state.TryDestroy());
             Assert.AreEqual(PlayerStatus.Respawning, state.Status, "LIVES x2 -> x1: the last ship comes in");
             Assert.AreEqual(1, state.Lives);
-            Assert.IsTrue(state.CompleteRespawn());
+            state.Tick(10f);
             state.Tick(3f);
             Assert.IsTrue(state.TryDestroy(), "dying on LIVES x1");
             Assert.AreEqual(0, state.Lives);
             Assert.AreEqual(PlayerStatus.Dead, state.Status);
             state.Tick(100f);
             Assert.AreEqual(PlayerStatus.Dead, state.Status, "no respawn after game over");
-            Assert.IsFalse(state.CompleteRespawn());
+            Assert.AreEqual(0f, state.RespawnRemaining, "no ship is on its way");
             Assert.IsFalse(state.TryDestroy());
         }
 
         [Test]
-        public void CompleteRespawn_BringsTheShipBackEarly_WithInvulnerability()
+        public void RespawnRemaining_CountsDownToTheNextShip_WhichStartsInvulnerable()
         {
-            var state = new PlayerLifeState(3, 10f, 2f);
+            var state = new PlayerLifeState(3, 5f, 5f);
+            Assert.AreEqual(0f, state.RespawnRemaining);
             state.TryDestroy();
-            Assert.IsTrue(state.CompleteRespawn());
+            Assert.AreEqual(5f, state.RespawnRemaining);
+            state.Tick(4f);
+            Assert.AreEqual(1f, state.RespawnRemaining, 1e-4f);
+            Assert.AreEqual(PlayerStatus.Respawning, state.Status);
+            state.Tick(1.1f);
             Assert.AreEqual(PlayerStatus.Invulnerable, state.Status);
-            state.Tick(2.1f);
+            Assert.AreEqual(0f, state.RespawnRemaining, "that countdown is over; the protection is another one");
+            state.Tick(4.9f);
+            Assert.AreEqual(PlayerStatus.Invulnerable, state.Status);
+            state.Tick(0.2f);
             Assert.AreEqual(PlayerStatus.Alive, state.Status);
-            Assert.IsFalse(state.CompleteRespawn(), "only while waiting to respawn");
         }
 
         // ---- death timeline
@@ -64,32 +70,31 @@ namespace CylinderShooter.Tests
             Assert.AreEqual(1f, death.TimeScale);
             death.Begin();
             Assert.AreEqual(0.2f, death.TimeScale, 1e-5f);
-            death.Tick(0.2f, out bool released, out _, out _);
+            death.Tick(0.2f, out bool released, out _);
             Assert.IsFalse(released);
             Assert.AreEqual(DeathPhase.Charging, death.Phase);
-            death.Tick(0.25f, out released, out _, out _);
+            death.Tick(0.25f, out released, out _);
             Assert.IsTrue(released, "the burst after 0.4 s");
             Assert.AreEqual(DeathPhase.Releasing, death.Phase);
-            death.Tick(0.3f, out _, out _, out _);
+            death.Tick(0.3f, out _, out _);
             Assert.Greater(death.TimeScale, 0.95f, "speed is almost back soon after the burst");
         }
 
         [Test]
-        public void TheShip_ReappearsOnce_WhileTheExplosionFades_ThenItFinishes()
+        public void TheSequence_BurstsOnce_ThenFinishesAtNormalSpeed()
         {
             var death = new DeathSequenceState(new Timing());
             death.Begin();
-            int respawns = 0;
+            int bursts = 0;
             bool finished = false;
-            float time = 0f, respawnTime = -1f;
+            float time = 0f;
             for (int i = 0; i < 200 && !finished; i++)
             {
-                death.Tick(0.01f, out _, out bool respawn, out finished);
+                death.Tick(0.01f, out bool released, out finished);
                 time += 0.01f;
-                if (respawn) { respawns++; respawnTime = time; }
+                if (released) bursts++;
             }
-            Assert.AreEqual(1, respawns);
-            Assert.AreEqual(0.4f + 0.7f, respawnTime, 0.02f, "70% into the burst");
+            Assert.AreEqual(1, bursts);
             Assert.IsTrue(finished);
             Assert.AreEqual(1.4f, time, 0.02f);
             Assert.IsFalse(death.IsActive);
@@ -97,13 +102,12 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void ALongFrame_StillReportsTheBurstTheRespawnAndTheEnd()
+        public void ALongFrame_StillReportsTheBurstAndTheEnd()
         {
             var death = new DeathSequenceState(new Timing());
             death.Begin();
-            death.Tick(5f, out bool released, out bool respawn, out bool finished);
+            death.Tick(5f, out bool released, out bool finished);
             Assert.IsTrue(released);
-            Assert.IsTrue(respawn);
             Assert.IsTrue(finished);
         }
 

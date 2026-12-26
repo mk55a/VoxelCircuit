@@ -27,6 +27,16 @@ Shader "VoxelCircuit/Gameplay Toon"
         [NoScaleOffset] _EmissionMap ("Emission Map", 2D) = "black" {}
         [HDR] _EmissionColor ("Emission Colour", Color) = (0, 0, 0, 1)
 
+        [Header(Hit Flash)]
+        _FlashColor ("Flash Colour (alpha = strength, set by HitFlash)", Color) = (1, 1, 1, 0)
+
+        [Header(Sheen)]
+        [Toggle(_GAMEPLAY_SHEEN)] _Sheen ("Sheen (a glint that sweeps over it, for pickups)", Float) = 0
+        _SheenColor ("Sheen Colour (alpha = strength)", Color) = (1, 1, 1, 0.85)
+        _SheenWidth ("Sheen Width (m)", Range(0.05, 1)) = 0.3
+        _SheenSpacing ("Metres Between Glints", Float) = 6
+        _SheenSpeed ("Sheen Speed (m per s)", Float) = 4
+
         [Header(Outline)]
         _OutlineColor ("Outline Colour", Color) = (0.04, 0.37, 0.44, 1)
 
@@ -62,6 +72,11 @@ Shader "VoxelCircuit/Gameplay Toon"
             half _RimTopBias;
             half4 _EmissionColor;
             half4 _OutlineColor;
+            half4 _FlashColor;
+            half4 _SheenColor;
+            float _SheenWidth;
+            float _SheenSpacing;
+            float _SheenSpeed;
         CBUFFER_END
 
         struct PositionOnlyAttributes
@@ -87,6 +102,7 @@ Shader "VoxelCircuit/Gameplay Toon"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma shader_feature_local _GAMEPLAY_FOG
+            #pragma shader_feature_local _GAMEPLAY_SHEEN
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -147,6 +163,15 @@ Shader "VoxelCircuit/Gameplay Toon"
 
                 color = lerp(color, _RimColor.rgb, RimAmount(normalWS, viewDirWS));
                 color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * _EmissionColor.rgb;
+
+                #if defined(_GAMEPLAY_SHEEN)
+                // A slanted band that crosses the screen, hard-edged like the light bands, with a thin echo behind it.
+                float along = dot(input.positionWS, UNITY_MATRIX_V[0].xyz + 0.5 * UNITY_MATRIX_V[1].xyz);
+                float glint = frac((along - _Time.y * _SheenSpeed) / _SheenSpacing) * _SheenSpacing;
+                half sheen = step(glint, _SheenWidth) + step(abs(glint - _SheenWidth * 1.7), _SheenWidth * 0.2);
+                color = lerp(color, _SheenColor.rgb, sheen * _SheenColor.a);
+                #endif
+                color = lerp(color, _FlashColor.rgb, _FlashColor.a);
 
                 #if defined(_GAMEPLAY_FOG)
                 color = MixFog(color, input.fogFactor);

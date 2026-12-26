@@ -63,7 +63,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  _visualLength: 8
+  _visualLength: 13.6
   _heightPadding: 1
   _radiusOffset: 0.6
   _fadeOut: 0.804

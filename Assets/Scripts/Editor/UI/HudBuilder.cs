@@ -13,7 +13,7 @@ using UnityEngine.UIElements;
 namespace CylinderShooter.Editor
 {
     /// <summary>
-    /// Adds the in-game HUD, the score, the player's death sequence and the game over screen to the open scene, without
+    /// Adds the in-game HUD, the score, the shockwave stock, the player's death sequence and the game over screen to the open scene, without
     /// changing anything already there: a "Score" object (ScoreService) in GameInstaller's Score field, the player's
     /// life in its Player Life field, and the prefabs Prefabs/UI/Hud, Prefabs/Player/PlayerDeath and
     /// Prefabs/UI/GameOver (connected to the scene's ship). Creates prefabs, profiles and the fireball material the
@@ -46,9 +46,18 @@ namespace CylinderShooter.Editor
                 go.SetActive(true);
                 Undo.RegisterCreatedObjectUndo(go, "Add Score");
             }
+            var stock = Object.FindFirstObjectByType<ShockwaveStock>();
+            if (stock == null)
+            {
+                var go = new GameObject("Shockwave Stock");
+                stock = go.AddComponent<ShockwaveStock>();
+                Set(stock, "_profile", LoadOrCreate<ShockwaveSupplyProfile>(ProjectPaths.ShockwaveSupply));
+                Undo.RegisterCreatedObjectUndo(go, "Add Shockwave Stock");
+            }
             var life = Object.FindFirstObjectByType<PlayerLife>();
             var installerSo = new SerializedObject(installer);
             installerSo.FindProperty("_score").objectReferenceValue = score;
+            installerSo.FindProperty("_shockwaveStock").objectReferenceValue = stock;
             if (life != null) installerSo.FindProperty("_playerLife").objectReferenceValue = life;
             installerSo.ApplyModifiedProperties();
 
@@ -91,10 +100,19 @@ namespace CylinderShooter.Editor
                 }
             }
 
+            var hudView = Object.FindFirstObjectByType<HudView>();
+            var gameOver = Object.FindFirstObjectByType<GameOverScreen>();
+            if (gameOver != null && hudView != null)
+            {
+                Set(gameOver, "_hud", hudView);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(gameOver);
+            }
+
             var scene = installer.gameObject.scene;
             EditorSceneManager.MarkSceneDirty(scene);
             if (Application.isBatchMode) EditorSceneManager.SaveScene(scene);
-            Debug.Log($"HUD and score added to {scene.name}. Press Play: the score is top right, the bonus top centre.");
+            Debug.Log($"HUD, score and shockwave stock are in {scene.name}. Save the scene (Ctrl+S), then press Play: ships and " +
+                      "shockwaves top left, the bonus top centre, the score top right.");
         }
 
         /// <summary>For command-line use: opens GameDirector, adds the HUD and saves it.</summary>
@@ -170,9 +188,10 @@ namespace CylinderShooter.Editor
             Set(sequence, "_fireball", renderer);
             go.SetActive(true);
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(ProjectPaths.PlayerDeathPrefab));
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, ProjectPaths.PlayerDeathPrefab);
+            PrefabUtility.SaveAsPrefabAsset(go, ProjectPaths.PlayerDeathPrefab);
             Object.DestroyImmediate(go);
-            return prefab;
+            FireballSetup.AddFragments();
+            return AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.PlayerDeathPrefab);
         }
 
         private static Material LoadOrCreateFireballMaterial()
@@ -187,6 +206,7 @@ namespace CylinderShooter.Editor
             }
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(ProjectPaths.DeathBlastMaterial));
             var material = new Material(shader) { name = "Death_Blast" };
+            FireballSetup.AssignNoise(material);
             AssetDatabase.CreateAsset(material, ProjectPaths.DeathBlastMaterial);
             return material;
         }
@@ -195,7 +215,11 @@ namespace CylinderShooter.Editor
         private static GameObject LoadOrCreateGameOverPrefab()
         {
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.GameOverPrefab);
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                CompleteGameOverPrefab();
+                return existing;
+            }
             var uxml = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ProjectPaths.GameOverUxml);
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(ProjectPaths.ScreenPanel);
             if (uxml == null || panel == null)
@@ -214,9 +238,23 @@ namespace CylinderShooter.Editor
             Set(screen, "_input", input);
             go.SetActive(true);
             ProjectPaths.EnsureFolder(ProjectPaths.FolderOf(ProjectPaths.GameOverPrefab));
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, ProjectPaths.GameOverPrefab);
+            PrefabUtility.SaveAsPrefabAsset(go, ProjectPaths.GameOverPrefab);
             Object.DestroyImmediate(go);
-            return prefab;
+            CompleteGameOverPrefab();
+            return AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.GameOverPrefab);
+        }
+
+        /// <summary>Gives the game over prefab its timing and its camera move. Fills in only what is empty.</summary>
+        internal static void CompleteGameOverPrefab()
+        {
+            using var editing = new PrefabUtility.EditPrefabContentsScope(ProjectPaths.GameOverPrefab);
+            var screen = editing.prefabContentsRoot.GetComponent<GameOverScreen>();
+            if (!screen.TryGetComponent<GameOverCamera>(out var move)) move = screen.gameObject.AddComponent<GameOverCamera>();
+            var so = new SerializedObject(screen);
+            if (so.FindProperty("_profile").objectReferenceValue == null)
+                so.FindProperty("_profile").objectReferenceValue = LoadOrCreate<GameOverProfile>(ProjectPaths.GameOverProfile);
+            if (so.FindProperty("_camera").objectReferenceValue == null) so.FindProperty("_camera").objectReferenceValue = move;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Set(Object target, string field, Object value)

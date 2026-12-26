@@ -13,8 +13,6 @@ namespace CylinderShooter.Core
         float TurnTime { get; }
         float BoostSpeedMultiplier { get; }
         float BoostThrustMultiplier { get; }
-        float BoostDuration { get; }
-        float BoostCooldown { get; }
         float BoostRecoveryDeceleration { get; }
     }
 }

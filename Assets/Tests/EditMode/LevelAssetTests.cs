@@ -48,7 +48,7 @@ namespace CylinderShooter.Tests
             CollectionAssert.IsEmpty(warnings);
             var enemies = new System.Collections.Generic.List<CylinderShooter.Enemies.EnemyDefinition>();
             level.CollectEnemies(enemies);
-            Assert.AreEqual(2, enemies.Count);
+            Assert.GreaterOrEqual(enemies.Count, 2, "Chaser and Bomber (and any enemy added since).");
             foreach (var enemy in enemies) Assert.IsNotNull(enemy.Prefab, enemy.name);
         }
 

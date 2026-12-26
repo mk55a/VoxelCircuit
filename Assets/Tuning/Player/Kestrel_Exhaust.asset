@@ -15,20 +15,23 @@ MonoBehaviour:
   _idle:
     _length: 0.35
     _width: 0.8
-    _brightness: 1.1
+    _brightness: 0.75
     _sparkRate: 0
     _lightIntensity: 0.4
   _cruise:
     _length: 0.9
     _width: 1
-    _brightness: 1.8
+    _brightness: 0.95
     _sparkRate: 12
     _lightIntensity: 1.2
   _boost:
-    _length: 2.6
-    _width: 1.35
-    _brightness: 3.2
+    _length: 2.7
+    _width: 1.5
+    _brightness: 0.95
     _sparkRate: 70
     _lightIntensity: 3.5
+  _heatSize: 1.15
+  _heatBrightness: 1.25
+  _gasSpeed: {x: 12, y: 20}
   _riseRate: 14
   _fallRate: 3.5

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Border_Field
+  m_Shader: {fileID: 4800000, guid: b014e721ba7020c4586e81b9463465cf, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _CellSize: 0.5
+    - _FilledCells: 0.22
+    - _Flicker: 5
+    - _LineHeight: 6.9
+    - _LineNearOpacity: 0.35
+    - _LineOpacity: 0.22
+    - _LineThickness: 0.07
+    - _LineViewDistance: 40
+    - _PatchOpacity: 0.8
+    - _PatchReach: 4.3
+    - _Radius: 60
+    - _Reveal: 0
+    - _ShipAngle: 0
+    m_Colors:
+    - _Color: {r: 0.8399999, g: 0.89, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -1,0 +1,136 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- The main menu: a big dial with the words of one screen round it. Every word is an arm that starts in the dial's
+         middle; Dial Menu View turns the arms, so change places and sizes in DialMenu.uss. The names (screen-..., the
+         arms, word, detail, hint-...) are used by the scene: keep them. -->
+    <Style src="DialMenu.uss" />
+    <ui:VisualElement name="menu" class="menu" picking-mode="Ignore">
+        <ui:VisualElement name="dial" class="dial" picking-mode="Ignore">
+            <ui:VisualElement name="pointer" class="pointer" picking-mode="Ignore" />
+            <ui:VisualElement name="screen-home" class="screen" picking-mode="Ignore">
+                <ui:VisualElement name="play" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="PLAY" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Arcade mode" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="ships" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="SHIPS" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Flying the Shard" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="controls" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="CONTROLS" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Keys and gamepad" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="settings" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="SETTINGS" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Screen" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="credits" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="CREDITS" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Who made this" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="exit" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="EXIT" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Close the game" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="screen-play" class="screen" picking-mode="Ignore">
+                <ui:VisualElement name="level-1" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="LEVEL 1" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Best 0" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="level-2" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="LEVEL 2" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Locked" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="level-3" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="LEVEL 3" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Locked" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="screen-ships" class="screen" picking-mode="Ignore">
+                <ui:VisualElement name="shard" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="SHARD" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Blue arrowhead" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="beetle" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="BEETLE" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Slow and heavy" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="kestrel" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="KESTREL" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="The first ship" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="screen-controls" class="screen screen--small" picking-mode="Ignore">
+                <ui:VisualElement name="move" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="MOVE" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="W A S D, or left stick" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="fire" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="FIRE" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="J and L, or LT and RT" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="boost" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="BOOST" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Space, or A" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="shockwave" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="SHOCKWAVE" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="K, or Y" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="screen-settings" class="screen" picking-mode="Ignore">
+                <ui:VisualElement name="screen" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="SCREEN" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Full screen" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="screen-credits" class="screen" picking-mode="Ignore">
+                <ui:VisualElement name="game" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="GAME" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="VoxelCircuit, made by mk55a" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="fonts" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="FONTS" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Exo 2, Barlow Condensed, Saira" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="screen-exit" class="screen" picking-mode="Ignore">
+                <ui:VisualElement name="stay" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="STAY" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Back to the menu" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="leave" class="arm" picking-mode="Ignore">
+                    <ui:Label name="word" text="LEAVE" class="word" picking-mode="Ignore" />
+                    <ui:Label name="detail" text="Close the game" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="launch" class="screen" picking-mode="Ignore">
+                <ui:VisualElement class="arm" picking-mode="Ignore">
+                    <ui:Label name="launch-word" text="LEVEL 1" class="word word--chosen" picking-mode="Ignore" />
+                    <ui:Label text="Loading" class="detail" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="logo" picking-mode="Ignore">
+            <ui:Label text="VOXEL" class="logo-voxel" picking-mode="Ignore" />
+            <ui:Label text="CIRCUIT" class="logo-circuit" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="screen-title" text="" class="screen-title" picking-mode="Ignore" />
+        <ui:VisualElement name="hints" class="hints" picking-mode="Ignore">
+            <ui:VisualElement name="hint-back" class="hint" picking-mode="Ignore">
+                <ui:Label text="BACKSPACE" class="key" picking-mode="Ignore" />
+                <ui:Label text="BACK" class="hint-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hint-up" class="hint hint--arrow" picking-mode="Ignore">
+                <ui:VisualElement class="chevron chevron--up" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hint-down" class="hint hint--arrow" picking-mode="Ignore">
+                <ui:VisualElement class="chevron chevron--down" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hint-action" class="hint hint--action" picking-mode="Ignore">
+                <ui:Label text="ENTER" class="key" picking-mode="Ignore" />
+                <ui:Label name="action-text" text="OPEN" class="hint-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

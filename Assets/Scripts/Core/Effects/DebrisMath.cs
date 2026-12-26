@@ -16,6 +16,19 @@ namespace CylinderShooter.Core
             return CylinderSpace.Tangent(sourceAngle) * side;
         }
 
+        /// <summary>
+        /// Turns the part of a throw that goes into the arena round, so it comes toward the camera instead: debris flies
+        /// along the ring or off its front, never over the city.
+        /// </summary>
+        /// <param name="outward">Unit direction from the cylinder's axis to the piece, level.</param>
+        /// <param name="strength">Share of the speed toward the camera that is kept (0 = straight along the ring).</param>
+        public static Vector3 KeepOutOfArena(Vector3 velocity, Vector3 outward, float strength)
+        {
+            float speed = Vector3.Dot(velocity, outward);
+            // An inward throw is turned round: as strong as an outward one.
+            return velocity + outward * (Mathf.Abs(speed) * strength - speed);
+        }
+
         /// <summary>Take every Nth voxel so that at most <paramref name="maxPieces"/> pieces are emitted.</summary>
         public static int Stride(int voxelCount, int maxPieces)
         {

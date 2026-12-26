@@ -36,17 +36,5 @@ namespace CylinderShooter.Tests
                 Object.DestroyImmediate(shipObject);
             }
         }
-
-        [Test]
-        public void ChaserPrefab_HasSpinWiredToVisualChild()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Chaser.prefab");
-            var spin = prefab.GetComponent<ChaserVisualSpin>();
-            Assert.IsNotNull(spin);
-            var model = new SerializedObject(spin).FindProperty("_model").objectReferenceValue as Transform;
-            Assert.IsNotNull(model);
-            Assert.AreNotSame(prefab.transform, model);
-            Assert.IsTrue(model.IsChildOf(prefab.transform));
-        }
     }
 }

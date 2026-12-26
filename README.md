@@ -8,6 +8,8 @@ A side-view arena shooter on a wrap-around cylinder, made in Unity 6 (URP, C#). 
 
 This is an open, in-progress project. I push each feature as I finish it, so the commit history shows how it grows.
 
+**[Watch the gameplay video on YouTube](https://youtu.be/SdwX2gQ8QgM)** (about 3 minutes)
+
 ## Why I'm making this
 
 I was playing Resogun in two-player recently. It was a lot of fun, and always a challenge to beat. There's a skill you build up over repeated plays, and the difficulty shifts as you go: you can't predict how the enemies will move, but you can sense the intensity building, through the music and everything else happening on screen.

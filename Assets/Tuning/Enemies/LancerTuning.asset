@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f50f29d2ae43e54eb14d4a567ba86f5, type: 3}
+  m_Name: LancerTuning
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.LancerTuning
+  _hitRadius: 1
+  _health: 3
+  _heightAboveDeck: 1.026
+  _wakeRange: 30
+  _warningDuration: 1
+  _blinkRateStart: 5
+  _blinkRateEnd: 16
+  _beamHalfWidth: 0.25
+  _growDuration: 0.12
+  _muzzleHeight: 0.25
+  _reachAboveLimit: 0.9

@@ -12,7 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15f075e352a8493888c1d72651d69681, type: 3}
   m_Name: ChaserTuning
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.ChaserTuning
-  _speed: 7
-  _turnSpeed: 100
+  _speed: 8.2
   _hitRadius: 1
   _health: 1

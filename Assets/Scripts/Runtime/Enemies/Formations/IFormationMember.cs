@@ -27,5 +27,8 @@ namespace CylinderShooter.Formations
         /// called once when it deactivates (killed or cleared) so the pool can take it back.
         /// </summary>
         void PrepareSpawn(ShipController target, FormationMotion formation, int slot, Action<IFormationMember> onReturned);
+
+        /// <summary>After PrepareSpawn: which way it will face when it wakes up, so it can be shown forming that way.</summary>
+        Quaternion SpawnRotation { get; }
     }
 }

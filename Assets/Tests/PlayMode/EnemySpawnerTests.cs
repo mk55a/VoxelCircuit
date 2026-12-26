@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using CylinderShooter.Cam;
 using CylinderShooter.Core;
 using CylinderShooter.Enemies;
 using CylinderShooter.Formations;
@@ -118,6 +119,137 @@ namespace CylinderShooter.Tests
                 Assert.Less(camera.WorldToViewportPoint(chaser.Position).x, 0f, "Entering from the left, off-screen.");
         }
 
+        /// <summary>During a boost the view is wider. Groups must not go looking for a hidden place far round the ring.</summary>
+        [UnityTest]
+        public IEnumerator Spawn_DuringABoost_StaysJustOffTheNormalScreen()
+        {
+            _camera.SetActive(false);
+            var boost = _camera.AddComponent<FovBoostEffect>();
+            Set(boost, "_targetSource", _ship);
+            _camera.SetActive(true);
+            Set(_spawner, "_fovBoost", boost);
+            yield return null;
+            _camera.GetComponent<Camera>().fieldOfView = 62f;
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(), new AllowAll()).Status);
+            Assert.That(NearestMetres(), Is.InRange(18f, 22f));
+        }
+
+        [Test]
+        public void LongGroups_HaveTheirNearestMemberJustOffScreen_OnBothSides([Values(-1, 1)] int side)
+        {
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(20, null, side), new AllowAll()).Status);
+            Assert.That(NearestMetres(), Is.InRange(18f, 22f));
+        }
+
+        [Test]
+        public void WhenThereIsNoRoomNearby_TheGroupWaits_InsteadOfAppearingFarAway()
+        {
+            int spawned = 0;
+            while (spawned < 60 && _spawner.TrySpawn(Request(20), new AllowAll()).Status == SpawnStatus.Spawned) spawned++;
+            Assert.That(spawned, Is.InRange(2, 59), "Several fit above each other, then the side is full.");
+            Assert.AreEqual(SpawnStatus.NoRoom, _spawner.TrySpawn(Request(20), new AllowAll()).Status);
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(20, null, 1), new AllowAll()).Status, "The other side is free.");
+        }
+
+        [UnityTest]
+        public IEnumerator Enemies_FormFirst_HarmlessAndStill_ThenWakeUpTogether()
+        {
+            var hazards = ServiceLocator.Get<ContactHazardRegistry>();
+            UseSpawnIn(duration: 0.3f);
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(), new AllowAll()).Status);
+            yield return null;
+            Assert.AreEqual(3, _spawner.FormingCount);
+            Assert.AreEqual(3, _pool.AliveOf(_enemy), "They count for the limits.");
+            Assert.AreEqual(3, new HazardBattlefield(hazards, _spawner).AliveEnemies, "And for a stage that waits for a clear.");
+            Assert.AreEqual(0, hazards.Hazards.Count, "Nothing to hit or be hit by.");
+            Assert.AreEqual(0, ServiceLocator.Get<ITargetRegistry>().Targets.Count);
+            var effects = _spawner.GetComponentsInChildren<CylinderShooter.Effects.SpawnInEffect>();
+            Assert.AreEqual(3, effects.Length);
+            Vector3 place = effects[0].transform.position;
+            Quaternion rotation = effects[0].transform.rotation;
+
+            for (float t = 0f; t < 2f && _spawner.FormingCount > 0; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(3, hazards.Hazards.Count);
+            Assert.AreEqual(3, _pool.AliveOf(_enemy), "Counted once.");
+            Assert.AreEqual(0, _spawner.GetComponentsInChildren<CylinderShooter.Effects.SpawnInEffect>().Length);
+            float nearest = float.MaxValue, turned = float.MaxValue;
+            foreach (var chaser in _pool.GetComponentsInChildren<Chaser>())
+            {
+                nearest = Mathf.Min(nearest, Vector3.Distance(place, chaser.Position));
+                turned = Mathf.Min(turned, Quaternion.Angle(rotation, chaser.transform.rotation));
+            }
+            Assert.Less(nearest, 1f, "It wakes up where it formed.");
+            Assert.Less(turned, 3f, "Facing the same way.");
+        }
+
+        /// <summary>A ship at full speed flies about 20 m while a group forms: it must not have passed it by then.</summary>
+        [Test]
+        public void Groups_AreFurtherAheadOfAFlyingShip_ByWhatItFliesWhileTheyForm([Values(-1, 1)] int side)
+        {
+            UseSpawnIn(duration: 0.9f);                 // + 2 x 0.05 s between members = 1 s
+            var motor = Get(_ship, "_motor");
+            typeof(ShipMotor).GetProperty(nameof(ShipMotor.Velocity)).SetValue(motor, new Vector2(10f * side, 0f));
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(3, null, side), new AllowAll()).Status);
+            Assert.That(NearestFormingMetres(), Is.InRange(28f, 32f), "ahead: 10 m further than the screen edge");
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(3, null, -side), new AllowAll()).Status);
+            Assert.That(NearestFormingMetres(), Is.InRange(14.5f, 16f), "behind: as close as allowed");
+        }
+
+        private float NearestFormingMetres()
+        {
+            float nearest = float.MaxValue;
+            foreach (var effect in _spawner.GetComponentsInChildren<CylinderShooter.Effects.SpawnInEffect>())
+            {
+                Vector3 p = effect.transform.position;
+                nearest = Mathf.Min(nearest, Mathf.Abs(CylinderSpace.ShortestDelta(_ship.Position.Angle, Mathf.Atan2(p.x, p.z))) * 60f);
+            }
+            return nearest;
+        }
+
+        [UnityTest]
+        public IEnumerator ClearingTheArena_RemovesFormingEnemiesToo()
+        {
+            var hazards = ServiceLocator.Get<ContactHazardRegistry>();
+            UseSpawnIn(duration: 5f);
+            _spawner.TrySpawn(Request(), new AllowAll());
+            yield return null;
+            var field = new HazardBattlefield(hazards, _spawner);
+            field.RemoveAllEnemies();
+            Assert.AreEqual(0, field.AliveEnemies);
+            Assert.AreEqual(0, _pool.TotalAlive);
+            Assert.AreEqual(0, _spawner.ActiveFormations);
+            _spawner.TrySpawn(Request(), new AllowAll());
+            Assert.AreEqual(3, _pool.AliveOf(_enemy), "They can be used again.");
+        }
+
+        private void UseSpawnIn(float duration)
+        {
+            var effect = Track(new GameObject("Effect", typeof(MeshFilter), typeof(MeshRenderer),
+                typeof(CylinderShooter.Effects.SpawnInEffect)));
+            effect.SetActive(false);
+            var profile = Make<CylinderShooter.Effects.SpawnInProfile>();
+            Set(profile, "_prefab", effect.GetComponent<CylinderShooter.Effects.SpawnInEffect>());
+            Set(profile, "_duration", duration);
+            Set(profile, "_formationMemberDuration", duration);
+            Set(profile, "_formationInterval", 0.05f);
+            Set(profile, "_formationMaxTime", 10f);
+            Set(profile, "_prewarm", 3);
+            Set(Get(_spawner, "_placement"), "_spawnIn", profile);
+            var mesh = new Mesh();
+            _objects.Add(mesh);
+            Set(_enemy, "_spawnInMesh", mesh);
+            typeof(EnemySpawner).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_spawner, null);
+        }
+
+        private float NearestMetres()
+        {
+            float nearest = float.MaxValue;
+            foreach (var chaser in _pool.GetComponentsInChildren<Chaser>())
+                nearest = Mathf.Min(nearest, Mathf.Abs(CylinderSpace.ShortestDelta(_ship.Position.Angle,
+                    chaser.ContactPosition.Angle)) * 60f);
+            return nearest;
+        }
+
         [UnityTest]
         public IEnumerator KilledEnemies_GoBackToThePool_AndAreReused()
         {
@@ -172,16 +304,93 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
+        public void DeckMountedEnemies_StandOnTheRing_WhateverLaneIsAsked()
+        {
+            var lancer = MakeLancer(out var standing);
+            var request = new SpawnRequest(lancer, standing, 1, new EnemyEntryOption(EntryStyle.AtDistance, 45f), 4f, 1);
+            Assert.AreEqual(SpawnStatus.Invalid, _spawner.TrySpawn(request, new AllowAll()).Status,
+                "Without the arena border there is no deck to stand on.");
+
+            Set(Get(_spawner, "_placement"), "_arenaBorder", Make<CylinderShooter.Arena.ArenaBorderProfile>());
+            var outcome = _spawner.TrySpawn(request, new AllowAll());
+            Assert.AreEqual(SpawnStatus.Spawned, outcome.Status, outcome.Reason);
+            Assert.AreEqual(-5.95f, _pool.GetComponentInChildren<Lancer>().ContactPosition.Height, 1e-3f,
+                "The deck is 1 m below the ship's lowest height and the model's centre 1.05 m above the deck.");
+        }
+
+        [Test]
+        public void EnemiesThatCanHang_GoUnderABeacon_WhenTheUpperLaneIsAsked()
+        {
+            var border = Make<CylinderShooter.Arena.ArenaBorderProfile>();
+            Set(Get(_spawner, "_placement"), "_arenaBorder", border);
+            var spitter = MakeMounted<Spitter>(Make<SpitterTuning>(), out var standing);
+            Set(Get((Spitter)spitter.Prefab, "_tuning"), "_shot", Make<CylinderShooter.Combat.EnemyShotProfile>());
+            ServiceLocator.Register<CylinderShooter.Combat.IEnemyShotPool>(new NoShots());
+            float beaconStep = CylinderSpace.TwoPi / border.BeaconCount;
+
+            foreach (int side in new[] { 1, -1 })
+            {
+                var request = new SpawnRequest(spitter, standing, 1, new EnemyEntryOption(EntryStyle.AtDistance, 35f), 4f, side);
+                var outcome = _spawner.TrySpawn(request, new AllowAll());
+                Assert.AreEqual(SpawnStatus.Spawned, outcome.Status, outcome.Reason);
+            }
+            var hanging = _pool.GetComponentsInChildren<Spitter>();
+            Assert.AreEqual(2, hanging.Length);
+            foreach (var one in hanging)
+            {
+                Assert.IsTrue(one.IsHanging);
+                Assert.AreEqual(6f, one.ContactPosition.Height, 1e-3f, "Its feet touch the beacon's underside at 6.95.");
+                float beacon = one.ContactPosition.Angle / beaconStep;
+                Assert.AreEqual(Mathf.Round(beacon), beacon, 1e-3f, "Exactly at a beacon.");
+                float metres = Mathf.Abs(CylinderSpace.ShortestDelta(0f, one.ContactPosition.Angle)) * 60f;
+                Assert.That(metres, Is.InRange(35f, 47f), "The first beacon beyond the asked distance.");
+                Assert.Less(Vector3.Dot(one.transform.up, Vector3.up), -0.99f, "Upside down.");
+            }
+
+            var low = new SpawnRequest(spitter, standing, 1, new EnemyEntryOption(EntryStyle.AtDistance, 80f), 0f, 1);
+            Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(low, new AllowAll()).Status);
+            Assert.AreEqual(1, System.Array.FindAll(_pool.GetComponentsInChildren<Spitter>(), s => !s.IsHanging).Length,
+                "The middle and lower lanes put it on the ring.");
+        }
+
+        private sealed class NoShots : CylinderShooter.Combat.IEnemyShotPool
+        {
+            public CylinderShooter.Combat.EnemyShot Get() => null;
+        }
+
+        private EnemyDefinition MakeLancer(out EnemyFormationOption standing) =>
+            MakeMounted<Lancer>(Make<LancerTuning>(), out standing);
+
+        private EnemyDefinition MakeMounted<T>(ScriptableObject tuning, out EnemyFormationOption standing)
+            where T : MountedEnemy
+        {
+            // Only has to be there: these tests never read the player's life.
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("PlayerLife requires"));
+            _ship.gameObject.AddComponent<PlayerLife>();
+            var prefabObject = Track(new GameObject("Mounted prefab"));
+            prefabObject.SetActive(false);
+            var prefab = prefabObject.AddComponent<T>();
+            Set(prefab, "_tuning", tuning);
+            var formation = Make<FormationDefinition>();
+            Set(formation, "_shape", FormationShape.HorizontalLine);
+            Set(formation, "_speed", 0f);
+            var enemy = Make<EnemyDefinition>();
+            Set(enemy, "_prefab", prefab);
+            standing = new EnemyFormationOption(formation, 1, 1);
+            return enemy;
+        }
+
+        [Test]
         public void GroupsKeepTheirSpacing()
         {
             var far = new EnemyEntryOption(EntryStyle.AtDistance, 120f);
             _spawner.TrySpawn(Request(3, far, 1), new AllowAll());
             Assert.AreEqual(SpawnStatus.Spawned, _spawner.TrySpawn(Request(3, far, 1), new AllowAll()).Status);
-            var centres = new List<float>();
-            foreach (var chaser in _pool.GetComponentsInChildren<Chaser>())
-                centres.Add(Mathf.Atan2(chaser.transform.position.x, chaser.transform.position.z));
-            centres.Sort();
-            Assert.Greater((centres[centres.Count - 1] - centres[0]) * 60f, 12f, "the second group moved past the first");
+            var all = _pool.GetComponentsInChildren<Chaser>();
+            Assert.AreEqual(6, all.Length);
+            for (int i = 0; i < all.Length; i++)
+                for (int j = i + 1; j < all.Length; j++)
+                    Assert.Greater(Vector3.Distance(all[i].Position, all[j].Position), 1.5f, "No two on top of each other.");
         }
 
         private T Make<T>() where T : ScriptableObject

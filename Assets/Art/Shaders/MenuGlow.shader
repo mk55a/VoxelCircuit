@@ -1,6 +1,12 @@
+<<<<<<< HEAD
 // A soft light behind the main menu's voxel helix: a quad facing the camera, glowing in the middle and fading to
 // nothing at its edges. Added as light (no sorting problems, never darkens), so it brightens the helix's surroundings
 // without hiding anything. The cubes in front of it are opaque, so they draw over it.
+=======
+// A soft round light, used for the engine of the ship in the main menu: a quad that glows in the middle and fades to
+// nothing at its edges. Added as light (no sorting problems, never darkens), so it brightens what is behind it
+// without hiding anything.
+>>>>>>> juice
 Shader "VoxelCircuit/Menu Glow"
 {
     Properties

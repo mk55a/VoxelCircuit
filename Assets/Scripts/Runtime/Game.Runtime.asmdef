@@ -3,7 +3,8 @@
     "rootNamespace": "CylinderShooter",
     "references": [
         "Game.Core",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Burst"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

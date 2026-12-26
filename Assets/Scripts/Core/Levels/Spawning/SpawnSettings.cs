@@ -90,6 +90,9 @@ namespace CylinderShooter.Core
         /// <summary>+1 heading screen-right, -1 heading screen-left.</summary>
         float FacingSign { get; }
 
+        /// <summary>False between losing a ship and flying the next one.</summary>
+        bool IsPresent { get; }
+
         /// <summary>The player lost a life.</summary>
         event Action Hit;
     }

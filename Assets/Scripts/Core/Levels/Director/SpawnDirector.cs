@@ -8,6 +8,8 @@ namespace CylinderShooter.Core
     {
         /// <summary>No stage is running.</summary>
         Idle,
+        /// <summary>The player has no ship right now: nothing spawns and nothing is saved up.</summary>
+        PlayerGone,
         /// <summary>The stage's time is up and it waits for a clear: no more buying.</summary>
         StoppedBuying,
         /// <summary>No enemy is switched on with a weight, formations and a cost in this level.</summary>
@@ -113,6 +115,12 @@ namespace CylinderShooter.Core
                 State = DirectorState.Idle;
                 return;
             }
+            // Not even saving: otherwise the new ship would be met by everything that was held back.
+            if (_player != null && !_player.IsPresent)
+            {
+                State = DirectorState.PlayerGone;
+                return;
+            }
             var stage = stageRunner.Settings;
             _cooldownLeft -= deltaTime;
             if (!FreezeCredits) _wallet.Earn(EarnRate * deltaTime, stage.CreditCap);
@@ -177,7 +185,7 @@ namespace CylinderShooter.Core
             int lane = _player != null ? _lanes.LaneOf(_player.Height) : 1;
             int side = _random.Value() < 0.5f ? 1 : -1;
             var request = new SpawnRequest(enemy, formation, count, null, _lanes.CenterOf(lane), side);
-            _gate.SetContext(stage, false);
+            _gate.SetContext(stage, ignoreStageList);
             var outcome = _spawner.TrySpawn(request, _gate);
             _gate.ClearContext();
             LastProblem = outcome.Status == SpawnStatus.Spawned ? null : $"{enemy.DisplayName}: {outcome.Reason}";
@@ -249,7 +257,7 @@ namespace CylinderShooter.Core
             {
                 case SpawnStatus.Spawned:
                     if (!free) _wallet.Spend(Plan.Cost);
-                    _planner.Remember(Plan, _now);
+                    _planner.Remember(Plan, _now, _level.SideMemory);
                     _cooldownLeft = stage.Cooldown;
                     State = DirectorState.Spawned;
                     LastProblem = null;

@@ -17,3 +17,9 @@ MonoBehaviour:
     _cost: 1
   - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
     _cost: 2
+  - _enemy: {fileID: 11400000, guid: 36f886bce876ae24b92a388b678ce8a7, type: 2}
+    _cost: 6
+  - _enemy: {fileID: 11400000, guid: 822fc65f887256a43b07192729087a44, type: 2}
+    _cost: 3
+  - _enemy: {fileID: 11400000, guid: 1ef9bc9193987544cb7e3a91454f8b1f, type: 2}
+    _cost: 4

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CylinderShooter.Enemies
 {
-    public sealed class Drifter : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IBlastTarget
+    public sealed class Drifter : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IBlastTarget, IRamTarget
     {
         [Header("Configuration")]
         [SerializeField] private DrifterTuning _tuning;
@@ -91,6 +91,12 @@ namespace CylinderShooter.Enemies
             {
                 DestroyInPlay(DestructionCause.Contact);
             }
+        }
+
+        /// <summary>Rammed by the boosting ship.</summary>
+        public void DestroyByRam()
+        {
+            if (IsAlive) DestroyInPlay(DestructionCause.Ram);
         }
 
         public void DestroyByBlast()

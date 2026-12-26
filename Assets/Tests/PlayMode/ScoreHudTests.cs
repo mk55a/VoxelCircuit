@@ -27,6 +27,7 @@ namespace CylinderShooter.Tests
         {
             public float Height => 0f;
             public float FacingSign => 1f;
+            public bool IsPresent => true;
             public event Action Hit;
             public void GetHit() => Hit?.Invoke();
         }

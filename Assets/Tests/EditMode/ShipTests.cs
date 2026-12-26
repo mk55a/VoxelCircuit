@@ -17,8 +17,6 @@ namespace CylinderShooter.Tests
             public float TurnTime => 0.15f;
             public float BoostSpeedMultiplier => 1.8f;
             public float BoostThrustMultiplier => 2f;
-            public float BoostDuration => 0.5f;
-            public float BoostCooldown => 2f;
             public float BoostRecoveryDeceleration => 30f;
         }
 
@@ -82,50 +80,13 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
-        public void Boost_RespectsDurationAndCooldown()
+        public void Facing_SettlesTheWayItWasMostlyFacing()
         {
-            var boost = new BoostAbility(new Tuning());
-            Assert.IsTrue(boost.TryActivate());
-            Assert.IsFalse(boost.TryActivate());
-            for (int i = 0; i < 31; i++) boost.Tick(Dt);
-            Assert.IsFalse(boost.IsActive);
-            Assert.IsFalse(boost.IsReady);
-            for (int i = 0; i < 125; i++) boost.Tick(Dt);
-            Assert.IsTrue(boost.IsReady);
-        }
-
-        [Test]
-        public void Boost_InterruptStartsFullCooldownAndPreservesExistingCooldown()
-        {
-            var boost = new BoostAbility(new Tuning());
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(0.1f);
-            boost.Interrupt();
-            Assert.IsFalse(boost.IsActive);
-            Assert.AreEqual(2f, boost.CooldownRemaining, 0.0001f);
-            boost.Tick(0.5f);
-            boost.Interrupt();
-            Assert.AreEqual(1.5f, boost.CooldownRemaining, 0.0001f);
-        }
-
-        [Test]
-        public void Boost_ProgressTracksActiveDurationAndResets()
-        {
-            var boost = new BoostAbility(new Tuning());
-            Assert.AreEqual(0f, boost.ActiveProgress);
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(0.125f);
-            Assert.AreEqual(0.25f, boost.ActiveProgress, 0.0001f);
-            boost.Tick(0.125f);
-            Assert.AreEqual(0.5f, boost.ActiveProgress, 0.0001f);
-            boost.Tick(0.25f);
-            Assert.IsFalse(boost.IsActive);
-            Assert.AreEqual(0f, boost.ActiveProgress);
-            boost.Tick(2f);
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(0.125f);
-            boost.Interrupt();
-            Assert.AreEqual(0f, boost.ActiveProgress);
+            var facing = new ShipFacing();
+            for (int i = 0; i < 6; i++) facing.Update(-1f, 0.15f, Dt);
+            Assert.That(facing.Value, Is.InRange(-0.99f, -0.01f), "halfway through the turn");
+            facing.Settle();
+            Assert.AreEqual(-1f, facing.Value);
         }
     }
 }

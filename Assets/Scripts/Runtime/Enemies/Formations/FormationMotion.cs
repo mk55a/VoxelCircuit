@@ -57,6 +57,14 @@ namespace CylinderShooter.Formations
         public CylinderPosition Center => _center;
         public int Count => _count;
 
+        /// <summary>Metres from the centre to the outermost member's centre, along the ring.</summary>
+        public float HalfWidth => _shape == FormationShape.VerticalLine ? 0f
+            : ((_shape == FormationShape.Grid ? System.Math.Min(_columns, _count) : _count) - 1) * 0.5f * _horizontalSpacing;
+
+        /// <summary>Metres from the centre to the outermost member's centre, up or down, with the wave's swing.</summary>
+        public float HalfHeight => _shape == FormationShape.VerticalLine ? (_count - 1) * 0.5f * _verticalSpacing
+            : _shape == FormationShape.Grid ? (_rows - 1) * 0.5f * _verticalSpacing : _amplitude;
+
         public void SetCenter(CylinderPosition center)
         {
             _center = center;

@@ -13,5 +13,8 @@ namespace CylinderShooter
         float BoostSpeed { get; }
 
         bool IsBoosting { get; }
+
+        /// <summary>How far the boost has built up, 0 to 1. An engine without a build-up says 0.</summary>
+        float BoostHeat { get; }
     }
 }

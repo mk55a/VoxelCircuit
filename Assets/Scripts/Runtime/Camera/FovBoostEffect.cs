@@ -13,6 +13,8 @@ namespace CylinderShooter.Cam
         Camera _camera;
         float _baseFov;
         bool _boosting;
+        /// <summary>The view when not boosting.</summary>
+        public float NormalFieldOfView => _baseFov > 0f ? _baseFov : GetComponent<Camera>().fieldOfView;
         public float MaximumFieldOfView => _baseFov + Mathf.Max(0f, _boostFovAdd);
 
         void Awake()

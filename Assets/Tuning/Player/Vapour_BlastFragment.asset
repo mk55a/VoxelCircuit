@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99b5c35c982f444b89795daf837dbe5c, type: 3}
+  m_Name: Vapour_BlastFragment
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Effects.VapourProfile
+  _lifetime: 0.42
+  _spacing: 0.3
+  _ejectSpeed: 0
+  _turbulence: 1.8
+  _drag: 3
+  _startWidth: 1.05
+  _endWidth: 0.4
+  _coldStrength: 0.55

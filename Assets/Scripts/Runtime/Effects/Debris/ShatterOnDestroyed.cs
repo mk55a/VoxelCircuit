@@ -35,6 +35,9 @@ namespace CylinderShooter.Effects
             _destructible.Destroyed += HandleDestroyed;
         }
 
+        /// <summary>Breaks into the cubes of another model. Only before this component's Awake.</summary>
+        internal void UseVoxels(TextAsset voxelData) => _voxelData = voxelData;
+
         private void OnDestroy()
         {
             if (_destructible != null) _destructible.Destroyed -= HandleDestroyed;
@@ -47,7 +50,9 @@ namespace CylinderShooter.Effects
             Vector3 push = destruction.HasInstigator
                 ? DebrisMath.AwayAlongSurface(destruction.InstigatorAngle, destruction.Position.Angle)
                 : Vector3.zero;
-            debris.Emit(_shape, _model, push, _profile);
+            float force = destruction.Cause == DestructionCause.Ram ? _profile.RamForce
+                : destruction.Cause == DestructionCause.Shot ? _profile.ShotForce : 1f;
+            debris.Emit(_shape, _model, push, _profile, force);
         }
     }
 }

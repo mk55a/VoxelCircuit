@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7026176393008013224}
   - component: {fileID: 706125347261834369}
   - component: {fileID: 8425893663979687823}
+  - component: {fileID: 6633628404756089112}
   m_Layer: 0
   m_Name: GameOver
   m_TagString: Untagged
@@ -84,3 +85,19 @@ MonoBehaviour:
   _death: {fileID: 0}
   _input: {fileID: 706125347261834369}
   _menuScene: MainMenuScene
+  _profile: {fileID: 11400000, guid: 3b1c9bbb56127974ba8e5c10287fe34a, type: 2}
+  _camera: {fileID: 6633628404756089112}
+  _hud: {fileID: 0}
+--- !u!114 &6633628404756089112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6680788778408275209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38debced552733940850b531af888189, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.GameOver.GameOverCamera
+  _camera: {fileID: 0}

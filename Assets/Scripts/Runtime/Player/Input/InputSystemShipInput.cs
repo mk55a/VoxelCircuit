@@ -26,6 +26,8 @@ namespace CylinderShooter.Ship
 
         public Vector2 Move => Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
 
+        public bool BoostHeld => _boost.IsPressed();
+
         public bool ConsumeBoost()
         {
             bool pressed = _boostQueued;

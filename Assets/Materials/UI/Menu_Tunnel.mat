@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Menu_Tunnel
+  m_Shader: {fileID: 4800000, guid: c25763c83e0dade40b6a11255b99a460, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AccentShare: 0.04
+    - _BrightShare: 0.11
+    - _Distance: 10
+    - _Missing: 0.35
+    - _Radius: 4.72
+    - _Rings: 18
+    - _Spacing: 0.42
+    - _Streak: 0
+    - _StreakLength: 8
+    - _Travel: 0
+    - _Turn: 0
+    m_Colors:
+    - _Accent: {r: 0.839, g: 0.14099997, b: 0.4699999, a: 1}
+    - _Bright: {r: 0.43499997, g: 0.89, b: 1, a: 1}
+    - _DarkA: {r: 0.16499996, g: 0.22699997, b: 0.41999996, a: 1}
+    - _DarkB: {r: 0.19999996, g: 0.14899996, b: 0.35299996, a: 1}
+    - _Fog: {r: 0.17299995, g: 0.13699996, b: 0.31399998, a: 1}
+    - _Size: {r: 0.42, g: 0.14, b: 0.7, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

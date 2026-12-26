@@ -18,7 +18,7 @@ namespace CylinderShooter.Editor
     /// </summary>
     public static class DirectorSpawnSetup
     {
-        private const string Folder = ProjectPaths.DirectorFolder + "/SpawnTest";
+        private const string Folder = ProjectPaths.SpawnTestFolder;
         public const string PlacementPath = ProjectPaths.DirectorFolder + "/SpawnPlacement.asset";
         public const string SpawnTestLevelPath = Folder + "/Level_SpawnTest.asset";
         public const string SpawnTestCostsPath = Folder + "/Costs_SpawnTest.asset";
@@ -83,6 +83,7 @@ namespace CylinderShooter.Editor
         /// <summary>
         /// Creates the spawn test level, or resets it to these starting values if it exists. The assets keep their
         /// identity, so the Level Manager's 'Level' field stays set. Starting values are guesses to tune by playing.
+        /// Enemies added later (e.g. the Lancer) are removed; run their own setup menu again to put them back.
         /// </summary>
         [MenuItem("Cylinder Shooter/Director/Create Or Reset Spawn Test Level")]
         public static void CreateSpawnTestLevel()

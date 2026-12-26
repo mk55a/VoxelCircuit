@@ -22,18 +22,13 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _Noise:
+        m_Texture: {fileID: 11700000, guid: 8d730af52284e304e95c66edf3c89502, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats:
-    - _Bands: 4
-    - _Displace: 0.28
-    - _Fade: 0
-    - _FlowSpeed: 1.5
-    - _Heat: 1
-    - _NoiseScale: 1.6
-    - _Seed: 0
-    m_Colors:
-    - _CoreColor: {r: 1.5, g: 1.1, b: 0.25, a: 1}
-    - _RimColor: {r: 1.2, g: 0.38, b: 0.04, a: 1}
+    m_Floats: []
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

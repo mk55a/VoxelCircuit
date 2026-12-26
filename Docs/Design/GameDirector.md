@@ -1,8 +1,8 @@
 # Game Director: design
 
-Status: **version 4.1, built** (2026-11-27), not yet playtested. Open decisions are in section 12.
-Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4). The reasons behind each change are
-in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 20 to 23).
+Status: **version 4.3, built** (2026-12-24: it waits while the player has no ship; section 4), not yet playtested. Open decisions are in section 12.
+Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1, v4.2). The reasons behind each change are
+in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 20 to 23, 26 and 27).
 
 **The idea in one sentence:** the designer sets *how much pressure* a stage puts on the player and *which enemies* it may
 use; the director decides *what, how many, where and when*, by itself, while the game runs.
@@ -58,7 +58,8 @@ A formation's own *Count* is ignored here; the director picks the count. A grid 
 | Variety dip / recovery | After a pick, its chance × dip, recovering over this many seconds | 0.3, 8 s |
 | Group size spread | How far a group's size may stray from the stage's Group Size, at random | 0.2 |
 | Lane memory | Seconds of the player's lane history that count | 8 s |
-| Pincer window | Seconds a lane keeps the side its last group came from | 6 s |
+| Pincer window | Without pincers: seconds after a group entered a lane in which the other side uses another lane | 6 s |
+| Side balance / memory | How often a group comes from the side that has had less lately; how long groups count | 0.85, 12 s |
 | Streak kills / window / bonus | Recent kills that count as hot; how fast they fade; credit rate × bonus while hot | 20, 8 s, ×1.5 |
 
 ### On each stage (`StageDefinition`)
@@ -106,8 +107,9 @@ Every frame of a stage:
      formation = weighted pick from the enemy's formations (with variety)
      count     = between min and max, pushed by Group Size ± spread, kept under every limit and the credit cap
      entry     = weighted pick from the enemy's entries
-     lane      = the player's favourite lane (chance = Lane focus), otherwise a random lane
-     side      = from Sides; but if that lane was just entered from one side and pincers aren't allowed, the same side
+     side      = from Sides; for Either, mostly the side that has had less lately (Side balance)
+     lane      = the player's favourite lane (chance = Lane focus), otherwise a random lane; but if it was just entered
+                 from the other side and pincers aren't allowed, the nearest lane that wasn't
 3. plan older than Patience? buy a smaller group that is affordable and fits, or forget it and plan again
 4. can't afford it → saving.   cooldown running → wait.   a limit reached → wait for room.
 5. ask the gate, then the spawner. Spawned: pay, remember the pick and the lane's side, start the cooldown.
@@ -118,6 +120,9 @@ size *small* gives a steady trickle; *big* gives calm, then a burst. Patience ke
 
 **Credits while full:** they keep coming in, up to the cap, so clearing a crowd can be followed straight away by a group.
 **Between stages:** each stage starts with its own Starting credits. **Enemies alive at a stage change** stay.
+
+**No player, no spending.** Between losing a ship and flying the next one (5 s) the director stands still: no spawning, no
+saving, and the cooldown waits. The stage's clock keeps running.
 
 **Patience is not a cooldown.** The cooldown is a deliberate pause *after* a group. Patience is how long the director is
 willing to *save* for one group before settling for something smaller.
@@ -132,12 +137,15 @@ Everything is relative to the player and worked out at runtime.
   The player's favourite lane comes from where they spent time recently (`LaneTracker`, fading over *Lane memory*). A
   stage with high Lane focus crowds that lane, which pushes the player out of it.
 - **Side:** screen-left or screen-right of the player. *Ahead* follows the ship's heading.
-- **A way out:** when pincers aren't allowed, a lane that a group just entered from the left keeps getting its groups from
-  the left for *Pincer window* seconds, so the other side of that lane stays open. A peak can allow pincers on purpose.
-- **Entry:** *Just off-screen* searches outward from the screen edge on that side for the first hidden place (as before).
+- **A way out:** when pincers aren't allowed, a lane that a group just entered from the left is closed
+  to groups from the right for *Pincer window* seconds: they use another lane. Both sides press; each lane has an open end. A peak can allow pincers on purpose.
+- **Entry:** *Just off-screen* puts the nearest member 1 m past the edge of the normal screen, where the ship will be when the
+  group wakes up.
   *At distance* puts the group that many metres along the ring (up to half a lap, 188 m), so the player sees it coming.
-- **Spacing:** a new group's centre keeps *Group spacing* metres (in the Spawn Placement asset, 12 m) from groups already in
-  the arena, or the spawner looks further out.
+- **Spacing:** groups never overlap (2.5 m between them). When the place is taken: another height, then up to 10 m further
+  out, then the group waits. All in the Spawn Placement asset.
+- **Materialising:** each enemy forms out of its own cubes, harmless and still. A formation builds up one enemy after
+  another (at most 2 s) and moves when the last is complete. Timing in `Tuning/Effects/SpawnIn_Enemy`.
 
 **Planned:** entering from **above or below** the arena (on screen, flying in through the top or bottom), as new entry
 styles, together with the formations work the owner wants to do next. Movement stays with the formations and enemies.
@@ -225,8 +233,8 @@ and Scripted Squads, `StageIntensityGraph`.
 
 ## 12. Open decisions (yours)
 
-1. **Death:** when the player dies mid-stage, does the director keep spending, pause, or lose its saved credits?
-   Built for now: it keeps going, and the streak ends.
+1. ~~**Death:** when the player dies mid-stage, does the director keep spending, pause, or lose its saved credits?~~
+   Decided 2026-12-24 (decision 27): it pauses and keeps its credits; the streak ends.
 2. Should the streak cool down gradually instead of ending at once on a hit?
 3. A pause between waves (for a title on the glass, a power-up)?
 4. The starting numbers in the test level are guesses. Playtesting decides them.

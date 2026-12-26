@@ -16,6 +16,19 @@ namespace CylinderShooter.Core.Scoring
 
         /// <summary>The bonus dropped back to 1.00x (keep time ran out, or the player was hit).</summary>
         event Action BonusLost;
+
+        /// <summary>Part of the bonus was spent (boosting on credit).</summary>
+        event Action BonusSpent;
+    }
+
+    /// <summary>The bonus as something to pay with.</summary>
+    public interface IBonusAccount
+    {
+        /// <summary>1.0 = no bonus.</summary>
+        double Bonus { get; }
+
+        /// <summary>Takes this much off the bonus, but never below 1.00x. False when nothing is left after it.</summary>
+        bool Spend(float amount);
     }
 
     /// <summary>Kills that can score: the enemy's kill score and why it died. The enemy pool raises these.</summary>

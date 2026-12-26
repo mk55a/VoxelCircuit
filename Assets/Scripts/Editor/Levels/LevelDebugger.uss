@@ -11,10 +11,51 @@
     display: none;
 }
 
+.section {
+    margin-top: 14px;
+    padding: 8px 10px 10px 10px;
+    background-color: rgba(255, 255, 255, 0.035);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+}
+
 .section-title {
     -unity-font-style: bold;
-    margin-top: 10px;
-    margin-bottom: 2px;
+    font-size: 13px;
+    margin-bottom: 1px;
+}
+
+.section-hint {
+    white-space: normal;
+    font-size: 11px;
+    color: rgb(150, 150, 160);
+    margin-bottom: 8px;
+}
+
+.section > .row {
+    margin-bottom: 6px;
+}
+
+.row-label {
+    width: 56px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.overview {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.overview-column {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.overview > .section {
+    margin-top: 0;
+    margin-left: 12px;
 }
 
 .status {
@@ -28,11 +69,37 @@
 }
 
 .graph {
-    height: 90px;
+    height: 232px;
     margin-top: 6px;
     background-color: rgb(32, 32, 38);
     border-width: 1px;
     border-color: rgb(70, 70, 80);
+}
+
+.graph-label {
+    position: absolute;
+    font-size: 10px;
+    margin: 0;
+    padding: 0;
+}
+
+.graph-legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 3px;
+}
+
+.graph-key {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 10px;
+}
+
+.graph-swatch {
+    width: 10px;
+    height: 10px;
+    margin-right: 3px;
 }
 
 .row {
@@ -42,7 +109,9 @@
 
 .row > Button {
     flex-grow: 1;
+    flex-basis: 0;
     min-width: 90px;
+    min-height: 24px;
 }
 
 .jump-button {

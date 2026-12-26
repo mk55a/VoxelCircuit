@@ -18,7 +18,7 @@ namespace CylinderShooter.Enemies
     /// - Rammed by the player: explodes (the crash itself costs the player a life through PlayerContact).
     /// </summary>
     public sealed class Bomber : MonoBehaviour, IDamageable, IContactHazard, IDestructible, IBlastSource,
-        IFuseSource, IFormationMember, IBlastTarget
+        IFuseSource, IFormationMember, IBlastTarget, IRamTarget
     {
         [Header("Configuration")]
         [SerializeField] private BomberTuning _tuning;
@@ -164,6 +164,12 @@ namespace CylinderShooter.Enemies
             if (IsAlive) Explode(DestructionCause.Contact);
         }
 
+        /// <summary>Rammed by the boosting ship: it goes off as if it was shot, so it takes its formation with it.</summary>
+        public void DestroyByRam()
+        {
+            if (IsAlive) Explode(DestructionCause.Ram);
+        }
+
         /// <summary>Cleared by the player's death explosion: it pops without going off (no chain, no blast).</summary>
         public void DestroyByBlast()
         {
@@ -179,7 +185,7 @@ namespace CylinderShooter.Enemies
 
         private void Explode(DestructionCause cause)
         {
-            bool causedByShot = cause == DestructionCause.Shot;
+            bool causedByShot = cause.IsKill();
             // Mark first, so a chain reaction that reaches back to this mine can't set it off twice.
             _exploding = true;
             _fuse.MarkDetonated();
@@ -222,11 +228,13 @@ namespace CylinderShooter.Enemies
             _blastHits.Clear();
         }
 
-        private void ApplyPosition()
-        {
-            transform.position = _position.ToWorld(_cylinder.Radius);
-            // A mine floats upright, side-on to the camera: its belt stays level whatever the formation does.
-            transform.rotation = Quaternion.LookRotation(-CylinderSpace.Tangent(_position.Angle), Vector3.up);
-        }
+        public Quaternion SpawnRotation => Facing(_spawnPosition.Angle);
+
+        private void ApplyPosition() =>
+            transform.SetPositionAndRotation(_position.ToWorld(_cylinder.Radius), Facing(_position.Angle));
+
+        /// <summary>A mine floats upright, side-on to the camera: its belt stays level whatever the formation does.</summary>
+        private static Quaternion Facing(float angle) =>
+            Quaternion.LookRotation(-CylinderSpace.Tangent(angle), Vector3.up);
     }
 }

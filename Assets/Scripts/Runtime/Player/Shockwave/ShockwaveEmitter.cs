@@ -19,6 +19,16 @@ namespace CylinderShooter.Combat
         private static readonly int ClipBottomId = Shader.PropertyToID("_ClipBottom");
         private static readonly int ClipTopId = Shader.PropertyToID("_ClipTop");
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int ReachUpId = Shader.PropertyToID("_ReachUp");
+        private static readonly int ReachDownId = Shader.PropertyToID("_ReachDown");
+        private static readonly int SurfaceRadiusId = Shader.PropertyToID("_SurfaceRadius");
+        private static readonly int MarginId = Shader.PropertyToID("_Margin");
+        private static readonly int SideId = Shader.PropertyToID("_Side");
+
+        // Metres of empty strip round the ring, so that the edge's glow and unevenness are never cut off.
+        private const float Margin = 1.5f;
+        // Metres outside the borders at which nothing is left of the glow and the gas.
+        private const float ClipOutside = 0.3f;
 
         [SerializeField] private ShockwaveProfile _profile;
         [Tooltip("Wave that travels screen-right (Shockwave_Band mesh). The shader bends it into the ring shape and " +
@@ -60,7 +70,18 @@ namespace CylinderShooter.Combat
             _properties = new MaterialPropertyBlock();
             _rightRenderers = _rightWave.GetComponentsInChildren<Renderer>(true);
             _leftRenderers = _leftWave.GetComponentsInChildren<Renderer>(true);
+            SetBounds();
             ShowWaves(false);
+        }
+
+        /// <summary>Tells Unity how big the shaped wave can get, so it keeps drawing the gas when the front is off screen.</summary>
+        private void SetBounds()
+        {
+            float deepestBend = Mathf.Max(_profile.CurveDepth, (Top - Bottom) * 0.5f);
+            var bounds = ShockwaveBounds.Local(deepestBend + _profile.VisualLength, Margin, _cylinder.Radius,
+                _cylinder.Radius + _profile.RadiusOffset, Top - Bottom);
+            for (int i = 0; i < _rightRenderers.Length; i++) _rightRenderers[i].localBounds = bounds;
+            for (int i = 0; i < _leftRenderers.Length; i++) _leftRenderers[i].localBounds = bounds;
         }
 
         public bool TryTrigger(CylinderPosition origin)
@@ -128,9 +149,14 @@ namespace CylinderShooter.Combat
             _properties.SetFloat(CurveDepthId, _front.CurveDepth);
             _properties.SetFloat(FrontDistanceId, _front.Distance);
             _properties.SetFloat(TrailLengthId, _profile.VisualLength);
-            _properties.SetFloat(ClipBottomId, _front.Bottom);
-            _properties.SetFloat(ClipTopId, _front.Top);
+            // The ring itself always fits between the borders; only its glow and the gas behind it are cut, just outside them.
+            _properties.SetFloat(ClipBottomId, _front.Bottom - ClipOutside);
+            _properties.SetFloat(ClipTopId, _front.Top + ClipOutside);
             _properties.SetFloat(IntensityId, _profile.GlowAt(_front.Elapsed));
+            _properties.SetFloat(ReachUpId, _front.ReachUp);
+            _properties.SetFloat(ReachDownId, _front.ReachDown);
+            _properties.SetFloat(SurfaceRadiusId, _cylinder.Radius);
+            _properties.SetFloat(MarginId, Margin);
 
             PlaceWave(_rightWave, _rightRenderers, ShockwaveFront.Right);
             PlaceWave(_leftWave, _leftRenderers, ShockwaveFront.Left);
@@ -148,9 +174,10 @@ namespace CylinderShooter.Combat
                 CylinderSpace.ToWorld(angle, _front.CenterHeight, _cylinder.Radius + _profile.RadiusOffset),
                 Quaternion.LookRotation(facing, Vector3.up));
 
-            // Height only: the shader shapes the ring and the trail in metres, and cuts it at the cylinder's top and bottom.
-            wave.transform.localScale = new Vector3(1f, _front.HalfHeight * 2f, 1f);
+            // Size and shape are worked out by the shader, in metres.
+            wave.transform.localScale = Vector3.one;
 
+            _properties.SetFloat(SideId, side);
             for (int i = 0; i < renderers.Length; i++) renderers[i].SetPropertyBlock(_properties);
         }
 

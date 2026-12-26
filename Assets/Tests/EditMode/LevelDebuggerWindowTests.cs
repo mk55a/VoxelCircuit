@@ -22,6 +22,17 @@ namespace CylinderShooter.Tests
                 root.Query<Button>().ForEach(b => { if (b.text == "Skip stage") skip = b; });
                 Assert.IsNotNull(skip);
                 Assert.IsTrue(IsInsideHidden(skip), "No level is running, so the controls must be hidden.");
+
+                var titles = new System.Collections.Generic.List<string>();
+                root.Query<Label>(className: "section-title").ForEach(l => titles.Add(l.text));
+                CollectionAssert.AreEqual(new[]
+                {
+                    "Jump to", "Director timeline", "Enemy spawning", "Stage and wave", "Run and time",
+                    "Spawn a group now", "Log"
+                }, titles, "Sections, top to bottom: Jump to sits at the top, beside the run's status.");
+                bool restartWave = false;
+                root.Query<Button>().ForEach(b => restartWave |= b.text == "Restart wave");
+                Assert.IsTrue(restartWave);
             }
             finally
             {

@@ -25,6 +25,7 @@ namespace CylinderShooter.Levels
         public event Action Hit;
 
         public float Height => _ship != null ? _ship.Height : 0f;
+        public bool IsPresent => _life == null || _life.CanControl;
         public float FacingSign => _ship != null ? _ship.FacingSign : 1f;
 
         public void Dispose()

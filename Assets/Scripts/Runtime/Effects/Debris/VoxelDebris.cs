@@ -1,5 +1,10 @@
+using CylinderShooter.Arena;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Arena;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.ParticleSystemJobs;
 
 namespace CylinderShooter.Effects
 {
@@ -21,12 +26,24 @@ namespace CylinderShooter.Effects
         [SerializeField, Min(0f)] private float _gravityMultiplier = 1.4f;
         [SerializeField, Range(0f, 5f)] private float _drag = 0.6f;
         [SerializeField] private bool _collideWithFloor = true;
-        [Tooltip("Floor height = the play area's minimum height minus this.")]
+        [Tooltip("The scene's base ring (Tuning/World/ArenaBorderProfile): debris lands only on the ring and falls past it " +
+                 "everywhere else. Empty = an endless flat floor, for scenes without a ring.")]
+        [SerializeField] private ArenaBorderProfile _border;
+        [Tooltip("Endless floor only: its height = the play area's minimum height minus this.")]
         [SerializeField] private float _floorBelowPlayArea = 1f;
         [SerializeField, Range(0f, 1f)] private float _bounce = 0.3f;
         [SerializeField, Range(0f, 1f)] private float _bounceDamping = 0.4f;
 
+        [Tooltip("Base ring only: how quickly a piece lying on the ring stops sliding, per second.")]
+        [SerializeField, Range(0f, 30f)] private float _friction = 8f;
+        [Tooltip("Base ring only: pieces that land slower than this (m/s) don't bounce any more.")]
+        [SerializeField, Range(0f, 5f)] private float _restSpeed = 0.8f;
+
         private ParticleSystem _system;
+        private RingDeck _deck;
+        private JobHandle _landing;
+        private bool _landsOnRing;
+        private float _busyUntil;
         private ParticleSystem.EmitParams _emit;
 
         public void Initialize(CylinderConfig cylinder)
@@ -39,24 +56,48 @@ namespace CylinderShooter.Effects
                 return;
             }
 
-            var go = new GameObject("Voxel Debris Particles");
-            go.transform.SetParent(transform, false);
-            _system = go.AddComponent<ParticleSystem>();
+            // On this object, because Unity only offers the ring's landing job to scripts next to the particle system.
+            if (!TryGetComponent(out _system)) _system = gameObject.AddComponent<ParticleSystem>();
             _system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             ConfigureMain();
             ConfigureMotion();
-            if (_collideWithFloor) ConfigureFloor(cylinder.MinHeight - _floorBelowPlayArea);
-            ConfigureRenderer(go.GetComponent<ParticleSystemRenderer>());
+            _landsOnRing = _collideWithFloor && _border != null;
+            if (_landsOnRing)
+                _deck = new RingDeck(cylinder.Radius, cylinder.MinHeight - _border.DeckBelowLimit, _border.Ring,
+                    Allocator.Persistent);
+            else if (_collideWithFloor) ConfigureFloor(cylinder.MinHeight - _floorBelowPlayArea);
+            ConfigureRenderer(GetComponent<ParticleSystemRenderer>());
 
             _emit = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             _system.Play();
         }
 
-        public void Emit(VoxelShape shape, Transform model, Vector3 push, DebrisProfile profile)
+        private void OnParticleUpdateJobScheduled()
+        {
+            // Don't ask the particle system anything here (not even its particle count): Unity is still scheduling its
+            // update, and reading it corrupts the system's bounds now and then.
+            if (!_landsOnRing || Time.time > _busyUntil) return;
+            _landing = new DebrisLandingJob
+            {
+                Deck = _deck,
+                Landing = new DebrisLanding(_bounce, _bounceDamping, _friction, _restSpeed),
+                DeltaTime = Time.deltaTime
+            }.Schedule(_system);
+        }
+
+        private void OnDestroy()
+        {
+            if (!_landsOnRing) return;
+            _landing.Complete();                    // it may still be reading the ring
+            _deck.Dispose();
+        }
+
+        public void Emit(VoxelShape shape, Transform model, Vector3 push, DebrisProfile profile, float burstForce = 1f)
         {
             if (_system == null || shape == null || shape.Count == 0 || model == null || profile == null) return;
 
+            _busyUntil = Mathf.Max(_busyUntil, Time.time + Mathf.Max(profile.Lifetime.x, profile.Lifetime.y) + 0.1f);
             int stride = DebrisMath.Stride(shape.Count, profile.MaxPieces);
             float size = shape.VoxelSize * DebrisMath.SizeForStride(stride) * profile.SizeMultiplier * model.lossyScale.x;
             Vector3 center = model.position;
@@ -73,11 +114,13 @@ namespace CylinderShooter.Effects
                 Vector3 outward = fromCenter.sqrMagnitude > 1e-6f ? fromCenter.normalized : Random.onUnitSphere;
 
                 _emit.position = world;
-                _emit.velocity = outward * Range(profile.BurstSpeed)
+                Vector3 velocity = outward * (Range(profile.BurstSpeed) * burstForce)
                     + push * Range(profile.PushSpeed)
                     + Vector3.up * Range(profile.UpSpeed)
                     + towardCamera * Range(profile.TowardCameraSpeed)
                     + Random.insideUnitSphere * 0.5f;
+                Vector3 awayFromCity = new Vector3(world.x, 0f, world.z).normalized;
+                _emit.velocity = DebrisMath.KeepOutOfArena(velocity, awayFromCity, profile.OffTheRing);
                 _emit.startColor = useUniform ? uniform : shape.Colors[i];
                 _emit.startSize = size;
                 _emit.startLifetime = Range(profile.Lifetime);

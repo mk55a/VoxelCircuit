@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using CylinderShooter.Core;
 using CylinderShooter.Core.Scoring;
 using UnityEngine;
@@ -8,9 +7,10 @@ using UnityEngine.UIElements;
 namespace CylinderShooter.Hud
 {
     /// <summary>
-    /// The in-game HUD: the rolling score (top right) and the bonus (top centre). The look is in UI/Hud/Hud.uxml and
-    /// Hud.uss; this only reads the score service and changes text, USS classes and the bonus's scale. Each digit is
-    /// its own label set from ten cached strings, so the rolling score builds no new strings while it counts.
+    /// The in-game HUD: ships and shockwaves (top left, <see cref="StockView"/>), the bonus (top centre,
+    /// <see cref="BonusView"/>) and the rolling score (top right). The look is in UI/Hud/Hud.uxml and Hud.uss; this only
+    /// reads the services. Each digit is its own label set from ten cached strings, so the rolling score builds no new
+    /// strings while it counts.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
@@ -21,33 +21,23 @@ namespace CylinderShooter.Hud
         public const string DigitPrefix = "digit-";
         public const string BonusName = "bonus";
         public const string LivesName = "lives";
-        private const string LivesPrefix = "LIVES x";
-
-        private const string IdleClass = "bonus--idle";
-        private const string BuildingClass = "bonus--building";
-        private const string WarningClass = "bonus--warning";
-        private const string CriticalClass = "bonus--critical";
-        private const string BlinkOffClass = "bonus--blink-off";
+        public const string LivesBoxName = "lives-box";
+        public const string LivesIconName = "lives-icon";
+        public const string WavesName = "shockwaves";
+        public const string WavesBoxName = "shockwaves-box";
+        public const string WavesIconName = "shockwaves-icon";
 
         private static readonly string[] DigitText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
-        private static readonly string[] LivesText = new string[10];
 
-        [Tooltip("How the HUD rolls, bounces and blinks (Tuning/UI/HudProfile).")]
+        [Tooltip("How the HUD rolls, grows, bounces and blinks (Tuning/UI/HudProfile).")]
         [SerializeField] private HudProfile _profile;
 
         private readonly Label[] _digits = new Label[DigitCount];
         private readonly RollingCounter _roll = new RollingCounter();
-        private readonly BounceTrain _bounce = new BounceTrain();
         private IScoreReadout _score;
-        private ILivesReadout _lives;
-        private Label _bonus;
-        private Label _livesLabel;
-        private Action<int> _onRaised;
-        private Action _onLost;
-        private Action<int> _onLivesChanged;
-        private BonusPhase _phase = (BonusPhase)(-1);
-        private bool _blinkOff;
-        private float _lastScale = 1f;
+        private VisualElement _root;
+        private BonusView _bonus;
+        private StockView _stock;
 
         void Awake()
         {
@@ -58,10 +48,10 @@ namespace CylinderShooter.Hud
 
         void Start()
         {
-            var root = GetComponent<UIDocument>().rootVisualElement;
-            _bonus = root?.Q<Label>(BonusName);
-            for (int i = 0; i < DigitCount; i++) _digits[i] = root?.Q<Label>(DigitPrefix + i);
-            if (_bonus == null || Array.IndexOf(_digits, null) >= 0)
+            _root = GetComponent<UIDocument>().rootVisualElement;
+            var bonus = _root?.Q<Label>(BonusName);
+            for (int i = 0; i < DigitCount; i++) _digits[i] = _root?.Q<Label>(DigitPrefix + i);
+            if (bonus == null || Array.IndexOf(_digits, null) >= 0)
             {
                 Debug.LogError($"{nameof(HudView)}: the UI Document needs Source Asset = UI/Hud/Hud (labels " +
                                $"'{BonusName}' and '{DigitPrefix}0' to '{DigitPrefix}{DigitCount - 1}').", this);
@@ -75,45 +65,25 @@ namespace CylinderShooter.Hud
                 enabled = false;
                 return;
             }
-            _onRaised = HandleRaised;
-            _onLost = HandleLost;
-            _score.BonusRaised += _onRaised;
-            _score.BonusLost += _onLost;
             ShowDigits(0);
-            ShowBonusText();
+            _bonus = new BonusView(bonus, _profile, _score);
 
-            // Lives are optional: a scene without a player life simply hides them.
-            _livesLabel = root.Q<Label>(LivesName);
-            if (_livesLabel != null && ServiceLocator.TryGet(out _lives))
-            {
-                _onLivesChanged = ShowLives;
-                _lives.LivesChanged += _onLivesChanged;
-                ShowLives(_lives.Lives);
-            }
-            else if (_livesLabel != null)
-            {
-                _livesLabel.style.display = DisplayStyle.None;
-            }
+            // Optional: a scene without a player life or a shockwave stock simply doesn't show them.
+            ServiceLocator.TryGet(out ILivesReadout lives);
+            ServiceLocator.TryGet(out IShockwaveReadout waves);
+            _stock = new StockView(_root, _profile, lives, waves);
         }
 
         void OnDestroy()
         {
-            if (_lives != null && _onLivesChanged != null) _lives.LivesChanged -= _onLivesChanged;
-            if (_score == null) return;
-            _score.BonusRaised -= _onRaised;
-            _score.BonusLost -= _onLost;
+            _bonus?.Dispose();
+            _stock?.Dispose();
         }
 
-        /// <summary>"LIVES x3". Strings for 0-9 lives are made once and reused.</summary>
-        private void ShowLives(int lives)
+        /// <summary>Hides the whole HUD, for example behind the game over screen.</summary>
+        public void SetVisible(bool visible)
         {
-            if (lives < 0) lives = 0;
-            if (lives >= LivesText.Length)
-            {
-                _livesLabel.text = LivesPrefix + lives;
-                return;
-            }
-            _livesLabel.text = LivesText[lives] ??= LivesPrefix + lives;
+            if (_root != null) _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         void Update()
@@ -121,32 +91,9 @@ namespace CylinderShooter.Hud
             float dt = Time.unscaledDeltaTime;
             _roll.SetTarget(_score.Score);
             if (_roll.Tick(dt, _profile.RollMinSpeed, _profile.RollCatchUp, _profile.RollStep)) ShowDigits(_roll.Shown);
-
-            ShowPhase(_score.Phase);
-
-            float scale = _bounce.Tick(dt, _profile.BounceSeconds, _profile.BounceAmount);
-            if (!Mathf.Approximately(scale, _lastScale))
-            {
-                _lastScale = scale;
-                _bonus.style.scale = new StyleScale(new Scale(new Vector3(scale, scale, 1f)));
-            }
+            _bonus.Tick(dt);
+            _stock.Tick(dt);
         }
-
-        private void HandleRaised(int steps)
-        {
-            ShowBonusText();
-            _bounce.Add(steps, _profile.StepsPerBounce);
-        }
-
-        private void HandleLost()
-        {
-            ShowBonusText();
-            _bounce.Clear();
-        }
-
-        /// <summary>Called only when the bonus changes, so the one string it builds is not made every frame.</summary>
-        private void ShowBonusText() =>
-            _bonus.text = _score.Bonus.ToString("0.00", CultureInfo.InvariantCulture) + "x";
 
         private void ShowDigits(long value)
         {
@@ -162,23 +109,6 @@ namespace CylinderShooter.Hud
                 var display = i < shown ? DisplayStyle.Flex : DisplayStyle.None;
                 if (label.style.display != display) label.style.display = display;
             }
-        }
-
-        private void ShowPhase(BonusPhase phase)
-        {
-            if (phase != _phase)
-            {
-                _phase = phase;
-                _bonus.EnableInClassList(IdleClass, phase == BonusPhase.Idle);
-                _bonus.EnableInClassList(BuildingClass, phase == BonusPhase.Building);
-                _bonus.EnableInClassList(WarningClass, phase == BonusPhase.Warning);
-                _bonus.EnableInClassList(CriticalClass, phase == BonusPhase.Critical);
-            }
-            bool blinkOff = phase == BonusPhase.Critical &&
-                            Mathf.FloorToInt(Time.unscaledTime * _profile.BlinksPerSecond * 2f) % 2 == 1;
-            if (blinkOff == _blinkOff) return;
-            _blinkOff = blinkOff;
-            _bonus.EnableInClassList(BlinkOffClass, blinkOff);
         }
     }
 }

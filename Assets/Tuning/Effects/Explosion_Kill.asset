@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f097f6eeeb96f4449c5175580fce6f3, type: 3}
+  m_Name: Explosion_Kill
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Effects.BurstProfile
+  _material: {fileID: 2100000, guid: 803c8ea884d56d44e8e7831caa78c950, type: 2}
+  _mesh: {fileID: 4300000, guid: 7fd9baab5a4103c4cba32310064af5b8, type: 2}
+  _seconds: 0.5
+  _size: 1
+  _push: 0.6
+  _maxAtOnce: 48

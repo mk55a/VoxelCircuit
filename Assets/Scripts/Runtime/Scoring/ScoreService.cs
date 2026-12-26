@@ -12,7 +12,7 @@ namespace CylinderShooter.Scoring
     /// GameInstaller connects it and registers it as a service.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ScoreService : MonoBehaviour, IScoreReadout
+    public sealed class ScoreService : MonoBehaviour, IScoreReadout, IBonusAccount
     {
         [Tooltip("The scoring rules (Tuning/Scoring/ScoreProfile).")]
         [SerializeField] private ScoreProfile _profile;
@@ -30,6 +30,7 @@ namespace CylinderShooter.Scoring
 
         public event Action<int> BonusRaised;
         public event Action BonusLost;
+        public event Action BonusSpent;
 
         void Awake() => EnsureReady();
 
@@ -73,9 +74,16 @@ namespace CylinderShooter.Scoring
 
         private void HandleKilled(int killScore, DestructionCause cause)
         {
-            if (!enabled || cause != DestructionCause.Shot) return;
+            if (!enabled || !cause.IsKill()) return;
             _keeper.AddKill(killScore);
             _killsThisFrame++;
+        }
+
+        public bool Spend(float amount)
+        {
+            if (_keeper == null || !enabled) return false;
+            if (_keeper.Bonus.Spend(amount) > 0) BonusSpent?.Invoke();
+            return _keeper.Bonus.Steps > 0;
         }
 
         private void HandleHit()

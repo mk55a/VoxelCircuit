@@ -91,6 +91,8 @@ A good scenario answers: what did I need, what did I try first, why wasn't it en
 - **Then (v3.1):** a finer grid with an open route rule, planned only.
 - **Now (v4.1):** three height lanes. The director crowds the lane the player uses most (Lane focus) and keeps one side of
   it open unless a stage allows pincers.
+- **Changed (2026-12-22, decision 26):** keeping a side open made one side win for ever. Now the other side uses another
+  lane, so both sides press while every lane keeps one open end.
 - **Evidence to collect:** a heatmap of player positions before and after; deaths where no route was open.
 - **Result:**
 

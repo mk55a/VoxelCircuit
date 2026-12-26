@@ -44,7 +44,7 @@ namespace CylinderShooter.Enemies
                 float variation = Mathf.Max(0f, _speedVariation);
                 _speed = Random.Range(Mathf.Max(0f, _degreesPerSecond - variation),
                     _degreesPerSecond + variation);
-                _angle = Random.Range(0f, 360f);
+                _angle = 0f;            // as it was built, so it matches the shape that just formed
             }
             ApplyRotation();
         }

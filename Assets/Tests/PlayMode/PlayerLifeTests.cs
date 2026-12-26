@@ -2,7 +2,9 @@ using System.Collections;
 using System.Reflection;
 using CylinderShooter.Combat;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Scoring;
 using CylinderShooter.Enemies;
+using CylinderShooter.PowerUps;
 using CylinderShooter.Ship;
 using NUnit.Framework;
 using UnityEngine;
@@ -13,7 +15,14 @@ namespace CylinderShooter.Tests
     public sealed class LifeTestInput : MonoBehaviour, IShipInput, IFireInput
     {
         public Vector2 Move => Vector2.zero;
-        public bool ConsumeBoost() => false;
+        public bool Press { get; set; }
+        public bool BoostHeld { get; set; }
+        public bool ConsumeBoost()
+        {
+            bool pressed = Press;
+            Press = false;
+            return pressed;
+        }
         public int FireDirection => 0;
     }
 
@@ -127,6 +136,7 @@ namespace CylinderShooter.Tests
         [TearDown]
         public void TearDown()
         {
+            Time.captureFramerate = 0;
             Object.DestroyImmediate(_enemyObject);
             Object.DestroyImmediate(_secondEnemyObject);
             Object.DestroyImmediate(_shipObject);
@@ -196,62 +206,50 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
-        public IEnumerator DeathDuringBoost_PausesFullCooldownUntilRespawn()
+        public IEnumerator DeathDuringBoost_KeepsTheRest_AndAHeldButtonDoesNotStartAgain()
         {
-            var boost = (BoostAbility)typeof(ShipController)
-                .GetField("_boost", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_ship);
-            Assert.IsTrue(boost.TryActivate());
+            var input = _shipObject.GetComponent<LifeTestInput>();
+            input.Press = input.BoostHeld = true;
+            yield return new WaitForSeconds(0.1f);
+            Assert.IsTrue(_ship.IsBoosting);
             _life.TryDestroy();
-            Assert.IsFalse(boost.IsActive);
-            float cooldown = boost.CooldownRemaining;
-            Assert.AreEqual(_shipTuning.BoostCooldown, cooldown, 0.001f);
+            Assert.IsFalse(_ship.IsBoosting);
+            float left = _ship.BoostFuel;
+            Assert.Less(left, 1f);
             yield return new WaitForSeconds(0.06f);
             Assert.AreEqual(PlayerStatus.Respawning, _life.Status);
-            Assert.AreEqual(cooldown, boost.CooldownRemaining, 0.001f);
-            yield return new WaitForSeconds(0.15f);
-            Assert.Less(boost.CooldownRemaining, cooldown);
+            Assert.AreEqual(left, _ship.BoostFuel, "Nothing refills while there is no ship.");
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(_life.CanControl);
+            Assert.IsFalse(_ship.IsBoosting);
+            Assert.Greater(_ship.BoostFuel, left);
             Assert.AreEqual(0f, _ship.HorizontalVelocity, 0.001f);
         }
 
-        [TestCase(0, 0f)]
-        [TestCase(1, 90f)]
-        [TestCase(2, 180f)]
-        public void BoostRoll_UsesConfiguredCountAndReturnsToBank(int rolls, float quarterAngle)
+        [UnityTest]
+        public IEnumerator BoostRoll_IsAlwaysFinished_AlsoAfterATap([Values(0, 1, 2)] int rolls)
         {
             SetField(_shipTuning, "_boostRollCount", rolls);
             SetField(_shipTuning, "_maxBankAngle", 0f);
+            _shipObject.SetActive(false);
             var banking = _shipObject.AddComponent<ShipBanking>();
-            banking.enabled = false;
             SetField(banking, "_ship", _ship);
             SetField(banking, "_model", _visual.transform);
-            var boost = (BoostAbility)typeof(ShipController)
-                .GetField("_boost", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_ship);
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(_shipTuning.BoostDuration * 0.25f);
-            banking.SendMessage("LateUpdate");
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, 0f, quarterAngle), _visual.transform.localRotation), 0.01f);
-            boost.Tick(_shipTuning.BoostDuration);
-            banking.SendMessage("LateUpdate");
-            Assert.Less(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), 0.01f);
-        }
-
-        [Test]
-        public void InterruptedBoost_RestoresModelBank()
-        {
-            SetField(_shipTuning, "_maxBankAngle", 0f);
-            var banking = _shipObject.AddComponent<ShipBanking>();
-            banking.enabled = false;
-            SetField(banking, "_ship", _ship);
-            SetField(banking, "_model", _visual.transform);
-            var boost = (BoostAbility)typeof(ShipController)
-                .GetField("_boost", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_ship);
-            Assert.IsTrue(boost.TryActivate());
-            boost.Tick(_shipTuning.BoostDuration * 0.25f);
-            banking.SendMessage("LateUpdate");
-            Assert.Greater(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), 80f);
-            _life.TryDestroy();
-            banking.SendMessage("LateUpdate");
-            Assert.Less(Quaternion.Angle(Quaternion.identity, _visual.transform.localRotation), 0.01f);
+            _shipObject.SetActive(true);
+            _shipObject.GetComponent<LifeTestInput>().Press = true;     // a tap: 0.2 s of boost, 0.6 s of roll
+            // Quaternion.Angle calls anything below about 0.16 degrees zero, which is what one frame turns at thousands of frames a second.
+            Time.captureFramerate = 60;
+            float turned = 0f;
+            var last = _visual.transform.localRotation;
+            for (float t = 0f; t < 1f; t += Time.deltaTime)
+            {
+                yield return null;
+                turned += Quaternion.Angle(last, _visual.transform.localRotation);
+                last = _visual.transform.localRotation;
+            }
+            Assert.IsFalse(_ship.IsBoosting);
+            Assert.AreEqual(360f * rolls, turned, 5f);
+            Assert.Less(Quaternion.Angle(Quaternion.identity, last), 0.05f);
         }
 
         [Test]
@@ -268,6 +266,90 @@ namespace CylinderShooter.Tests
             _cannonObject.SetActive(true);
             _life.TryDestroy();
             Assert.IsFalse(cannon.TryFire(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator TwinShots_AreKeptWhenAShipIsLost()
+        {
+            _cannonObject = new GameObject("Test cannon");
+            _cannonObject.SetActive(false);
+            var input = _cannonObject.AddComponent<LifeTestInput>();
+            var cannon = _cannonObject.AddComponent<MainCannon>();
+            SetField(cannon, "_tuning", _weaponTuning);
+            SetField(cannon, "_aimSource", _ship);
+            SetField(cannon, "_fireInput", input);
+            SetField(cannon, "_life", _life);
+            _cannonObject.SetActive(true);
+            cannon.SetMuzzles(new[] { 0.45f, -0.45f });
+            _life.TryDestroy();
+            Assert.IsFalse(_life.CanControl);
+            for (float t = 0f; t < 2f && !_life.CanControl; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(_life.CanControl, "the next ship is flying");
+            Assert.AreEqual(2, cannon.MuzzleCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Shield_BurstsWhatTouchesItsEdge_ProtectsTheShip_AndEnds()
+        {
+            var shieldObject = new GameObject("Shield");
+            var bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bubble.transform.SetParent(shieldObject.transform, false);
+            var profile = ScriptableObject.CreateInstance<ShieldProfile>();
+            SetField(profile, "_grace", 0.05f);
+            var shield = shieldObject.AddComponent<PlayerShield>();
+            SetField(shield, "_profile", profile);
+            SetField(shield, "_bubble", bubble.GetComponent<MeshRenderer>());
+            Assert.IsTrue(shield.Initialize(_life, _cylinder.Radius));
+            Assert.IsFalse(bubble.activeSelf);
+            int lives = _life.Lives;
+            try
+            {
+                Assert.IsTrue(shield.Raise(0.6f));
+                Assert.AreEqual(profile.Radius, _life.ContactRadius);
+                var ship = _ship.Position;
+                // Between the ship's own radius and the shield's: only the shield touches it.
+                var hazard = new ShieldTestHazard { ContactPosition = ship.WithHeight(ship.Height + 1.2f) };
+                _hazards.Register(hazard);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(bubble.activeSelf);
+                Assert.IsFalse(hazard.IsAlive, "it burst on the shield");
+                Assert.AreEqual(lives, _life.Lives);
+                Assert.Less(Vector3.Distance(shieldObject.transform.position, _shipObject.transform.position), 0.01f);
+
+                for (float t = 0f; t < 0.8f; t += Time.deltaTime) yield return null;
+                Assert.IsFalse(bubble.activeSelf);
+                Assert.IsFalse(shield.IsUp);
+                Assert.Less(_life.ContactRadius, profile.Radius);
+                Assert.AreEqual(PlayerStatus.Alive, _life.Status, "it can be hit again");
+                Assert.IsTrue(_life.TryDestroy());
+                Assert.IsFalse(shield.Raise(1f), "no ship, no shield");
+            }
+            finally
+            {
+                Object.DestroyImmediate(shieldObject);
+                Object.DestroyImmediate(profile);
+            }
+        }
+
+        [Test]
+        public void HealthPowerUp_AddsOneShip()
+        {
+            var effect = ScriptableObject.CreateInstance<ExtraShipPowerUp>();
+            int lives = _life.Lives;
+            Assert.IsTrue(effect.Apply(_ship));
+            effect.Remove(_ship);
+            Assert.AreEqual(lives + 1, _life.Lives, "and a new run doesn't take it back");
+            Object.DestroyImmediate(effect);
+        }
+
+        private sealed class ShieldTestHazard : IContactHazard
+        {
+            public bool IsAlive { get; private set; } = true;
+            public float Radius => 0.1f;
+            public CylinderPosition PreviousContactPosition => ContactPosition;
+            public CylinderPosition ContactPosition { get; set; }
+            public void DestroyOnContact() => IsAlive = false;
         }
 
         private GameObject CreateDrifter()
@@ -335,7 +417,7 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
-        public IEnumerator DeathSequence_SlowsTime_ClearsNearbyEnemies_AndBringsTheShipBack()
+        public IEnumerator DeathSequence_SlowsTime_AndClearsNearbyEnemies()
         {
             var sequence = CreateDeathSequence(out var fireball);
             var near = CreateBlastTarget(new Vector3(0f, 3f, 0f));
@@ -351,14 +433,17 @@ namespace CylinderShooter.Tests
                 Assert.IsTrue(fireball.enabled);
                 yield return null;
                 Assert.Less(Time.timeScale, 0.5f, "slow motion at impact");
-                yield return new WaitForSecondsRealtime(1.5f);
+                // Until the sequence itself ends, so the check for leftover gas doesn't depend on tuned times.
+                for (float giveUp = Time.realtimeSinceStartup + 5f; sequence.IsPlaying && Time.realtimeSinceStartup < giveUp;)
+                    yield return null;
 
                 Assert.IsTrue(near.Cleared, "an enemy 3 m away is caught by the blast");
                 Assert.IsFalse(far.Cleared, "one 40 m away is not");
                 Assert.AreEqual(false, runOver, "lives left: the run goes on");
-                Assert.AreNotEqual(PlayerStatus.Respawning, _life.Status, "the ship is back");
                 Assert.AreEqual(1f, Time.timeScale, "normal speed again");
-                Assert.IsFalse(fireball.enabled);
+                Assert.IsTrue(fireball.enabled, "glowing gas still hangs there after the blast is over");
+                yield return new WaitForSecondsRealtime(1f);
+                Assert.IsFalse(fireball.enabled, "and then it is gone");
             }
             finally
             {
@@ -366,6 +451,116 @@ namespace CylinderShooter.Tests
                 Object.DestroyImmediate(sequence.gameObject);
                 Object.DestroyImmediate(near.gameObject);
                 Object.DestroyImmediate(far.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NextShip_FormsAtTheEndOfTheWait_AndTurnsIntoTheRealOneInTheSameFrame()
+        {
+            // Longer than the other tests' 0.1 s, so there is a wait before it starts to form.
+            object state = typeof(PlayerLife).GetField("_state", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_life);
+            SetField(state, "_respawnDelay", 0.6f);
+            var go = new GameObject("Reforming");
+            var child = new GameObject("Forming Ship", typeof(MeshFilter), typeof(MeshRenderer));
+            child.transform.SetParent(go.transform);
+            var shape = new Mesh();
+            var reforming = go.AddComponent<ShipReforming>();
+            SetField(reforming, "_effect", child.AddComponent<CylinderShooter.Effects.SpawnInEffect>());
+            SetField(reforming, "_shape", shape);
+            reforming.Initialize(_life, 0.3f);
+            try
+            {
+                Assert.IsFalse(child.activeSelf);
+                _life.TryDestroy();
+                yield return null;
+                Assert.IsFalse(child.activeSelf, "nothing there yet: the explosion has the stage");
+                bool formed = false;
+                for (float t = 0f; t < 3f && _life.Status == PlayerStatus.Respawning; t += Time.deltaTime)
+                {
+                    yield return null;
+                    formed |= child.activeSelf;
+                    Assert.AreNotEqual(child.activeSelf && _visual.activeSelf, true, "never both");
+                }
+                Assert.IsTrue(formed);
+                Assert.IsTrue(_visual.activeSelf);
+                Assert.IsFalse(child.activeSelf);
+                Assert.AreEqual(PlayerStatus.Invulnerable, _life.Status);
+                Assert.Less(Vector3.Distance(child.transform.position, _shipObject.transform.position), 0.01f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(shape);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Chaser_FliesOn_WhileThereIsNoShip()
+        {
+            _enemyObject = CreateChaser();
+            _enemyObject.SetActive(false);
+            _life.TryDestroy();
+            SetField(_enemyObject.GetComponent<Chaser>(), "_startAngleDegrees", 5f);
+            SetField(_enemyObject.GetComponent<Chaser>(), "_startHeadingDegrees", 180f);   // away from where the ship was
+            _enemyObject.SetActive(true);
+            var chaser = _enemyObject.GetComponent<Chaser>();
+            float before = chaser.ContactPosition.Angle;
+            for (int i = 0; i < 3 && !_life.CanControl; i++) yield return null;
+            Assert.Greater(CylinderSpace.ShortestDelta(before, chaser.ContactPosition.Angle), 0f, "it kept going");
+            Assert.AreEqual(0f, chaser.ContactPosition.Height, 0.001f);
+        }
+
+        private sealed class FakeScore : IScoreReadout
+        {
+            public long Score => 0;
+            public double Bonus { get; set; }
+            public BonusPhase Phase => BonusPhase.Building;
+            public event System.Action<int> BonusRaised { add { } remove { } }
+            public event System.Action BonusLost { add { } remove { } }
+            public event System.Action BonusSpent { add { } remove { } }
+        }
+
+        [UnityTest]
+        public IEnumerator DeathSequence_ThrowsPiecesForTheBonusBeforeTheHit()
+        {
+            var sequence = CreateDeathSequence(out _);
+            sequence.gameObject.SetActive(false);
+            var fragments = sequence.gameObject.AddComponent<BlastFragments>();
+            var trails = new MeshRenderer[5];
+            for (int i = 0; i < trails.Length; i++)
+            {
+                var trail = new GameObject("Trail", typeof(MeshFilter), typeof(MeshRenderer));
+                trail.transform.SetParent(sequence.transform);
+                trails[i] = trail.GetComponent<MeshRenderer>();
+            }
+            SetField(fragments, "_trails", trails);
+            SetField(fragments, "_trailProfile", ScriptableObject.CreateInstance<CylinderShooter.Effects.VapourProfile>());
+            Assert.IsTrue(fragments.Initialize(ScriptableObject.CreateInstance<DeathProfile>()));
+            SetField(sequence, "_fragments", fragments);
+            var score = new FakeScore { Bonus = 2.0 };
+            ServiceLocator.Register<IScoreReadout>(score);
+            sequence.gameObject.SetActive(true);
+            yield return null;
+            yield return null;
+
+            try
+            {
+                score.Bonus = 1.0;      // the hit took it away before the sequence even heard of it
+                Assert.IsTrue(_life.TryDestroy());
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.AreEqual(4, fragments.BurningCount);
+                Assert.IsTrue(trails[3].enabled);
+                Assert.IsFalse(trails[4].enabled);
+                yield return new WaitForSecondsRealtime(2f);
+                Assert.AreEqual(0, fragments.BurningCount);
+                Assert.IsFalse(fragments.enabled, "costs nothing when it is over");
+                Assert.IsFalse(trails[0].enabled);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                ServiceLocator.Unregister<IScoreReadout>(score);
+                Object.DestroyImmediate(sequence.gameObject);
             }
         }
 

@@ -15,5 +15,8 @@ namespace CylinderShooter.Core
             float rate = turnTime <= 0f ? float.MaxValue : 2f / turnTime;
             Value = Mathf.MoveTowards(Value, Mathf.Sign(horizontalInput), rate * dt);
         }
+
+        /// <summary>Finishes a turn at once: a ship lost halfway through one must not come back end-on to the camera.</summary>
+        public void Settle() => Value = Value >= 0f ? 1f : -1f;
     }
 }

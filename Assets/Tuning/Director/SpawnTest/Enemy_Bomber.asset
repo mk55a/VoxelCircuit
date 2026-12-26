@@ -17,6 +17,7 @@ MonoBehaviour:
   _maxAlive: 0
   _prewarm: 50
   _killScore: 100
+  _spawnInMesh: {fileID: 4300000, guid: f835041dd62ac814a97b70a183a308ea, type: 2}
   _formations:
   - _formation: {fileID: 11400000, guid: 1aa52e60f0d074743b5c7baf77d9502c, type: 2}
     _minCount: 4

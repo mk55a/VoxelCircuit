@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9af247dbebcf164dae8058c3fb42210, type: 3}
+  m_Name: Ship_Kestrel
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Ship.ShipDesign
+  _displayName: Kestrel
+  _tuning: {fileID: 11400000, guid: f7e165e1f5653a744aa0fc4d25746d03, type: 2}
+  _model: {fileID: -2432090755550338912, guid: 3650b969c93ea4b44ac07c674aac52c0, type: 3}
+  _material: {fileID: 2100000, guid: 0a61ffe1a4b3615408c563e741d7e811, type: 2}
+  _voxels: {fileID: 4900000, guid: 9464459ebc3a91e4e91cd07eeb96755d, type: 3}
+  _formingShape: {fileID: 4300000, guid: 1889a0cb00a77fe4baf92a5eb81430f1, type: 2}
+  _portrait: {fileID: 2800000, guid: c379bccf7bf4d1d4b9a29bb9ae4c0cb2, type: 3}
+  _nozzle: {x: 0, y: -0.05, z: -1.154}
+  _wingTip: {x: 0.6, y: -0.2, z: -0.8}
+  _exhaust: {fileID: 0}
+  _engineVapour: {fileID: 0}
+  _bullets: {fileID: 0}

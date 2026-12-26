@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CylinderShooter.Core;
 using UnityEngine;
 
@@ -7,7 +8,8 @@ namespace CylinderShooter.Effects
     /// Scene-wide pulse service: three shared particle systems (flash, ring, sparks) that every kill emits
     /// into, so no GameObjects are created per kill. The look of each layer (material, colour/size over
     /// lifetime, render mode) is set up in the Inspector; this script only enforces the settings emitting
-    /// depends on and places the particles. Registered as IPulseEmitter by GameInstaller.
+    /// depends on and places the particles. Bursts need no system: they are drawn by a batch per profile.
+    /// Registered as IPulseEmitter by GameInstaller.
     /// </summary>
     public sealed class PulseEmitter : MonoBehaviour, IPulseEmitter
     {
@@ -17,6 +19,8 @@ namespace CylinderShooter.Effects
         [SerializeField] private ParticleSystem _ring;
         [Tooltip("Stretched Billboard sparks: spark streak texture, additive.")]
         [SerializeField] private ParticleSystem _sparks;
+
+        private readonly List<BurstBatch> _bursts = new List<BurstBatch>();
 
         private void Awake()
         {
@@ -32,12 +36,20 @@ namespace CylinderShooter.Effects
             PrepareForEmitting(_sparks);
         }
 
-        public void Emit(Vector3 position, float radius, PulseProfile profile)
+        // After every Update, so a kill shows in the frame it happens.
+        private void LateUpdate()
+        {
+            for (int i = 0; i < _bursts.Count; i++) _bursts[i].DrawAndAge(Time.deltaTime);
+        }
+
+        public void Emit(Vector3 position, float radius, PulseProfile profile, Vector3 push = default)
         {
             if (!enabled || profile == null || radius <= 0f) return;
 
             float diameter = radius * 2f;
             Color32 tint = profile.Color;
+
+            if (profile.Burst != null) BatchOf(profile.Burst)?.Add(position, radius, push);
 
             if (profile.FlashSize > 0f)
             {
@@ -76,6 +88,22 @@ namespace CylinderShooter.Effects
                 spark.startLifetime = Random.Range(profile.SparkLifetime.x, profile.SparkLifetime.y);
                 _sparks.Emit(spark, 1);
             }
+        }
+
+        /// <summary>Made at the first burst of its kind and kept. Null (with an error) when the profile is not complete.</summary>
+        private BurstBatch BatchOf(BurstProfile profile)
+        {
+            for (int i = 0; i < _bursts.Count; i++)
+                if (_bursts[i].Profile == profile) return _bursts[i];
+            if (!profile.IsComplete)
+            {
+                Debug.LogError($"{profile.name} needs its Material (with Enable GPU Instancing on) and its Mesh. Cylinder " +
+                               "Shooter > Enemies > Set Up Kill Explosions fills in both.", profile);
+                return null;
+            }
+            var batch = new BurstBatch(profile);
+            _bursts.Add(batch);
+            return batch;
         }
 
         /// <summary>

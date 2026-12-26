@@ -1,11 +1,12 @@
 using System;
 using CylinderShooter.Combat;
 using CylinderShooter.Core;
+using CylinderShooter.Core.Scoring;
 using UnityEngine;
 
 namespace CylinderShooter.Ship
 {
-    public sealed class ShipController : MonoBehaviour, ICameraTarget, IAimSource, IThrusterSource
+    public sealed class ShipController : MonoBehaviour, ICameraTarget, IAimSource, IThrusterSource, IBoostReadout
     {
         [SerializeField] private CylinderConfig _cylinder;
         [SerializeField] private ShipTuning _tuning;
@@ -15,7 +16,8 @@ namespace CylinderShooter.Ship
 
         ShipMotor _motor;
         ShipFacing _facing;
-        BoostAbility _boost;
+        BoostTank _boost;
+        BoostHeat _heat;
         IShipInput _input;
         CylinderPosition _previous;
         CylinderPosition _current;
@@ -26,12 +28,17 @@ namespace CylinderShooter.Ship
         public float Height => Interpolated.Height;
         public float HorizontalVelocity => _motor.Velocity.x;
         public bool IsBoosting => _boost.IsActive;
-        public float BoostProgress => _boost.ActiveProgress;
+        public float BoostFuel => _boost.Fuel;
+        public float BoostHeat => _heat.Value;
+        public bool IsOnCredit => _boost.OnCredit;
         public float Facing => _facing.Value;
         public CylinderPosition Position => Interpolated;
         public float FacingSign => _facing.Value >= 0f ? 1f : -1f;
         public float NormalizedVelocity => Mathf.Clamp(_motor.Velocity.x / _tuning.MaxSpeed, -1.5f, 1.5f);
         public ShipTuning Tuning => _tuning;
+
+        /// <summary>False between losing a ship and flying the next one: there is nothing to chase or aim at.</summary>
+        public bool IsPresent => _life == null || _life.CanControl;
         public float Speed => Mathf.Abs(_motor.Velocity.x);
         public float CruiseSpeed => _tuning.MaxSpeed;
         public float BoostSpeed => _tuning.MaxSpeed * _tuning.BoostSpeedMultiplier;
@@ -51,7 +58,10 @@ namespace CylinderShooter.Ship
             if (_input == null) Debug.LogError("ShipController needs an IShipInput assigned.", this);
             _motor = new ShipMotor(_tuning);
             _facing = new ShipFacing();
-            _boost = new BoostAbility(_tuning);
+            // GameInstaller has registered the score by now. A scene without one has no credit.
+            ServiceLocator.TryGet<IBonusAccount>(out var bonus);
+            _boost = new BoostTank(_tuning, bonus);
+            _heat = new BoostHeat(_tuning);
             _boost.OnActiveChanged += active => OnBoostChanged?.Invoke(active);
             _current = _previous = new CylinderPosition(_startAngleDegrees * Mathf.Deg2Rad, 0f);
         }
@@ -59,7 +69,7 @@ namespace CylinderShooter.Ship
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
-            if (_life != null && !_life.CanControl)
+            if (!IsPresent)
             {
                 _input.ConsumeBoost();
                 return;
@@ -67,9 +77,10 @@ namespace CylinderShooter.Ship
             var move = _input.Move;
 
             if (_input.ConsumeBoost()) _boost.TryActivate();
-            _boost.Tick(dt);
+            _boost.Tick(dt, _input.BoostHeld);
             _facing.Update(move.x, _tuning.TurnTime, dt);
             _motor.Step(move, _boost.IsActive, dt);
+            _heat.Tick(_boost.IsActive, _motor.Velocity.x * dt, dt);
 
             _previous = _current;
             // Increasing angle runs screen-left for a camera outside the ring, so screen-right is -angle.
@@ -81,11 +92,19 @@ namespace CylinderShooter.Ship
             _current = next.WithHeight(clamped);
         }
 
+        /// <summary>Flies with the tuning of another ship. Only before this component's Awake, which builds the motor from it.</summary>
+        internal void UseTuning(ShipTuning tuning) => _tuning = tuning;
+
+        /// <summary>The boosting ship rammed an enemy: part of the tank comes back.</summary>
+        public void RefundRam() => _boost.RefundRam();
+
         public void StopAtCurrentPosition()
         {
             _current = _previous = Interpolated;
             _motor.Stop();
             _boost.Interrupt();
+            _heat.Reset();
+            _facing.Settle();
             _input.ConsumeBoost();
         }
 

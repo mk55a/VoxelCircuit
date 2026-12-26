@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23046268c11791e428c3b38aba1e8d95, type: 3}
+  m_Name: Enemy_Lancer
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.EnemyDefinition
+  _displayName: Lancer
+  _prefab: {fileID: 8050409773571307625, guid: 90ab3e3d8b71d4e49ae9bfdbc3edf302, type: 3}
+  _maxAlive: 2
+  _prewarm: 2
+  _killScore: 150
+  _spawnInMesh: {fileID: 4300000, guid: 57aee1286f9f0a7468c4ccf7ebcc4284, type: 2}
+  _formations:
+  - _formation: {fileID: 11400000, guid: 05bc0c6d51393f74bb9f8692bdf9c25a, type: 2}
+    _minCount: 1
+    _maxCount: 1
+    _weight: 1
+  _entries: []

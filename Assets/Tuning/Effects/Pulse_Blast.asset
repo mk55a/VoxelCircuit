@@ -13,11 +13,13 @@ MonoBehaviour:
   m_Name: Pulse_Blast
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Effects.PulseProfile
   _color: {r: 1, g: 0.5, b: 0.16, a: 1}
-  _flashSize: 0.6
+  _flashSize: 0
   _flashLifetime: 0.08
-  _ringSize: 1
+  _ringSize: 0
   _ringLifetime: 0.3
-  _sparkCount: 18
+  _sparkCount: 0
   _sparkSpeed: {x: 10, y: 22}
   _sparkLifetime: {x: 0.2, y: 0.4}
   _sparkSize: 0.1
+  _burst: {fileID: 11400000, guid: 64200b00cf694cf46b4b15d3c29349c0, type: 2}
+  _rammed: {fileID: 0}

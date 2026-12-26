@@ -11,6 +11,7 @@ namespace CylinderShooter.Ship
         [SerializeField] private GameObject _visual;
 
         private PlayerLifeState _state;
+        private float _guardRadius;
 
         public event Action<int> OnLivesChanged;
         public event Action<PlayerStatus> OnStatusChanged;
@@ -28,7 +29,12 @@ namespace CylinderShooter.Ship
         public PlayerStatus Status => _state.Status;
         public bool CanControl => Status != PlayerStatus.Respawning && Status != PlayerStatus.Dead;
         public ShipController Ship => _ship;
-        public float ContactRadius => _tuning.ContactRadius;
+
+        /// <summary>Game seconds until the next ship is flying. 0 when none is on its way.</summary>
+        public float RespawnRemaining => _state.RespawnRemaining;
+
+        /// <summary>How far from the ship's centre things touch it: its own radius, or its shield's while that is up.</summary>
+        public float ContactRadius => Mathf.Max(_tuning.ContactRadius, _guardRadius);
 
         private void Awake()
         {
@@ -54,8 +60,9 @@ namespace CylinderShooter.Ship
         public void RemoveLives(int count) => _state.RemoveLives(count);
         public void GrantInvulnerability(float seconds) => _state.GrantInvulnerability(seconds);
 
-        /// <summary>Brings the ship back now instead of after the respawn delay (the death sequence calls this).</summary>
-        public bool CompleteRespawn() => _state.CompleteRespawn();
+        /// <summary>A shield of this radius is round the ship: things touch that instead. 0 = no shield.</summary>
+        public void SetGuardRadius(float radius) => _guardRadius = radius;
+
         /// <summary>Destroys the ship with no known cause: effects burst evenly.</summary>
         public bool TryDestroy() => TryDestroy(new DestructionEvent(_ship.Position));
 
