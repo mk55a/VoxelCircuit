@@ -136,6 +136,7 @@ namespace CylinderShooter.Tests
         [TearDown]
         public void TearDown()
         {
+            Time.captureFramerate = 0;
             Object.DestroyImmediate(_enemyObject);
             Object.DestroyImmediate(_secondEnemyObject);
             Object.DestroyImmediate(_shipObject);
@@ -236,6 +237,8 @@ namespace CylinderShooter.Tests
             SetField(banking, "_model", _visual.transform);
             _shipObject.SetActive(true);
             _shipObject.GetComponent<LifeTestInput>().Press = true;     // a tap: 0.2 s of boost, 0.6 s of roll
+            // Quaternion.Angle calls anything below about 0.16 degrees zero, which is what one frame turns at thousands of frames a second.
+            Time.captureFramerate = 60;
             float turned = 0f;
             var last = _visual.transform.localRotation;
             for (float t = 0f; t < 1f; t += Time.deltaTime)

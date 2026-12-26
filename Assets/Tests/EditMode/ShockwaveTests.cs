@@ -93,6 +93,73 @@ namespace CylinderShooter.Tests
             }
         }
 
+        // ---------- At the borders ----------
+
+        [Test]
+        public void ShipIsTheCentreOfTheRing_AndBothStayBetweenTheBorders([Values(-5f, -4f, 0f, 3f, 5f)] float height)
+        {
+            var front = StartWave(WithBuildUp(), 1f, height);
+            while (front.IsActive)
+            {
+                if (!front.IsReleased)
+                {
+                    Assert.AreEqual(height, front.CenterHeight, 1e-5f);
+                    Assert.AreEqual(front.Distance, Mathf.Max(front.ReachUp, front.ReachDown), 1e-3f, "round on the free side");
+                }
+                Assert.LessOrEqual(front.CenterHeight + front.ReachUp, Top + 1e-3f, "sticks out at the top");
+                Assert.GreaterOrEqual(front.CenterHeight - front.ReachDown, Bottom - 1e-3f, "sticks out at the bottom");
+                front.Advance(0.01f);
+            }
+        }
+
+        [Test]
+        public void OpensIntoTheSameShape_WhereverItIsTriggered([Values(-6f, -3f, 5f, 6f)] float height)
+        {
+            var middle = StartWave(WithBuildUp());
+            var other = StartWave(WithBuildUp(), 0f, height);
+            int compared = 0;
+            while (middle.IsActive)
+            {
+                if (middle.Distance >= 14f)      // the flatten distance
+                {
+                    compared++;
+                    for (float y = Bottom; y <= Top; y += 0.5f) Assert.AreEqual(middle.LagAt(y), other.LagAt(y), 1e-3f);
+                }
+                middle.Advance(0.02f);
+                other.Advance(0.02f);
+            }
+            Assert.Greater(compared, 10);
+        }
+
+        [Test]
+        public void AwayFromTheBorders_ItIsARoundRing()
+        {
+            var front = StartWave(WithBuildUp(), 1f, 2f);
+            front.Advance(0.5f);
+            Assert.AreEqual(4f, front.ReachUp, 1e-3f, "only just touches the top border");
+            Assert.AreEqual(4f, front.ReachDown, 1e-3f);
+            Assert.AreEqual(4f, front.CurveDepth, 1e-3f);
+        }
+
+        [Test]
+        public void RingAtABorder_HitsEverythingOnTheWall_EvenAtLowFrameRates([Values(0.01f, 0.05f, 0.2f)] float step)
+        {
+            var settings = WithBuildUp();
+            settings.Thickness = 0.1f;      // nearly nothing behind the front: only the sweep can catch them
+            for (float height = -5.5f; height <= 5.5f; height += 1f)
+            for (float metres = 0f; metres <= 40f; metres += 2.5f)
+            {
+                var front = StartWave(settings, 0f, 6f);
+                bool hit = front.Hits(AngleAt(0f, metres), height, 0.4f);
+                while (!hit && front.IsActive)
+                {
+                    front.Advance(step);
+                    hit = front.Hits(AngleAt(0f, metres), height, 0.4f);
+                }
+                Assert.IsTrue(hit, $"missed at height {height}, {metres} m away");
+            }
+        }
+
         // ---------- Build-up ----------
 
         [Test]

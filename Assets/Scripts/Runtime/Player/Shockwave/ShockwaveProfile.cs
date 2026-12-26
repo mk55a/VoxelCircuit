@@ -30,14 +30,15 @@ namespace CylinderShooter.Combat
         [Header("Shape")]
         [Tooltip("How far the top and bottom lag behind the middle once the ring has relaxed into '( )', in metres.")]
         [SerializeField, Min(0f)] private float _curveDepth = 3f;
-        [Tooltip("Metres of travel, after the ring is taller than the cylinder, over which the round 'O' relaxes into '( )'.")]
+        [Tooltip("Distance from the ship, in metres, at which both halves have opened into the '( )' that reaches from border to border. " +
+                 "The bend itself keeps relaxing for this many metres after the ring has filled the wall.")]
         [SerializeField, Min(0f)] private float _flattenDistance = 14f;
 
         [Header("Visual")]
         [Tooltip("Brightness of the wave over time, in seconds since K was pressed. Peaks at the release.")]
         [SerializeField] private AnimationCurve _glowOverTime = new AnimationCurve(
             new Keyframe(0f, 0.3f), new Keyframe(0.5f, 3f), new Keyframe(0.75f, 1f), new Keyframe(2f, 1f));
-        [Tooltip("Longest the glowing trail behind the front can be, in metres. It is always kept shorter than the " +
+        [Tooltip("Metres behind the front at which the last gas has cooled and gone. It is always kept shorter than the " +
                  "ring's radius, so the two halves never cross in the middle.")]
         [SerializeField, Min(0.1f)] private float _visualLength = 10f;
         [Tooltip("Extra height above and below the play area, so the formed wave fills the whole cylinder wall.")]

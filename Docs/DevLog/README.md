@@ -38,6 +38,7 @@ from real notes instead of memory.
 | 13 | New enemy looks | Built, not played by hand yet | [log](13-new-enemies/log.md) |
 | 14 | Chasers keep apart: no more stacks | Built and measured by script; not judged in play yet | [log](14-chasers-keep-apart/log.md) |
 | 15 | Homing Chasers: a drone without a top side | Built: Falcon with a pilot and a lunge; not judged in play yet | [log](15-homing-chasers/log.md) |
+| 16 | The shockwave, made realistic | Plasma front built; it opens into the same ( ) everywhere; last change not played by hand | [log](16-shockwave/log.md) |
 
 Features built before this log started (ship, shooting, shockwave, city, look) are in the git history and the README
 progress GIFs. They can be written up later from those.

@@ -1,0 +1,28 @@
+// PROTOTYPE. The ring worked out per pixel, in metres, on the cylinder's wall.
+#include "VapourNoise.hlsl"
+float _SwLook;
+void SwVert(float3 os, float curve, float dist, float trail, out float3 ws, out float2 at, out float2 size, out float side)
+{
+    float H = 0.5 * length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21));
+    float3 P = UNITY_MATRIX_M._m03_m13_m23;
+    float3 T = normalize(UNITY_MATRIX_M._m00_m10_m20);
+    side = dot(T, UNITY_MATRIX_V[0].xyz) > 0 ? 1 : -1;
+    float R = length(P.xz); float3 O = float3(P.x, 0, P.z) / R;
+    float reach = _SwLook > 3.5 ? dist : min(dist, curve + trail * 1.9);
+    float back = -os.x * (reach + 1.5) - 1.5;
+    float a = back / (R - 0.6);
+    ws = O * R * cos(a) - T * R * sin(a);
+    at = float2(dist - back, os.y * 2.0 * (H + 1.5));
+    ws.y = P.y + at.y;
+    size = float2(H, 0);
+}
+// Metres behind the front (negative = the wave has not come yet) and the way the front points.
+float SwBehind(float2 p, float curve, float dist, float H, out float2 n)
+{
+    float x0 = dist - curve;
+    float2 e = float2(max(p.x - x0, 0.0) / max(curve, 0.01), p.y / H);
+    float f = length(e);
+    float2 g = float2(e.x / max(curve, 0.01), e.y / H) / max(f, 1e-4);
+    n = g / max(length(g), 1e-4);
+    return (1.0 - f) / max(length(g), 1e-3) + max(x0 - p.x, 0.0);
+}
