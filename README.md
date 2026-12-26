@@ -1,5 +1,11 @@
 # VoxelCircuit
 
+Current Gameplay:
+
+https://youtu.be/SdwX2gQ8QgM
+
+[![Current gameplay](https://i.ytimg.com/vi/SdwX2gQ8QgM/maxresdefault.jpg)](https://youtu.be/SdwX2gQ8QgM)
+
 Current progress:
 
 ![The current game: the Kestrel fighting waves of Chasers and Bombers sent by the spawn director](Docs/Media/progress-6-gameplay.gif)
@@ -7,8 +13,6 @@ Current progress:
 A side-view arena shooter on a wrap-around cylinder, made in Unity 6 (URP, C#). Ships and enemies are built from cubes, and they break back into cubes when destroyed.
 
 This is an open, in-progress project. I push each feature as I finish it, so the commit history shows how it grows.
-
-**[Watch the gameplay video on YouTube](https://youtu.be/SdwX2gQ8QgM)** (about 3 minutes)
 
 ## Why I'm making this
 
