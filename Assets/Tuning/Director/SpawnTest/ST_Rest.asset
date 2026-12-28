@@ -31,3 +31,4 @@ MonoBehaviour:
   _sides: 2
   _laneFocus: 0
   _allowPincer: 0
+  _streakCounts: 0

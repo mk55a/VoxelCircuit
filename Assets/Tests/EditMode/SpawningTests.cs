@@ -63,6 +63,8 @@ namespace CylinderShooter.Tests
             public float MaxDuration { get; set; } = 200f;
             public float StartingCredits { get; set; }
             public float CreditsPerSecond { get; set; } = 2f;
+            public float PressureAtStart { get; set; } = 1f;
+            public float PressureAtEnd { get; set; } = 1f;
             public float CreditCap { get; set; } = 100f;
             public float GroupSize { get; set; } = 0.5f;
             public float Patience { get; set; } = 100f;
@@ -73,6 +75,7 @@ namespace CylinderShooter.Tests
             public SpawnSides Sides { get; set; } = SpawnSides.Either;
             public float LaneFocus { get; set; }
             public bool AllowPincer { get; set; }
+            public bool StreakCounts { get; set; } = true;
         }
 
         private sealed class Wave : IWaveSettings, IStagedWaveSettings
@@ -98,7 +101,7 @@ namespace CylinderShooter.Tests
             public float PincerWindow { get; set; } = 6f;
             public float SideBalance { get; set; } = 1f;
             public float SideMemory { get; set; } = 12f;
-            public float StreakKills { get; set; }
+            public float StreakShare { get; set; }
             public float StreakWindow { get; set; } = 8f;
             public float StreakBonus { get; set; } = 2f;
         }
@@ -173,8 +176,8 @@ namespace CylinderShooter.Tests
 
         private sealed class Kills : IKillFeed
         {
-            public event Action EnemyDestroyed;
-            public void Kill() => EnemyDestroyed?.Invoke();
+            public event Action<IEnemyType> KilledByPlayer;
+            public void Kill(IEnemyType enemy) => KilledByPlayer?.Invoke(enemy);
         }
 
         private Census _census;
@@ -318,11 +321,11 @@ namespace CylinderShooter.Tests
         public void Streak_HeatsUpWithKillsAndEndsOnAHit()
         {
             var streak = new StreakMeter();
-            for (int i = 0; i < 10; i++) streak.Kill();
+            for (int i = 0; i < 10; i++) streak.Kill(1f);
             Assert.IsTrue(streak.IsHot(10f));
             streak.Tick(8f, 8f);
             Assert.IsFalse(streak.IsHot(10f), "kills fade over the window");
-            for (int i = 0; i < 20; i++) streak.Kill();
+            streak.Kill(20f);
             streak.Hit();
             Assert.IsFalse(streak.IsHot(10f));
             Assert.IsFalse(streak.IsHot(0f), "threshold 0 = streaks off");
@@ -452,15 +455,123 @@ namespace CylinderShooter.Tests
         [Test]
         public void Director_EarnsFasterOnAHotStreakUntilHit()
         {
-            _level.StreakKills = 5f;
+            _level.StreakShare = 0.5f;                  // 2 credits per second x 8 s x 0.5 = 8 credits
             _stage.Rows.Clear();
             Start();
             Assert.AreEqual(2f, _director.EarnRate, 1e-4f);
-            for (int i = 0; i < 6; i++) _kills.Kill();
+            for (int i = 0; i < 7; i++) _kills.Kill(_chaser);
+            Assert.IsFalse(_director.IsHot);
+            _kills.Kill(_chaser);
             Assert.IsTrue(_director.IsHot);
             Assert.AreEqual(4f, _director.EarnRate, 1e-4f);
             _player.GetHit();
             Assert.AreEqual(2f, _director.EarnRate, 1e-4f);
+        }
+
+        [Test]
+        public void Streak_AsksForAShareOfWhatTheStageSends_SoACalmStageCanHaveOne()
+        {
+            _level.StreakShare = 0.5f;
+            Start();
+            Assert.AreEqual(8f, _director.StreakGoal, 1e-4f);
+            _stage.CreditsPerSecond = 8f;
+            Assert.AreEqual(32f, _director.StreakGoal, 1e-4f, "four times the enemies, four times the kills");
+            _level.Table.Values[_chaser] = 4f;
+            _kills.Kill(_chaser);
+            Assert.AreEqual(4f, _director.Streak.Score, 1e-4f, "a costly enemy counts for more");
+        }
+
+        [Test]
+        public void Streak_EndsWhenAStageWithoutStreaksStarts_AndKillsThereDontCount()
+        {
+            var rest = new Stage { StreakCounts = false };
+            _level = new Level(new Wave(_stage, rest)) { StreakShare = 0.5f };
+            _level.Table.Values[_chaser] = 1f;
+            _stage.Duration = 1f;
+            Start();
+            for (int i = 0; i < 50; i++) _kills.Kill(_chaser);
+            Assert.IsTrue(_director.IsHot);
+            Step(1.05f);
+            Assert.AreSame(rest, _run.CurrentStage.Settings);
+            Assert.AreEqual(0f, _director.Streak.Score);
+            for (int i = 0; i < 50; i++) _kills.Kill(_chaser);
+            Assert.IsFalse(_director.IsHot);
+            Assert.AreEqual(2f, _director.EarnRate, 1e-4f);
+        }
+
+        [Test]
+        public void Pressure_ChangesTheIncomeEvenlyOverTheStage()
+        {
+            _stage.Duration = 10f;
+            _stage.EndMode = StageEndMode.TimeUpThenCleared;
+            _stage.PressureAtStart = 0.5f;
+            _stage.PressureAtEnd = 1.5f;
+            _stage.Rows.Clear();
+            _census.Add(_chaser, 1);                    // one left alive, so the stage waits for a clear at the end
+            Start();
+            Assert.AreEqual(1f, _director.Income, 1e-3f);
+            Step(5f);
+            Assert.AreEqual(2f, _director.Income, 1e-2f);
+            Step(5f);
+            Assert.AreEqual(3f, _director.Income, 1e-2f);
+            Assert.AreEqual(20f, _director.Credits, 0.3f, "the same total as an even stage");
+            Step(3f);
+            Assert.AreEqual(3f, _director.Income, 1e-2f, "stays there while waiting for a clear");
+        }
+
+        private sealed class Mode : IDifficultySettings
+        {
+            public string DisplayName => "Mode";
+            public float Income { get; set; } = 1f;
+            public float MaxAlive { get; set; } = 1f;
+            public float Cooldown { get; set; } = 1f;
+            public float LaneFocus { get; set; } = 1f;
+            public PincerRule Pincers { get; set; }
+        }
+
+        [Test]
+        public void Difficulty_ScalesTheNumbersButNeverTheFlow()
+        {
+            _stage.StartingCredits = 10f;
+            _stage.Cooldown = 2f;
+            _stage.LaneFocus = 0.9f;
+            _stage.MaxAlive = 1;
+            var mode = new Mode { Income = 0.5f, MaxAlive = 0.1f, Cooldown = 1.5f, LaneFocus = 2f, Pincers = PincerRule.Always };
+            var played = new DifficultyStage().View(_stage, mode);
+            Assert.AreEqual(5f, played.StartingCredits, 1e-4f);
+            Assert.AreEqual(1f, played.CreditsPerSecond, 1e-4f);
+            Assert.AreEqual(50f, played.CreditCap, 1e-4f);
+            Assert.AreEqual(3f, played.Cooldown, 1e-4f);
+            Assert.AreEqual(1f, played.LaneFocus, 1e-4f, "a chance never passes 1");
+            Assert.AreEqual(1, played.MaxAlive, "a limit never rounds down to 0, which would mean no limit");
+            _stage.MaxAlive = 0;
+            Assert.AreEqual(0, played.MaxAlive, "no limit stays no limit");
+            Assert.IsTrue(played.AllowPincer);
+            mode.Pincers = PincerRule.Never;
+            _stage.AllowPincer = true;
+            Assert.IsFalse(played.AllowPincer);
+            mode.Pincers = PincerRule.AsDesigned;
+            Assert.IsTrue(played.AllowPincer);
+            Assert.AreEqual(_stage.Duration, played.Duration);
+            Assert.AreEqual(_stage.EndMode, played.EndMode);
+            Assert.AreSame(_stage.Enemies, played.Enemies);
+            Assert.AreSame(_stage, new DifficultyStage().View(_stage, null), "no mode = the stage itself");
+        }
+
+        [Test]
+        public void Difficulty_IsWhatTheDirectorPlaysWith()
+        {
+            _stage.StartingCredits = 10f;
+            _stage.MaxAlive = 10;
+            _run = new LevelRunner(_level, new Field(_census));
+            _director = new SpawnDirector(_run, _spawner, new SpawnGate(_census, 150), _census, _level, _random,
+                new LaneTracker(-6f, 6f), _player, _kills, new Mode { Income = 1.5f, MaxAlive = 0.5f });
+            _run.Begin();
+            Assert.AreEqual(15f, _director.Credits, 1e-4f);
+            Assert.AreEqual(3f, _director.EarnRate, 1e-4f);
+            Step(3f);
+            Assert.AreEqual(1, _spawner.Spawned.Count, "room for one group of 5 instead of two");
+            Assert.AreSame(_stage, _run.CurrentStage.Settings, "the run itself keeps the designed stage");
         }
 
         [Test]

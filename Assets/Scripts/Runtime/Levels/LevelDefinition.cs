@@ -45,8 +45,9 @@ namespace CylinderShooter.Levels
         [Tooltip("When a stage doesn't allow pincers: for this many seconds after a group entered a lane, groups from the " +
                  "other side use another lane. Both sides stay under pressure, but every lane has one open end.")]
         [SerializeField, Min(0f)] private float _pincerWindow = 6f;
-        [Tooltip("Recent kills (fading over Streak Window) that count as a hot streak. A hit ends the streak. 0 = off.")]
-        [SerializeField, Min(0f)] private float _streakKills = 20f;
+        [Tooltip("How much of what the running stage sends must be killed for a hot streak: 0.7 = 70%. The same share " +
+                 "means fewer kills in a calm stage than in a peak. Losing a ship ends the streak. 0 = off.")]
+        [SerializeField, Range(0f, 1f)] private float _streakShare = 0.7f;
         [Tooltip("Seconds over which kills fade out of the streak.")]
         [SerializeField, Min(0.1f)] private float _streakWindow = 8f;
         [Tooltip("Credits per second are multiplied by this during a hot streak, so a player doing well gets more to " +
@@ -65,7 +66,7 @@ namespace CylinderShooter.Levels
         public float PincerWindow => _pincerWindow;
         public float SideBalance => _sideBalance;
         public float SideMemory => _sideMemory;
-        public float StreakKills => _streakKills;
+        public float StreakShare => _streakShare;
         public float StreakWindow => _streakWindow;
         public float StreakBonus => _streakBonus;
 
@@ -76,26 +77,31 @@ namespace CylinderShooter.Levels
                 if (_waves[w] != null) _waves[w].CollectEnemies(into);
         }
 
-        /// <summary>Design mistakes that don't stop the level from playing, worded for the designer.</summary>
-        public void CollectWarnings(List<string> into)
+        /// <summary>
+        /// Design mistakes that don't stop the level from playing, worded for the designer. Checked as the given mode
+        /// plays it (null = as designed): a mode with less income could make a group unaffordable.
+        /// </summary>
+        public void CollectWarnings(List<string> into, IDifficultySettings mode = null)
         {
+            var inMode = new DifficultyStage();
             var checkedStages = new HashSet<StageDefinition>();
             for (int w = 0; w < _waves.Count; w++)
             {
                 if (_waves[w] == null) continue;
                 var stages = _waves[w].StageDefinitions;
                 for (int s = 0; s < stages.Count; s++)
-                    if (stages[s] != null && checkedStages.Add(stages[s])) StageWarnings(stages[s], into);
+                    if (stages[s] != null && checkedStages.Add(stages[s])) StageWarnings(stages[s], inMode.View(stages[s], mode), mode, into);
             }
         }
 
-        private void StageWarnings(StageDefinition stage, List<string> into)
+        private void StageWarnings(StageDefinition asset, IStageSettings stage, IDifficultySettings mode, List<string> into)
         {
-            string name = $"Stage '{stage.DisplayName}'";
-            if (stage.StartingCredits <= 0f && stage.CreditsPerSecond <= 0f)
-                into.Add($"{name} has no Starting Credits and no Credits Per Second, so nothing will spawn.");
+            string name = $"Stage '{stage.DisplayName}'" + (mode != null ? $" on {mode.DisplayName}" : string.Empty);
+            if (stage.StartingCredits <= 0f && StagePressure.Income(stage, 0f) <= 0f && StagePressure.Income(stage, 1f) <= 0f)
+                into.Add($"{name} has no Starting Credits and earns nothing (Credits Per Second or both Pressures are 0), " +
+                         "so nothing will spawn.");
             bool anyOn = false;
-            var rows = stage.EnemyEntries;
+            var rows = asset.EnemyEntries;
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];

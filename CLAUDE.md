@@ -389,7 +389,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   leftovers, `SpaceFighter.fbx`, stray materials, the old arena textures and `ArenaSectionBuilder`). After it:
   EditMode 153/155 (the two failures are listed in section 8), PlayMode 21/21.
 - Next: the **survival director** (backlog 3), built and tested in the new `GameDirector` scene. The owner chose it
-  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 4.3: Level → Waves → Stages, a credit director).
+  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 5: Level → Waves → Stages, a credit director, difficulty modes).
   **Built (2026-11-25):** steps 1 and 2. `Core/Levels/` (`LevelRunner`, `IWaveRunner`, `StagedWaveRunner`, `StageRunner`, end
   rules, `IRunEvents`), `Runtime/Levels/` (`LevelManager`, `LevelDefinition`, `WaveDefinition`, `StandardWaveDefinition`,
   `StageDefinition`), `Runtime/Debug/` (`IRunDebug`), `Editor/Levels/` (Level Debugger window, tuning snapshot, setup menus),
@@ -406,6 +406,12 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   `EnemyDefinition`, `PlayerWatch`; stages hold credits, spending, max alive, sides, lane focus, pincer and one enemy list.
   Menu *Cylinder Shooter > Director > Create Or Reset Spawn Test Level* rebuilds `Level_SpawnTest`. Not playtested.
   Not built: entries from above/below, adaptive group size, credits on player death.
+  **Built (2026-12-29): design v5** (decisions 28 to 37). `_pressureAtStart`/`_pressureAtEnd` per stage (`StagePressure`; none in use yet), a kill
+  streak judged by a share of what the stage sends (`Streak Share`, `Streak Counts`; off in Rest; only the player's kills, `IKillFeed.KilledByPlayer`),
+  and **Easy / Experienced / Hard** (`DifficultyProfile` in `Tuning/Director/Difficulty`, on the Level Manager's *Difficulty*; empty = as designed).
+  `DifficultyStage` wraps the stage for the director: read `SpawnDirector.Stage`, not the asset, for what is really played. EditMode 437/438,
+  PlayMode 96/96. Not played by hand. **The director never eases off for a struggling player** (owner). `Level_SpawnTest` becomes Level 1 once it feels solid (owner).
+  Next: a separate **Level Plan** window (the curve per mode before playing; *Compare* in the Level Debugger), then a seed box. Situations: not agreed yet.
 - **Front-end UI** (dev log 01, 2026-11-30): the curved main menu is built with UI Toolkit (Home: Play, Controls; Play: Level 1
   = `GameDirector`, Levels 2 and 3 locked). EditMode 222/224 (the two known failures), PlayMode 39/39. Not played by
   hand yet. Not built: the in-game HUD (score, combo, lives "x3"; scoring is undesigned), a way back to the menu from

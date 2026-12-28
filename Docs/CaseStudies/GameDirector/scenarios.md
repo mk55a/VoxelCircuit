@@ -96,6 +96,20 @@ A good scenario answers: what did I need, what did I try first, why wasn't it en
 - **Evidence to collect:** a heatmap of player positions before and after; deaths where no route was open.
 - **Result:**
 
+## J. One level, three difficulties
+- **Need:** Easy, Experienced and Hard from the same waves (decision 31), challenging even on Easy.
+- **Now (v5):** a mode multiplies income, limits and pauses, and sets the ships; the flow of the stages stays the designed one.
+- **Evidence to collect:** the same level played in all three; does Easy still ask for boost and shockwave?
+- **Result:**
+
+## K. A fast player empties the screen and waits
+- **Need:** no slow push after a strong one, because it breaks the rhythm (decision 33).
+- **First idea (v4.1):** 20 recent kills earn the director 50% more credits.
+- **Why not enough:** calm stages don't send 20 enemies, and the streak ran on into the rest.
+- **Now (v5):** 70% of what the running stage sends, and none in a rest.
+- **Evidence to collect:** seconds with an empty screen in Mines before and after, played by the same person.
+- **Result:**
+
 ---
 
 ## What to save along the way

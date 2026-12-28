@@ -14,6 +14,7 @@ namespace CylinderShooter.Editor
         public const string FormationsFolder = TuningFolder + "/Formations";
         public const string DirectorFolder = TuningFolder + "/Director";
         public const string SpawnTestFolder = DirectorFolder + "/SpawnTest";
+        public const string DifficultyFolder = DirectorFolder + "/Difficulty";
         public const string GunnerEnemy = SpawnTestFolder + "/Enemy_Gunner.asset";
         public const string SpitterEnemy = SpawnTestFolder + "/Enemy_Spitter.asset";
         public const string LancerEnemy = SpawnTestFolder + "/Enemy_Lancer.asset";

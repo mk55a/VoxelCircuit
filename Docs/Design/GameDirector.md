@@ -1,18 +1,23 @@
 # Game Director: design
 
-Status: **version 4.3, built** (2026-12-24: it waits while the player has no ship; section 4), not yet playtested. Open decisions are in section 12.
-Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1, v4.2). The reasons behind each change are
-in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 20 to 23, 26 and 27).
+Status: **version 5, built** (2026-12-29: build-up, a streak per stage, difficulty modes), not yet playtested. Open decisions are in section 12.
+Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1, v4.2, v4.3). The reasons behind each change are
+in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 28 to 37).
 
 **The idea in one sentence:** the designer sets *how much pressure* a stage puts on the player and *which enemies* it may
 use; the director decides *what, how many, where and when*, by itself, while the game runs.
+
+What changed in version 5:
+- **Build-up:** a stage has a pressure at its start and at its end, so it can rise or calm down (section 4).
+- **Streak per stage:** a hot streak asks for a share of what the running stage sends, not for 20 kills everywhere. A rest has none.
+- **Easy, Experienced, Hard:** a mode multiplies the numbers of every stage. Waves, stages and their lengths are shared (section 2).
 
 What changed from version 4 (owner's answers, decision 23):
 - **Cost is per level**, in an *Enemy Cost Table* asset. Levels that should feel alike share a table.
 - **No cost per formation.** A group costs count × enemy cost. The formation is chosen to *challenge*, not to be paid for.
 - **The director reads the player:** it crowds the **height lane** the player uses most, and keeps **one side of that lane
   open** unless the stage allows pincers.
-- **Hot streak:** many kills without being hit raise the credit rate, so a player who is doing well keeps getting more.
+- **Hot streak:** many kills without losing a ship raise the credit rate, so a player who is doing well keeps getting more.
 - **Entries instead of one spawn distance:** each enemy lists ways its groups may enter (just off-screen, or at a distance),
   with weights. Entering from above or below the arena comes with the formations work.
 - **Names:** *Longest wait* is now **Patience**, *Gap between groups* is **Cooldown**.
@@ -32,6 +37,8 @@ What changed from version 4 (owner's answers, decision 23):
 | **Weight** | How likely something is to be picked, compared with the others | Chaser 3, Bomber 1 → about 75% / 25% |
 | **Group** | One formation of one enemy type, bought in one go. Costs count × cost | 12 Bombers in a line = 24 credits |
 | **Plan** | The group the director has decided to buy next, and is saving for | "next: 12 Bombers, line, top lane, from the left" |
+| **Pressure** | How hard a stage pushes at a moment: 1 = its Credits per second as set, 0.5 = half | from 0.3 to 1.7 = a strong build-up |
+| **Mode** | A difficulty: Easy, Experienced, Hard | |
 | **Lane** | A third of the arena's height: bottom, middle, top (4 m each) | |
 
 ---
@@ -60,7 +67,7 @@ A formation's own *Count* is ignored here; the director picks the count. A grid 
 | Lane memory | Seconds of the player's lane history that count | 8 s |
 | Pincer window | Without pincers: seconds after a group entered a lane in which the other side uses another lane | 6 s |
 | Side balance / memory | How often a group comes from the side that has had less lately; how long groups count | 0.85, 12 s |
-| Streak kills / window / bonus | Recent kills that count as hot; how fast they fade; credit rate × bonus while hot | 20, 8 s, ×1.5 |
+| Streak share / window / bonus | The part of what the stage sends that must be killed to be hot; how fast kills fade; credit rate × bonus while hot | 0.7, 8 s, ×1.5 |
 
 ### On each stage (`StageDefinition`)
 
@@ -69,6 +76,7 @@ A formation's own *Count* is ignored here; the director picks the count. A grid 
 | Ending | **End mode**, Duration, Max duration | Section 6 |
 | Credits | **Starting credits** | Credits the stage opens with |
 | | **Credits per second** | How fast credits are earned: the speed of saving |
+| | **Pressure at start / at end** | Credits per second × this, changing evenly over the Duration. 1 and 1 = even |
 | | **Credit cap** | The most it can save. Limits the biggest group and the burst after a clear |
 | Spending | **Group size** | Slider, small ↔ big (section 4) |
 | | **Patience** | Seconds it saves for one plan before buying smaller or picking again |
@@ -78,6 +86,22 @@ A formation's own *Count* is ignored here; the director picks the count. A grid 
 | Where | **Sides** | Either, Ahead (where the ship is heading), Behind |
 | | **Lane focus** | 0 to 1: chance a group goes into the player's favourite lane |
 | | **Allow pincer** | Allow the player's lane to be closed from both sides at once |
+| Streak | **Streak counts** | Off = no streak here, and one from the stage before ends (a rest) |
+
+### On each difficulty mode (`DifficultyProfile`, `Tuning/Director/Difficulty`)
+
+Chosen on the Level Manager's *Difficulty* field (empty = as designed). Choosing it in the menu comes later. Starting numbers, to be tuned:
+
+| Setting | Easy | Experienced | Hard |
+|---|---|---|---|
+| **Income** (× starting credits, credits per second, cap) | 0.7 | 1 | 1.3 |
+| **Max alive** (× the stage's limit) | 0.7 | 1 | 1.25 |
+| **Cooldown** (×) | 1.3 | 1 | 0.8 |
+| **Lane focus** (×) | 0.6 | 1 | 1.3 |
+| **Pincers** | Never | As designed | Always |
+| **Ships** at the start | 4 | 3 | 2 |
+
+A mode never changes the order or length of stages, which enemies come, their speed or health, or the level's limit of 150.
 
 ---
 
@@ -101,7 +125,7 @@ A formation's own *Count* is ignored here; the director picks the count. A grid 
 Every frame of a stage:
 
 ```
-1. credits += credits per second × (streak bonus if hot) × dt, up to the cap
+1. credits += credits per second × pressure now × (streak bonus if hot) × dt, up to the cap
 2. no plan? make one:
      enemy     = weighted pick from the stage list (on, has a cost, room for its smallest group, with variety)
      formation = weighted pick from the enemy's formations (with variety)
@@ -114,6 +138,10 @@ Every frame of a stage:
 4. can't afford it → saving.   cooldown running → wait.   a limit reached → wait for room.
 5. ask the gate, then the spawner. Spawned: pay, remember the pick and the lane's side, start the cooldown.
 ```
+
+**The streak.** Every enemy the player kills adds its cost; it fades over the *Streak window*. Hot = at least *Streak share* of
+what the stage earns in that window: Mines (3 per second × 8 s × 0.7) needs about 17 credits of kills, Peak (8 × 8 × 0.7) about 45.
+Only the player's kills count, not crashes or mines that go off by themselves.
 
 **Saving is not a separate mode.** It happens because the director decides *what* to buy before it can afford it. Group
 size *small* gives a steady trickle; *big* gives calm, then a burst. Patience keeps a stage from going quiet by accident.
@@ -186,10 +214,13 @@ the smallest group.
 | `CreditWallet` | Core | Earn up to a cap, spend |
 | `VarietyMemory`, `WeightedPick` | Core | Weighted picks with the dip after a pick |
 | `LaneTracker` | Core | The player's lane history and favourite lane |
-| `StreakMeter` | Core | Recent kills, ended by a hit |
+| `StreakMeter` | Core | What was killed lately, in credits; ended by losing a ship |
+| `StagePressure` | Core | The income at a point of a stage |
+| `DifficultyStage`, `IDifficultySettings` | Core | A stage as a mode plays it: wraps the designed stage and multiplies its numbers |
 | `SpawnGate` | Core | Section 7 |
 | `IEnemyType`, `IFormationOption`, `IEntryOption`, `IStageEnemy`, `ICostTable`, `IPlayerWatch`, `IKillFeed`, `SpawnRequest` | Core | What the director needs, without Unity |
 | `EnemyDefinition` (+ `EnemyFormationOption`, `EnemyEntryOption`), `EnemyCostTable` | Runtime | Assets |
+| `DifficultyProfile` | Runtime | A mode's numbers |
 | `StageDefinition` (+ `StageEnemyEntry`), `LevelDefinition` | Runtime | Assets; the level also checks for setup mistakes |
 | `EnemySpawner` | Runtime | Exact place: lane height, side, entry, spacing |
 | `EnemyPool` | Runtime | Also the kill feed (enemies destroyed in play, not removed by a skip) |
@@ -224,7 +255,10 @@ and Scripted Squads, `StageIntensityGraph`.
 
 | Idea | Needs first |
 |---|---|
-| **Adaptive group size** (bigger when the player copes, smaller when struggling) | Measurements: how long enemies live after they arrive (killed on entry = too easy), close calls (an enemy within a few metres), hits and deaths. Show them in the debugger, playtest, then decide the rule |
+| **Bigger groups when the player copes** (never smaller when struggling: decision 28) | Measurements: how long enemies live after they arrive (killed on entry = too easy), close calls (an enemy within a few metres), hits and deaths. Show them in the debugger, playtest, then decide the rule |
+| Level Plan window (the curve before playing, compared with a real run) | Decided, next (32, 34) |
+| Situations (several enemies bought together) | The owner to agree (30) |
+| The mode in the menu, a best score per mode | The modes played and tuned |
 | Entries from above / below | The formations work |
 | Seeds (replay a run) | Wanting to replay; the director already takes its random numbers from one source |
 | Music | Will follow measured numbers (alive, spending), not stage roles |

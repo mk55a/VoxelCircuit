@@ -47,12 +47,13 @@ namespace CylinderShooter.Core
         private readonly LaneTracker _lanes;
         private readonly GroupPlanner _planner = new GroupPlanner();
         private readonly CreditWallet _wallet = new CreditWallet();
+        private readonly DifficultyStage _stageInMode = new DifficultyStage();
         private float _now;
         private float _cooldownLeft;
 
         public SpawnDirector(LevelRunner run, IEnemySpawner spawner, SpawnGate gate, IEnemyCensus census,
             IDirectorSettings level, IRandomSource random, LaneTracker lanes, IPlayerWatch player = null,
-            IKillFeed kills = null)
+            IKillFeed kills = null, IDifficultySettings difficulty = null)
         {
             _run = run ?? throw new ArgumentNullException(nameof(run));
             _spawner = spawner ?? throw new ArgumentNullException(nameof(spawner));
@@ -63,11 +64,12 @@ namespace CylinderShooter.Core
             _lanes = lanes ?? throw new ArgumentNullException(nameof(lanes));
             _player = player;
             _kills = kills;
+            Difficulty = difficulty;
             _run.StageStarted += HandleStageStarted;
             _run.StageEnded += HandleStageEnded;
             _run.RunEnded += HandleRunEnded;
             if (_player != null) _player.Hit += HandleHit;
-            if (_kills != null) _kills.EnemyDestroyed += HandleKill;
+            if (_kills != null) _kills.KilledByPlayer += HandleKill;
         }
 
         /// <summary>A group came in: enemy, formation, count, cost.</summary>
@@ -81,20 +83,36 @@ namespace CylinderShooter.Core
         public GroupPlan Plan { get; } = new GroupPlan();
         public LaneTracker Lanes => _lanes;
         public StreakMeter Streak { get; } = new StreakMeter();
-        public bool IsHot => Streak.IsHot(_level.StreakKills);
+
+        /// <summary>The mode being played. Null = the stages exactly as designed.</summary>
+        public IDifficultySettings Difficulty { get; }
+
+        /// <summary>The running stage as this mode plays it: what the director really works with. Null when none runs.</summary>
+        public IStageSettings Stage => _stageInMode.View(_run.CurrentStage?.Settings, Difficulty);
+
+        /// <summary>The streak is on: the player kills most of what this stage sends.</summary>
+        public bool IsHot => Stage is { StreakCounts: true } && Streak.IsHot(StreakGoal);
+
+        /// <summary>
+        /// Credits' worth of recent kills that make a streak now: a share of what the stage supplies in the same time.
+        /// Follows the stage's pressure, so every stage can have a streak, not only the busiest.
+        /// </summary>
+        public float StreakGoal => Income * _level.StreakWindow * _level.StreakShare;
         public float CooldownLeft => Mathf.Max(0f, _cooldownLeft);
         public int MaxEnemiesAlive => _level.MaxEnemiesAlive;
 
-        /// <summary>Credits per second right now, with the streak bonus.</summary>
-        public float EarnRate
+        /// <summary>Credits per second right now, as designed: without the streak bonus.</summary>
+        public float Income
         {
             get
             {
-                var stage = _run.CurrentStage?.Settings;
-                if (stage == null) return 0f;
-                return Mathf.Max(0f, stage.CreditsPerSecond) * (IsHot ? Mathf.Max(0f, _level.StreakBonus) : 1f);
+                var stage = _run.CurrentStage;
+                return stage != null ? StagePressure.Income(Stage, stage.Progress) : 0f;
             }
         }
+
+        /// <summary>Credits per second right now, with the streak bonus.</summary>
+        public float EarnRate => Income * (IsHot ? Mathf.Max(0f, _level.StreakBonus) : 1f);
 
         /// <summary>The last spawn refusal or failure (null after a success). Built only when something goes wrong.</summary>
         public string LastProblem { get; private set; }
@@ -121,7 +139,7 @@ namespace CylinderShooter.Core
                 State = DirectorState.PlayerGone;
                 return;
             }
-            var stage = stageRunner.Settings;
+            var stage = Stage;
             _cooldownLeft -= deltaTime;
             if (!FreezeCredits) _wallet.Earn(EarnRate * deltaTime, stage.CreditCap);
 
@@ -152,7 +170,7 @@ namespace CylinderShooter.Core
         /// <summary>Debugging: spawn the current plan now, ignoring credits and the cooldown (limits still apply).</summary>
         public bool SpawnPlanNow()
         {
-            var stage = _run.CurrentStage?.Settings;
+            var stage = Stage;
             if (stage == null) return false;
             if (!Plan.IsSet && !MakePlan(stage)) return false;
             return Spawn(stage, true);
@@ -161,7 +179,7 @@ namespace CylinderShooter.Core
         /// <summary>Debugging: forget the plan and pick again.</summary>
         public void NewPlan()
         {
-            var stage = _run.CurrentStage?.Settings;
+            var stage = Stage;
             Plan.Clear();
             if (stage != null) MakePlan(stage);
         }
@@ -169,7 +187,7 @@ namespace CylinderShooter.Core
         /// <summary>Debugging: add credits (never over the cap).</summary>
         public void GiveCredits(float amount)
         {
-            var stage = _run.CurrentStage?.Settings;
+            var stage = Stage;
             _wallet.Earn(amount, stage?.CreditCap ?? 0f);
         }
 
@@ -179,7 +197,7 @@ namespace CylinderShooter.Core
         /// </summary>
         public string SpawnGroup(IEnemyType enemy, IFormationOption formation, int count, bool ignoreStageList)
         {
-            var stage = _run.CurrentStage?.Settings;
+            var stage = Stage;
             if (stage == null) return "no stage is running";
             if (enemy == null || formation == null || count < 1) return "choose an enemy, a formation and a count";
             int lane = _player != null ? _lanes.LaneOf(_player.Height) : 1;
@@ -198,7 +216,7 @@ namespace CylinderShooter.Core
             _run.StageEnded -= HandleStageEnded;
             _run.RunEnded -= HandleRunEnded;
             if (_player != null) _player.Hit -= HandleHit;
-            if (_kills != null) _kills.EnemyDestroyed -= HandleKill;
+            if (_kills != null) _kills.KilledByPlayer -= HandleKill;
         }
 
         private bool MakePlan(IStageSettings stage)
@@ -287,8 +305,10 @@ namespace CylinderShooter.Core
 
         private void HandleStageStarted(StageInfo info)
         {
-            var stage = _run.CurrentStage?.Settings;
+            var stage = Stage;
             _wallet.Reset(stage?.StartingCredits ?? 0f);
+            // Otherwise a peak's streak would fill the rest that follows it.
+            if (stage is { StreakCounts: false }) Streak.Clear();
             Plan.Clear();
             _cooldownLeft = 0f;
             LastProblem = null;
@@ -305,9 +325,14 @@ namespace CylinderShooter.Core
             Plan.Clear();
             State = DirectorState.Idle;
             _wallet.Reset(0f);
+            Streak.Clear();
         }
 
-        private void HandleKill() => Streak.Kill();
+        private void HandleKill(IEnemyType enemy)
+        {
+            if (Stage is { StreakCounts: true } && _level.Costs != null && _level.Costs.TryGetCost(enemy, out float cost))
+                Streak.Kill(cost);
+        }
 
         private void HandleHit() => Streak.Hit();
     }

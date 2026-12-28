@@ -285,6 +285,101 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
 - **Result:** in a scripted run no group came and the credits stood still from the hit until the ship was back. Play: not judged yet.
 - **Recording:** before: `Docs/DevLog/03-player-death/media/11-yellow-core-scripted.mp4`; after: `12-next-ship-forms-scripted.mp4` there.
 
+### 28. The director never eases off for a struggling player
+2026-12-29 · **Requirement** · Owner
+- **Problem:** in a review of the director, Claude listed "it never eases off when the player struggles" as a weakness and asked
+  whether it should.
+- **Options:** ease off while the player struggles (as Left 4 Dead's director does with its pacing); leave it to a difficulty mode (Claude's pick); never.
+- **Decision (Owner):** it doesn't have to: "the player keeps retrying and improving." The game is about a skill built through
+  repeated play, so the level stays as hard as it was designed.
+- **Consequence:** of the design's idea *Adaptive group size* (section on later ideas), the "smaller when struggling" half is
+  dropped. The wait while the player has no ship (27) stays: it is there because there is nobody to fight.
+- **Trade-off:** a weaker player can get stuck on a stage; only practice, or a difficulty mode if one is built, helps.
+- **Result:** open.
+- **Recording:** none needed, nothing changes in play.
+
+### 29. The test level becomes Level 1
+2026-12-29 · **Requirement** · Owner
+- **Decision (Owner):** `Level_SpawnTest` (the `ST_` stages) is the test level, and is made Level 1 once it feels solid.
+- **Consequence:** tuning it is work on the real level, not throw-away work.
+- **Result:** open.
+- **Recording:** a full run of it as it is now, before the next tuning changes (`GameDirector` scene, Level Debugger open, from
+  WarmUp to the end of Rest).
+
+### 30. Close calls that make every tool worth using, never forced
+2026-12-29 · **Requirement** · Owner
+- **Asked for:** an intense, skill-based shooter that is challenging even on easy. Challenging means the player is put in situations
+  where all their tools (movement, boost, shockwave, shooting, and what is added later) are worth using.
+- **Limit (Owner):** nothing is forced and nothing is tracked: a skilled player may never use the shockwave. The situations matter, "close calls".
+- **Proposed (Claude, not agreed):** *situations*: named combinations of enemies that the director can buy like one group and a stage
+  can switch on, such as "both sides at once".
+- **Result:** open.
+
+### 31. Three modes from one set of stages
+2026-12-29 · **Requirement** · Owner
+- **Asked for:** Easy, Experienced and Hard, with the same configuration of waves.
+- **Proposed (Claude, not agreed):** a mode multiplies the stage's numbers (income, limits, cooldown); stage order and lengths, enemy
+  speed and enemy health stay the same.
+- **Result:** open.
+
+### 32. See a level's intensity before playing it
+2026-12-29 · **Requirement** · Owner (the idea: process the set-up into a curve, without the player or with an average one)
+- **Problem:** a level can only be judged by playing it.
+- **Proposed (Claude, not agreed):** play the level many times without graphics, using the game's own director code and an average
+  player, and draw the average and the spread. Also: a stage whose pressure rises or falls from start to end.
+- **First evidence:** a separate script (a simplified copy of the rules, assumed kill times, no kill streak, 1,500 runs) gave for
+  `Level_SpawnTest` a flat line inside each stage: about 6 in WarmUp, 15 in Mines, 39 in Peak (cost of the enemies alive).
+- **Trade-off:** it shows the planned pressure, not how it feels.
+- **Result:** open.
+
+### 33. What the kill streak is for, and making it work in every stage
+2026-12-29 · **Accepted, not built** · Owner (the purpose), Claude (the cause, the fix)
+- **Purpose (Owner):** the streak earns the director more credits because "a slow push of enemies will break the game play loop and
+  suddenly slow the player's engagement", and the next push then feels less challenging and rewarding.
+- **Problem (Claude):** it needs about 20 recent kills, and calmer stages don't send that many. Simulated (see 32): on 0% of
+  WarmUp, 2% of Mines, 85% of Peak, and 99% of Rest, because it carries over from Peak.
+- **Decision:** the streak stays. It switches on when the player kills most of what that stage sends, and is cleared when a rest begins.
+- **Trade-off:** "most of what the stage sends" needs a tuned share instead of one fixed number.
+- **Result:** open.
+
+### 34. A Level Plan window, and comparing a real run with it
+2026-12-29 · **Requirement** · Owner
+- **Asked for:** its own window, *Level Plan*, separate from the Level Debugger, showing the stages and one curve per difficulty mode,
+  redrawn when a stage changes. A *Compare* button on the Level Debugger sends the current run's curve there, drawn over the mode that was played.
+- **Changes:** Claude had suggested a tab inside the Level Debugger; the owner chose a separate window.
+- **Consequence:** the modes (31) must exist before the window can compare with the right one.
+- **Result:** open.
+
+### 35. Built: a stage can build up
+2026-12-29 · **Accepted, built, not judged in play** · Owner (agreed), Claude (the idea)
+- **Problem:** the income is the same from the first to the last second of a stage, so a rise had to be made of several stages.
+- **Decision:** *Pressure At Start* and *Pressure At End* on each stage. 1 and 1 plays as before; no stage uses it yet.
+- **Learned while testing:** a small ramp hardly shows. Every stage already fills up during its first seconds, and enemies take time
+  to die. Peak on Experienced, cost of the enemies alive in its first / middle / last third: even 42 / 51 / 53; 0.6 to 1.4: 38 / 49 / 54;
+  0.3 to 1.7: 31 / 46 / 54. So 0.3 to 1.7 is the better first try.
+- **Correction to 32:** the first rough script called Peak "flat at 39". The game's own director, with the streak, gives the numbers above.
+- **Result:** simulated only (150 runs with the game's own director; every enemy type lives a guessed number of seconds). Play: open.
+
+### 36. Built: the streak asks for a share of what the stage sends
+2026-12-29 · **Accepted, built, not judged in play** · Owner (purpose, 33), Claude (the rule)
+- **Before:** 20 recent kills in every stage. Simulated: on for 0% of WarmUp, 2% of Mines, 85% of Peak, 99% of Rest.
+- **Now:** kills count by what the enemy costs, and must reach 70% of what the stage earns in 8 s. Only the player's own kills count.
+  *Streak Counts* on a stage switches it off; it is off for Rest.
+- **Trade-off:** *Streak Kills* on the level is gone, replaced by *Streak Share*. A fast player now also gets more enemies in WarmUp and Mines.
+- **Result:** simulated on Experienced, a fast player: 36% of WarmUp, 59% of Mines, 80% of Peak, 0% of Rest; enemies living 2.5 times as
+  long: 44%, 29%, 57%, 0%. (The "before" numbers come from the simpler script.) Play: open.
+
+### 37. Built: Easy, Experienced, Hard
+2026-12-29 · **Accepted, built, not judged in play** · Owner (three modes, one set of waves), Claude (the numbers, how)
+- **Decision:** a mode is an asset that multiplies the stage's numbers and sets the ships. It wraps the stage between the asset and the
+  director, so no rule of the director has an "if hard" in it.
+- **Other options:** three copies of every stage (each tuning change made three times); changing enemy speed or health (what is
+  learned on Easy would no longer be true on Hard).
+- **Hard closes one height from both sides in every stage** (Pincers: Always), even in WarmUp. Claude's reading of "allowed more often"; easy to change.
+- **Trade-off:** three modes to tune. Until scores are kept per mode, all modes share one best score.
+- **Result:** simulated average in Peak: 34 / 48 / 62. The real scene started on Hard with 2 ships and 1.3 times the income. Play: open.
+- **Recording:** the version before 35 to 37 is commit `485e173`.
+
 ---
 
 ## Template

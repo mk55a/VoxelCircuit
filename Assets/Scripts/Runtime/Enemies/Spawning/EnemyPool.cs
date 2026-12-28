@@ -25,12 +25,11 @@ namespace CylinderShooter.Enemies
         private readonly HashSet<IFormationMember> _reserved = new HashSet<IFormationMember>();
         private readonly HashSet<EnemyDefinition> _warnedGrowth = new HashSet<EnemyDefinition>();
         private System.Action<IFormationMember> _returnHandler;
-        private System.Action<DestructionEvent> _destroyedHandler;
 
-        /// <summary>An enemy from this pool was destroyed in play (not removed by a skip or a clear).</summary>
-        public event System.Action EnemyDestroyed;
+        /// <summary>The player killed an enemy of this type (for the director's streak).</summary>
+        public event System.Action<IEnemyType> KilledByPlayer;
 
-        /// <summary>The same kills, with the enemy's kill score and why it died (for scoring).</summary>
+        /// <summary>An enemy was destroyed in play, with its kill score and why it died (for scoring).</summary>
         public event System.Action<int, DestructionCause> EnemyKilled;
 
         public int TotalAlive { get; private set; }
@@ -50,7 +49,6 @@ namespace CylinderShooter.Enemies
                 return false;
             }
             _returnHandler = Return;
-            _destroyedHandler = HandleDestroyed;
             foreach (var enemy in enemies)
             {
                 if (enemy == null || _free.ContainsKey(enemy)) continue;
@@ -127,14 +125,15 @@ namespace CylinderShooter.Enemies
             // Subscribed once for the instance's whole life, so kills are counted without allocating per kill.
             if (instance is IDestructible destructible)
             {
-                destructible.Destroyed += _destroyedHandler;
                 // Reads the score at kill time, so changing it in the Inspector during play takes effect.
-                destructible.Destroyed += e => EnemyKilled?.Invoke(enemy.KillScore, e.Cause);
+                destructible.Destroyed += e =>
+                {
+                    if (e.Cause.IsKill()) KilledByPlayer?.Invoke(enemy);
+                    EnemyKilled?.Invoke(enemy.KillScore, e.Cause);
+                };
             }
             return instance;
         }
-
-        private void HandleDestroyed(DestructionEvent _) => EnemyDestroyed?.Invoke();
 
         private void Return(IFormationMember member)
         {

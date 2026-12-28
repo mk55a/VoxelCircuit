@@ -107,6 +107,31 @@ namespace CylinderShooter.Tests
         }
 
         [UnityTest]
+        public IEnumerator Difficulty_SetsTheShipsBeforeThePlayerWakesUp()
+        {
+            var mode = Make<DifficultyProfile>();
+            Set(mode, "_ships", 5);
+            Set(_manager, "_difficulty", mode);
+            var ship = new GameObject("Ship");
+            _objects.Add(ship);
+            ship.SetActive(false);
+            var controller = ship.AddComponent<CylinderShooter.Ship.ShipController>();
+            controller.enabled = false;
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(ship.transform);
+            var life = ship.AddComponent<CylinderShooter.Ship.PlayerLife>();
+            Set(life, "_tuning", Make<CylinderShooter.Ship.PlayerLifeTuning>());
+            Set(life, "_ship", controller);
+            Set(life, "_visual", visual);
+            Set(_game.GetComponent<GameInstaller>(), "_playerLife", life);
+            LogAssert.ignoreFailingMessages = true;      // the bare ship has no input or tuning; only its lives matter here
+            _game.SetActive(true);
+            ship.SetActive(true);
+            yield return null;
+            Assert.AreEqual(5, life.Lives);
+        }
+
+        [UnityTest]
         public IEnumerator Services_AreRemovedWithTheScene()
         {
             _game.SetActive(true);

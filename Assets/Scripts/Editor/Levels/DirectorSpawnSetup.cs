@@ -135,6 +135,7 @@ namespace CylinderShooter.Editor
                 start: 0f, rate: 0.8f, cap: 8f, groupSize: 0.1f, patience: 8f, cooldown: 3f, maxAlive: 10,
                 SpawnSides.Behind, laneFocus: 0f, pincer: false,
                 Row(chaser, 1f, 0));
+            Edit(rest, so => so.FindProperty("_streakCounts").boolValue = false);
 
             var wave = DirectorSetup.LoadOrCreate<StandardWaveDefinition>(Folder + "/Wave_SpawnTest.asset", out _);
             DirectorSetup.SetList(wave, "_stages", warmUp, mines, peak, rest);
@@ -187,6 +188,9 @@ namespace CylinderShooter.Editor
                 so.FindProperty("_maxDuration").floatValue = maxDuration;
                 so.FindProperty("_startingCredits").floatValue = start;
                 so.FindProperty("_creditsPerSecond").floatValue = rate;
+                so.FindProperty("_pressureAtStart").floatValue = 1f;
+                so.FindProperty("_pressureAtEnd").floatValue = 1f;
+                so.FindProperty("_streakCounts").boolValue = true;
                 so.FindProperty("_creditCap").floatValue = cap;
                 so.FindProperty("_groupSize").floatValue = groupSize;
                 so.FindProperty("_patience").floatValue = patience;

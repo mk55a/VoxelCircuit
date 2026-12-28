@@ -33,6 +33,12 @@ namespace CylinderShooter.Levels
         [Tooltip("Credits earned per second: how fast the director saves. A Chaser costing 1 at 2 per second = up to " +
                  "two Chasers a second.")]
         [SerializeField, Min(0f)] private float _creditsPerSecond = 2f;
+        [Tooltip("How hard the stage pushes at its start: 1 = Credits Per Second as set above, 0.6 = 60% of it. Lower " +
+                 "than Pressure At End = the stage builds up; higher = it calms down; the same = even.")]
+        [SerializeField, Range(0f, 3f)] private float _pressureAtStart = 1f;
+        [Tooltip("How hard the stage pushes at its end (after Duration). Changes evenly in between. 0.6 to 1.4 brings " +
+                 "about as many enemies as 1 to 1, but keeps rising.")]
+        [SerializeField, Range(0f, 3f)] private float _pressureAtEnd = 1f;
         [Tooltip("The most credits the director can save. Limits the biggest group and the burst after a clear. " +
                  "0 = no limit.")]
         [SerializeField, Min(0f)] private float _creditCap = 30f;
@@ -64,12 +70,19 @@ namespace CylinderShooter.Levels
                  "side keeps its other side open for a while (the level's Pincer Window): groups from there use another lane.")]
         [SerializeField] private bool _allowPincer;
 
+        [Header("Kill streak")]
+        [Tooltip("On: a player who kills most of what this stage sends gets more enemies (the level's Streak Bonus). " +
+                 "Off: no streak here, and one from the stage before ends. Switch it off for a rest.")]
+        [SerializeField] private bool _streakCounts = true;
+
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public StageEndMode EndMode => _endMode;
         public float Duration => _duration;
         public float MaxDuration => _maxDuration;
         public float StartingCredits => _startingCredits;
         public float CreditsPerSecond => _creditsPerSecond;
+        public float PressureAtStart => _pressureAtStart;
+        public float PressureAtEnd => _pressureAtEnd;
         public float CreditCap => _creditCap;
         public float GroupSize => _groupSize;
         public float Patience => _patience;
@@ -80,6 +93,7 @@ namespace CylinderShooter.Levels
         public SpawnSides Sides => _sides;
         public float LaneFocus => _laneFocus;
         public bool AllowPincer => _allowPincer;
+        public bool StreakCounts => _streakCounts;
     }
 
     /// <summary>One row of a stage's enemy list.</summary>

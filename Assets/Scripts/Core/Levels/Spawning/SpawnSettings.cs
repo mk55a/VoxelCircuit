@@ -76,10 +76,13 @@ namespace CylinderShooter.Core
         int AliveOf(IEnemyType type);
     }
 
-    /// <summary>Raised when an enemy is destroyed in play (not when it is removed by a skip).</summary>
+    /// <summary>
+    /// Raised when the player kills an enemy. Not for a crash, a mine that went off by itself or a skip: those say
+    /// nothing about how well the player is doing.
+    /// </summary>
     public interface IKillFeed
     {
-        event Action EnemyDestroyed;
+        event Action<IEnemyType> KilledByPlayer;
     }
 
     /// <summary>What the director watches about the player.</summary>

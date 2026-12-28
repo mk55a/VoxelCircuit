@@ -126,6 +126,9 @@ namespace CylinderShooter.Combat
                 : _enemySpawner != null && _enemySpawner.Ship != null ? _enemySpawner.Ship.GetComponent<PlayerLife>() : null;
             if (life != null)
             {
+                // Before the player's own Awake: this object wakes up first.
+                if (_levelManager != null && _levelManager.Difficulty != null)
+                    life.UseStartingLives(_levelManager.Difficulty.Ships);
                 _lives = life;
                 ServiceLocator.Register(_lives);
             }

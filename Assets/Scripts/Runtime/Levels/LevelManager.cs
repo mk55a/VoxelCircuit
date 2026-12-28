@@ -16,6 +16,9 @@ namespace CylinderShooter.Levels
     {
         [Tooltip("The level to play (e.g. Assets/Tuning/Director/SpawnTest/Level_SpawnTest).")]
         [SerializeField] private LevelDefinition _level;
+        [Tooltip("Optional: the difficulty mode (Assets/Tuning/Director/Difficulty: Easy, Experienced or Hard). Changes how " +
+                 "much comes, not the waves and stages. Empty = the stages exactly as designed. Read when Play starts.")]
+        [SerializeField] private DifficultyProfile _difficulty;
         [Tooltip("Start the level as soon as the scene starts. Off = something else starts it.")]
         [SerializeField] private bool _startAutomatically = true;
 
@@ -25,6 +28,9 @@ namespace CylinderShooter.Levels
         public SpawnDirector Director { get; private set; }
 
         public LevelDefinition Level => _level;
+
+        /// <summary>The mode being played, or null when the level is played as designed.</summary>
+        public DifficultyProfile Difficulty => _difficulty != null ? _difficulty : null;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public IRunDebug RunDebug { get; private set; }
@@ -52,7 +58,7 @@ namespace CylinderShooter.Levels
                 return false;
             }
             var warnings = new System.Collections.Generic.List<string>();
-            _level.CollectWarnings(warnings);
+            _level.CollectWarnings(warnings, Difficulty);
             foreach (string warning in warnings) Debug.LogWarning(warning, _level);
             Run = new LevelRunner(_level, battlefield);
             if (spawner != null && census != null)
@@ -60,7 +66,7 @@ namespace CylinderShooter.Levels
                 var cylinder = ServiceLocator.Get<CylinderConfig>();
                 var lanes = new LaneTracker(cylinder.MinHeight, cylinder.MaxHeight);
                 Director = new SpawnDirector(Run, spawner, new SpawnGate(census, _level.MaxEnemiesAlive), census, _level,
-                    new SeededRandom(System.Environment.TickCount), lanes, player, kills);
+                    new SeededRandom(System.Environment.TickCount), lanes, player, kills, Difficulty);
                 Director.GroupDropped += problem => Debug.LogWarning($"The director gave up a group: {problem}.", this);
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

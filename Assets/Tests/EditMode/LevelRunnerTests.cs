@@ -27,6 +27,8 @@ namespace CylinderShooter.Tests
             public float MaxDuration { get; set; } = 20f;
             public float StartingCredits => 0f;
             public float CreditsPerSecond => 0f;
+            public float PressureAtStart => 1f;
+            public float PressureAtEnd => 1f;
             public float CreditCap => 0f;
             public float GroupSize => 0.5f;
             public float Patience => 5f;
@@ -36,6 +38,7 @@ namespace CylinderShooter.Tests
             public SpawnSides Sides => SpawnSides.Either;
             public float LaneFocus => 0f;
             public bool AllowPincer => false;
+            public bool StreakCounts => true;
         }
 
         private sealed class Wave : IWaveSettings, IStagedWaveSettings

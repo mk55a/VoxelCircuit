@@ -157,12 +157,12 @@ namespace CylinderShooter.Core
     /// </summary>
     public sealed class StreakMeter
     {
-        /// <summary>Recent kills, fading over time.</summary>
+        /// <summary>What the player killed lately, in credits (what those enemies cost), fading over time.</summary>
         public float Score { get; private set; }
 
         public void Clear() => Score = 0f;
 
-        public void Kill() => Score += 1f;
+        public void Kill(float cost) => Score += Mathf.Max(0f, cost);
 
         public void Hit() => Score = 0f;
 

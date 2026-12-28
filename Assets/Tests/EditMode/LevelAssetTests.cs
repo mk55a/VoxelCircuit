@@ -53,6 +53,18 @@ namespace CylinderShooter.Tests
         }
 
         [Test]
+        public void SpawnTestLevel_WorksInEveryMode([Values(DifficultySetup.EasyPath, DifficultySetup.ExperiencedPath,
+            DifficultySetup.HardPath)] string path)
+        {
+            var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>(DirectorSpawnSetup.SpawnTestLevelPath);
+            var mode = AssetDatabase.LoadAssetAtPath<DifficultyProfile>(path);
+            Assert.IsNotNull(mode, "Run Cylinder Shooter > Director > Create Difficulty Modes.");
+            var warnings = new System.Collections.Generic.List<string>();
+            level.CollectWarnings(warnings, mode);
+            CollectionAssert.IsEmpty(warnings);
+        }
+
+        [Test]
         public void Validate_NamesTheProblem()
         {
             var level = ScriptableObject.CreateInstance<LevelDefinition>();

@@ -22,7 +22,7 @@ from real notes instead of memory.
 
 | # | Feature | Status | Log |
 |---|---|---|---|
-| — | Game director (spawning, waves, credits) | Built, not playtested | [Case study](../CaseStudies/GameDirector/decision-log.md) (older format, kept as it is) |
+| — | Game director (spawning, waves, credits, difficulty modes) | Built (v5), not playtested | [Case study](../CaseStudies/GameDirector/decision-log.md) (older format, kept as it is) |
 | 01 | Front-end UI: curved menu and in-game HUD | New main menu (tunnel dial) built, not played by hand yet; the HUD is in 02 and 17 | [log](01-front-end-ui/log.md) |
 | 02 | Scoring and the in-game HUD | Built, works in play (owner, 2026-12-01) | [log](02-scoring-hud/log.md) |
 | 03 | Player death, explosion and game over | Built, not played by hand | [log](03-player-death/log.md) |

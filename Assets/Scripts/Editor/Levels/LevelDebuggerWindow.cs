@@ -336,7 +336,8 @@ namespace CylinderShooter.Editor
             _freezeCredits.SetValueWithoutNotify(director.FreezeCredits);
             int waveIndex = run.WaveIndex;
             int stageIndex = run.CurrentWave?.StageIndex ?? -1;
-            var settings = stage?.Settings;
+            // As the mode plays it, not as designed: these are the numbers the director works with.
+            var settings = director.Stage;
             if (settings != null && run.State == RunState.Running)
             {
                 int limit = settings.MaxAlive > 0
@@ -361,10 +362,13 @@ namespace CylinderShooter.Editor
             }
 
             var text = new StringBuilder();
+            text.Append($"Mode: {director.Difficulty?.DisplayName ?? "as designed"}\n");
             text.Append($"Credits {director.Credits:0.0}");
             if (settings != null && settings.CreditCap > 0f) text.Append($" / {settings.CreditCap:0}");
             text.Append($", earning {director.EarnRate:0.0}/s");
             if (director.IsHot) text.Append(" (HOT STREAK bonus)");
+            if (settings != null && !Mathf.Approximately(settings.PressureAtStart, settings.PressureAtEnd))
+                text.Append($", pressure {Mathf.Lerp(settings.PressureAtStart, settings.PressureAtEnd, stage.Progress) * 100f:0}%");
             text.Append($"\nDoing: {Describe(director)}");
             var plan = director.Plan;
             if (plan.IsSet)
@@ -379,7 +383,9 @@ namespace CylinderShooter.Editor
             var lanes = director.Lanes;
             int favourite = lanes.Favourite;
             text.Append($"\nPlayer: favourite lane {LaneName(favourite)} ({lanes.Share(favourite) * 100f:0}% of recent time), ");
-            text.Append($"streak {director.Streak.Score:0.0} recent kills");
+            text.Append(settings is { StreakCounts: false }
+                ? "no streak in this stage"
+                : $"streak {director.Streak.Score:0.0} of {director.StreakGoal:0.0} credits killed lately");
             if (director.LastProblem != null) text.Append($"\nLast problem: {director.LastProblem}");
             _director.text = text.ToString();
         }

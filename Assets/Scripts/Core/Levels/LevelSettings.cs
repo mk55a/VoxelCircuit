@@ -55,6 +55,12 @@ namespace CylinderShooter.Core
         /// <summary>Credits earned per second: how fast the director saves.</summary>
         float CreditsPerSecond { get; }
 
+        /// <summary>Income at the start of the stage: 1 = Credits Per Second as set, 0.5 = half of it.</summary>
+        float PressureAtStart { get; }
+
+        /// <summary>Income at the end of the stage. In between it changes evenly, so a stage can build up or calm down.</summary>
+        float PressureAtEnd { get; }
+
         /// <summary>The most credits the director can hold. 0 = no limit.</summary>
         float CreditCap { get; }
 
@@ -80,6 +86,9 @@ namespace CylinderShooter.Core
 
         /// <summary>Allow groups to come at the player's lane from both sides at once.</summary>
         bool AllowPincer { get; }
+
+        /// <summary>False: kills don't build a streak here and the player's streak ends when the stage starts (a rest).</summary>
+        bool StreakCounts { get; }
     }
 
     /// <summary>
@@ -139,8 +148,11 @@ namespace CylinderShooter.Core
         /// <summary>Seconds over which older groups stop counting for the side balance.</summary>
         float SideMemory { get; }
 
-        /// <summary>Recent kills that count as a hot streak. 0 = streaks are off.</summary>
-        float StreakKills { get; }
+        /// <summary>
+        /// How much of what the running stage sends must be killed for a hot streak: 0.7 = 70%. A share, not a number of
+        /// kills, so a calm stage asks for fewer kills than a peak. 0 = streaks are off.
+        /// </summary>
+        float StreakShare { get; }
 
         /// <summary>Seconds over which kills fade from the streak.</summary>
         float StreakWindow { get; }

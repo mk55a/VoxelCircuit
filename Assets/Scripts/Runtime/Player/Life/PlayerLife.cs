@@ -12,6 +12,7 @@ namespace CylinderShooter.Ship
 
         private PlayerLifeState _state;
         private float _guardRadius;
+        private int _startingLives;
 
         public event Action<int> OnLivesChanged;
         public event Action<PlayerStatus> OnStatusChanged;
@@ -45,7 +46,7 @@ namespace CylinderShooter.Ship
                 enabled = false;
                 return;
             }
-            _state = new PlayerLifeState(_tuning.StartingLives, _tuning.RespawnDelay, _tuning.InvulnerabilityDuration,
+            _state = new PlayerLifeState(_startingLives > 0 ? _startingLives : _tuning.StartingLives, _tuning.RespawnDelay, _tuning.InvulnerabilityDuration,
                 _tuning.EndRunWhenOutOfLives);
             _state.OnLivesChanged += lives => OnLivesChanged?.Invoke(lives);
             _state.OnStatusChanged += HandleStatusChanged;
@@ -55,6 +56,12 @@ namespace CylinderShooter.Ship
         {
             _state.Tick(Time.deltaTime);
         }
+
+        /// <summary>
+        /// Ships at the start of the run, instead of the tuning's (a difficulty mode). Only counts before this component
+        /// wakes up, so GameInstaller sets it. 0 = the tuning's.
+        /// </summary>
+        public void UseStartingLives(int lives) => _startingLives = lives;
 
         public void AddLives(int count) => _state.AddLives(count);
         public void RemoveLives(int count) => _state.RemoveLives(count);
