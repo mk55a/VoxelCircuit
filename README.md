@@ -14,6 +14,14 @@ A side-view arena shooter on a wrap-around cylinder, made in Unity 6 (URP, C#). 
 
 This is an open, in-progress project. I push each feature as I finish it, so the commit history shows how it grows.
 
+## Dev logs
+
+I write about how the game is made on my site: [Voxel Circuit](https://mk55a.github.io/games/voxel-circuit/).
+
+- [Cylinder maths](https://mk55a.github.io/games/devlog/cylinder-maths): how a world with no edges works.
+- [Shader of the bomb](https://mk55a.github.io/games/devlog/shader-of-the-bomb): how the shockwave is drawn.
+- [The game director](https://mk55a.github.io/games/devlog/game-director): how the game decides what to send at you.
+
 ## Why I'm making this
 
 I was playing Resogun in two-player recently. It was a lot of fun, and always a challenge to beat. There's a skill you build up over repeated plays, and the difficulty shifts as you go: you can't predict how the enemies will move, but you can sense the intensity building, through the music and everything else happening on screen.
