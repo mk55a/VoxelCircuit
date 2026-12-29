@@ -11,6 +11,9 @@ namespace CylinderShooter.Formations
         [SerializeField, Min(1)] private int _rows = 5;
         [SerializeField, Min(0.01f)] private float _horizontalSpacing = 1.8f;
         [SerializeField, Min(0.01f)] private float _verticalSpacing = 1.8f;
+        [Tooltip("Grid only: metres each row is shifted from the row below it, so the block looks like a staircase. Above 0: " +
+                 "the bottom row leads. Below 0: the top row leads. 0 = a plain block.")]
+        [SerializeField] private float _rowShift;
         [SerializeField] private float _centerHeight;
         [SerializeField, Min(0f)] private float _speed = 7f;
         [SerializeField, Min(0f)] private float _detectionRange = 18f;
@@ -24,6 +27,7 @@ namespace CylinderShooter.Formations
         public int Rows => _rows;
         public float HorizontalSpacing => _horizontalSpacing;
         public float VerticalSpacing => _verticalSpacing;
+        public float RowShift => _shape == FormationShape.Grid ? _rowShift : 0f;
         public float CenterHeight => _centerHeight;
         public float Speed => _speed;
         public float DetectionRange => _detectionRange;
@@ -57,7 +61,7 @@ namespace CylinderShooter.Formations
                 !IsFinite(_centerHeight) || !IsFinite(_speed) || _speed < 0f ||
                 !IsFinite(_detectionRange) || _detectionRange < 0f ||
                 !IsFinite(_waveAmplitude) || _waveAmplitude < 0f ||
-                !IsFinite(_waveFrequency) || _waveFrequency < 0f || !IsFinite(_wavePhaseDegrees))
+                !IsFinite(_rowShift) || !IsFinite(_waveFrequency) || _waveFrequency < 0f || !IsFinite(_wavePhaseDegrees))
             {
                 reason = "Formation settings must be finite, with positive spacing and non-negative speed, range and wave settings.";
                 return false;

@@ -389,7 +389,7 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   leftovers, `SpaceFighter.fbx`, stray materials, the old arena textures and `ArenaSectionBuilder`). After it:
   EditMode 153/155 (the two failures are listed in section 8), PlayMode 21/21.
 - Next: the **survival director** (backlog 3), built and tested in the new `GameDirector` scene. The owner chose it
-  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 5: Level → Waves → Stages, a credit director, difficulty modes).
+  before formation spawn-in and the enemy pool. Design: `Docs/Design/GameDirector.md` (version 6: Level → Waves → Stages, a credit director, situations, difficulty modes).
   **Built (2026-11-25):** steps 1 and 2. `Core/Levels/` (`LevelRunner`, `IWaveRunner`, `StagedWaveRunner`, `StageRunner`, end
   rules, `IRunEvents`), `Runtime/Levels/` (`LevelManager`, `LevelDefinition`, `WaveDefinition`, `StandardWaveDefinition`,
   `StageDefinition`), `Runtime/Debug/` (`IRunDebug`), `Editor/Levels/` (Level Debugger window, tuning snapshot, setup menus),
@@ -415,7 +415,14 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   the real director with stand-ins, `TensionRecorder` measures simulated and real runs alike (tension = cost of the enemies alive), `TensionCurve` averages them
   stage by stage. `Editor/Levels/Plan/`: the window, `TensionChart`, `RunRecorder` (records every run in the editor). Guessed enemy lifetimes:
   `Tuning/Director/LevelPlan`. Keep the director free of Unity calls, or this stops working. EditMode 453/454. Not used by hand.
-  `GameDirector` has 5 hand-placed enemies (2 Chasers, 3 Drifters) that keep WarmUp from ending; the owner decides. Next: a seed box. Situations: not agreed yet.
+  `GameDirector` has 5 hand-placed enemies (2 Chasers, 3 Drifters) that keep WarmUp from ending; the owner decides. Next: a seed box.
+  **Built (2026-12-29): situations, design v6** (decisions 39 to 43; owner's idea). A stage with a *Situations* list sends whole attacks (`SituationDefinition`: sides, `EnemyJobs`, smallest and
+  full credits, own formations), the next one as the last one is nearly cleared; without a list it plays as before. `Core/Levels/Situations/`: `SituationPlanner` (pick, strength, fill),
+  `SituationRunner` (when). Shared numbers: `Tuning/Director/Situations/SituationRules`. Every new enemy needs its **Jobs** on its `EnemyDefinition`. Test level: `Level_Situations` (menu *Create Or
+  Reset Situation Test Level*); *Play a situation now* in the Level Debugger. EditMode 521/522, PlayMode 96/96. Played once by the owner, then changed (41): saved credits hurry the next one. Seven waves, about 7 minutes (43): opening, then intense x2, x2, x3 with a release after each. Rejected (owner): a limit on overlapping situations, "one lane
+  always open", "neither side empty". Next: fewer stage settings, then situations in the Level Plan window.
+  **Known weaknesses, decided by the owner (44); don't raise them again as problems:** Chaser attacks feel alike (new enemy types will fix it); the director has no memory of the story
+  (consider it for the **next version of the director**); too hard for slower players (this is a test level; the **real levels** bring the player in gradually, by level design).
 - **Front-end UI** (dev log 01, 2026-11-30): the curved main menu is built with UI Toolkit (Home: Play, Controls; Play: Level 1
   = `GameDirector`, Levels 2 and 3 locked). EditMode 222/224 (the two known failures), PlayMode 39/39. Not played by
   hand yet. Not built: the in-game HUD (score, combo, lives "x3"; scoring is undesigned), a way back to the menu from

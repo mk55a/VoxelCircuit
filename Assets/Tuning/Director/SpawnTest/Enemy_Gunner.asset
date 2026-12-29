@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Enemies.EnemyDefinition
   _displayName: Gunner
   _prefab: {fileID: 5964383944208515616, guid: ec95a678e486c7648bbfc134c160c2b8, type: 3}
-  _maxAlive: 3
-  _prewarm: 3
+  _maxAlive: 8
+  _prewarm: 8
   _killScore: 150
   _spawnInMesh: {fileID: 4300000, guid: 6c8a9e9c6a26bb4469186fe847512937, type: 2}
+  _jobs: 4
   _formations:
   - _formation: {fileID: 11400000, guid: 6bb3cfee2b1082c4a8e8079b834c15e8, type: 2}
     _minCount: 1

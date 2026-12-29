@@ -401,6 +401,79 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
 - **Result:** checked in the real editor with a script: change, redraw, play, compare. Whether it makes designing easier: open.
 - **Recording:** `media/38-level-plan-window.png` (Peak changed from even to 0.3 to 1.7; the white line is a test run nobody steered). Still to record: a run really played on top of the plan.
 
+### 39. Situations first, enemies second
+2026-12-29 · **Accepted, built, not played by hand** · Owner (the idea, the eight situations, the staircase), Claude (the plan and how)
+- **Problem (owner):** "the pressure really isn't being consistent", enemies sometimes far away, "everything is too configurable", and it is hard to ideate a level.
+- **Options:** fixed recipes per situation (Claude, dropped); a line of tension the director must hold (Claude, tried in a copy, not used);
+  pick a situation, then its strength from the credits, then the enemies and formations (owner).
+- **Decision:** the owner's. A stage lists situations. The director picks one (rarely the last one again), makes it as strong as the pressure asks and
+  the credits allow, and fills it with the stage's enemies. The same situation looks different each time. It never saves up for a big one: a smaller one comes now.
+- **The eight:** pressure left, right, both equal, both more left, both more right, Chasers, block space, bullet hell.
+- **Rejected by the owner:** "at most two situations at once", "neither side may stay empty", "one lane always open", "Breath starts on time".
+- **How it works (technical):**
+  - A situation asks for a **job** (chase, block, shoot), not for an enemy. Each enemy has its jobs, so a new shooter joins the bullet hell by itself.
+  - The **staircase is a formation**, a grid with every row shifted by 1.4 m (what a row flies in 0.2 s), not five groups sent 0.2 s apart: each group is
+    placed from where the ship is at that moment, so five groups would lose their shape as soon as the player moves. It still forms row by row.
+  - Both sides are sent in turns, so an attack from both sides really comes from both at once.
+  - A stage without situations plays exactly as before: `Level_SpawnTest` stays for comparing.
+- **Went wrong and fixed:** bullet hell first came with one Gunner on screen, because a pack was a row that drifts in slowly; now they are above each other.
+  A column of 19 Chasers was taller than the arena and the whole group was lost; now as many come as fit. A group without a place was dropped; now it gets a second try after the others.
+- **Trade-off:** only the Chaser chases, so a Chaser situation is always Chasers. Gunner and Spitter may now be 8 at once, the Lancer 4 (3, 4 and 2 before); the old stages have their own limits.
+- **Result:** simulated with a stand-in player (40 runs, two player speeds): less than 3 credits of enemies alive 0.3 to 0.5% of WarmUp (old level 8 to 16%) and never in the second
+  stage (old 3%); the same 2% in Peak, which waits for a clear. The levels also have different numbers, so this is not the situations alone. How it feels: open.
+- **Recording:** `media/39-situations.png` (by script: bullet hell twice, both sides more right, Chasers). Still to record: a Peak with a quiet screen in `Level_SpawnTest` (the old way), then
+  the Peak of `Level_Situations`.
+
+### 40. The next situation arrives as the last one is being cleared
+2026-12-29 · **Accepted, built, not played by hand** · Owner (the rule), Claude (how it is measured)
+- **Need (owner):** B is spawned just off-screen while the player clears A and replaces its pressure. A gap in between is boring; once in a while is fine.
+- **Decision:** B comes when 45% of A is left, times the stage's pressure, or after 9 s divided by the pressure, whatever is left.
+- **How it works (technical):** "cleared" is counted in credits killed since A arrived, not in enemies alive. Otherwise one Lancer the player leaves alone would hold up everything.
+- **Trade-off:** a slow player gets the next one after the time limit instead of at once. The credits saved meanwhile make it bigger, so it is not an easing off.
+- **Result:** the owner's first run (2026-12-29): Peak stayed far below the plan and the credits stood at their cap. Changed in 41.
+
+### 41. Saved credits hurry the director; a busy screen lets it save
+2026-12-29 · **Accepted, built, not played again yet** · Owner (played it, showed the graphs), Claude (cause and fix)
+- **How it was:** the next situation waited for 40, however much was saved.
+- **Noticed:** in the owner's run the credits stood at 60 of 60 for most of Peak, tension averaged 29 where the plan said 111, and each Peak ended with about 17 to 25 s of
+  "stopped buying".
+- **Cause:** (1) a player who clears everything has to finish each situation before the next one, while the credits can't grow past the cap and are lost. The stand-in player
+  always leaves enemies alive, so the plan didn't show it. (2) Peak waited for a clear, and the 5 enemies placed by hand in the scene count as well.
+- **Tried first:** the fuller the wallet, the sooner the next one, from the first credit on. Simulated: a situation every second, too small to recognise. Not used.
+- **Decision:** above half a wallet the director waits less, and with a full one not at all. While the screen is busy it saves for the strength it wants; when the screen empties it
+  sends what it can afford now. Peak ends on time (45 s) and flows into Rest. Peak earns 8 credits per second instead of 10, because none are lost any more.
+- **Trade-off:** what is left of Peak is fought in the first seconds of Rest, and a player slower than about 10 credits per second is overrun at the end of Peak.
+- **Result (simulated, 30 runs, the owner's measured enemy lifetimes):** wallet full 25% of Peak before, 0% after; Peak rises from 61 to 94; a situation of about 29 credits every
+  2 s; no quiet end. Played by hand: open.
+- **Recording:** `media/41-before-full-wallet.png` (the owner's run before the change). Still to record: the same graph after it.
+
+### 42. A column that is too tall
+2026-12-29 · **Accepted, built with 39** · Owner (asked not to drop it), Claude (how)
+- **Need:** 19 Chasers above each other are taller than the arena; at most 7 fit. Dropping the group loses its pressure.
+- **Decision:** the column takes the 7 that fit, and the credits of the other 12 buy more groups on the same side: another column, a wave, a line or a grid.
+- **Why not always one wave of 19:** the same credits, not the same pressure. A column closes nearly the whole height at once; a wave of 19 is about 32 m long and flies past in about 5 s.
+- **Result:** a full Chaser attack with a full column reaches 95% of its strength, without one 92% (400 tries).
+
+### 43. Six more waves: intense and release
+2026-12-29 · **Accepted, built, not played** · Owner (the pattern), Claude (what is in each stage, the numbers)
+- **Need (owner):** after the opening, which ends intense and release: intense x2, release, intense x2, release, intense x3, release.
+- **Decision:** in `Level_Situations` (the old `Level_SpawnTest` has no situations and stays for comparing). "x2" is two intense stages in a row, 35 s each. Every intense stage asks for something else:
+  Sides, Walls | Bullets, Hunt | Crossfire, Crush, Finale. The whole level lasts about 7 minutes. All releases share one 18 s stage, `SIT_Release`.
+- **Why not Peak seven times:** the same mix of everything every time would have no character; the weights of the situations give each stage one.
+- **Changed while tuning:** releases of 12 s were still full of what the intense stages left, so 18 s; the run of three earns a little less than first planned.
+- **Trade-off:** a player who destroys about 10 credits per second is overrun in the Finale, and the release after it never gets quiet for them.
+- **Result (simulated, 20 runs, the owner's enemy lifetimes):** tension at the end of each run of intense stages: 93, 72, 91, 95; releases fall to 3 or 4. Played by the owner the same day: "relatively a more fun play now". One
+  player, one opinion, no measurements of that run yet.
+- **Recording:** the Level Plan window with the whole level, then a real run on top of it.
+
+### 44. Three known weaknesses, and when each is dealt with
+2026-12-29 · **Accepted** · Claude (listed the weaknesses), Owner (what happens with each)
+- **Chaser attacks feel alike**, because only one enemy type chases. Left alone: more enemy types will fix it.
+- **The director has no memory of the story:** situations are picked by chance, so nothing builds up on purpose. To be considered for the next version of the director.
+- **Hard on slower players:** simulated, a player who destroys about 10 credits per second is overrun in the Finale. This is a test level. Getting the player into the game step by
+  step is part of level design, so it is done when the real levels are made. The director still never eases off.
+- **Result:** open.
+
 ---
 
 ## Template

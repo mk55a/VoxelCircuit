@@ -110,6 +110,9 @@ namespace CylinderShooter.Core
             _maxHeight = maxHeight;
         }
 
+        /// <summary>The arena's height, in metres.</summary>
+        public float Height => _maxHeight - _minHeight;
+
         public void Clear() => Array.Clear(_time, 0, LaneCount);
 
         public int LaneOf(float height)

@@ -1,11 +1,15 @@
 # Game Director: design
 
-Status: **version 5, built** (2026-12-29: build-up, a streak per stage, difficulty modes), not yet playtested. Open decisions are in section 12.
-Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1, v4.2, v4.3). The reasons behind each change are
-in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 28 to 37).
+Status: **version 6, built** (2026-12-29: situations), not yet playtested. Open decisions are in section 12.
+Older versions are kept in `Docs/CaseStudies/GameDirector/history/` (v2, v3, v3.1, v4, v4.1, v4.2, v4.3, v5). The reasons behind each change are
+in `Docs/CaseStudies/GameDirector/decision-log.md` (this version: entries 39 to 43).
 
 **The idea in one sentence:** the designer sets *how much pressure* a stage puts on the player and *which enemies* it may
 use; the director decides *what, how many, where and when*, by itself, while the game runs.
+
+What changed in version 6:
+- **Situations** (section 4b): a stage may list situations ("pressure left", "block space", "bullet hell"). The director then sends whole attacks,
+  the next one arriving as the last one is being cleared. A stage without situations works as in version 5.
 
 What changed in version 5:
 - **Build-up:** a stage has a pressure at its start and at its end, so it can rise or calm down (section 4).
@@ -156,6 +160,30 @@ saving, and the cooldown waits. The stage's clock keeps running.
 willing to *save* for one group before settling for something smaller.
 
 ---
+
+## 4b. Situations
+
+A **situation** is a short attack made of several groups, described by what it does to the player. For a stage that lists any:
+
+1. **Pick** one by weight, rarely the last one again. One whose enemies are off or at their limit is skipped.
+2. **Strength:** between its Smallest and Full Credits, by the stage's pressure and some luck, and never more than the credits there are. While
+   the screen is busy it saves for that strength, at most 1.5 s, then picks again; when the screen empties it sends what it can afford.
+3. **Fill** each side with the stage's enemies that have the right **job** (chase, block, shoot): enemy, formation, count, height. Different every time.
+4. **Send** the groups 0.25 s apart, left and right in turns.
+5. **Next one** when 45% is left (times the pressure), or after 9 s (divided by the pressure). With the wallet more than half full it
+   waits less, with a full one not at all.
+
+| Situation | Side | Jobs | Credits |
+|---|---|---|---|
+| Pressure left / right | one | any | 6 to 30 |
+| Pressure both sides | both, equal | any | 10 to 40 |
+| Pressure both, more left / right | both, 70% and 30% | any | 14 to 40 |
+| Chasers | any | chase | 6 to 30 |
+| Block space | any | block (Bombers as blocks, staircases, columns; Lancers) | 10 to 50 |
+| Bullet hell | any | shoot (Gunners and Spitters in packs) | 10 to 40 |
+
+The stage then doesn't use Group Size, Patience, Cooldown, Sides and Allow Pincer. The shared numbers are on `SituationRules`. Code: `Core/Levels/Situations`
+(`SituationPlanner` picks and fills, `SituationRunner` decides when), run by `SpawnDirector`.
 
 ## 5. Where groups appear
 

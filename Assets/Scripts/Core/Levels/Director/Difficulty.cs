@@ -73,6 +73,7 @@ namespace CylinderShooter.Core
             : Math.Max(1, Mathf.RoundToInt(_stage.MaxAlive * Mathf.Max(0f, _mode.MaxAlive)));
 
         public IReadOnlyList<IStageEnemy> Enemies => _stage.Enemies;
+        public IReadOnlyList<IStageSituation> Situations => _stage.Situations;
         public SpawnSides Sides => _stage.Sides;
         public float LaneFocus => Mathf.Clamp01(_stage.LaneFocus * Mathf.Max(0f, _mode.LaneFocus));
         public bool AllowPincer => _mode.Pincers == PincerRule.AsDesigned
@@ -84,10 +85,11 @@ namespace CylinderShooter.Core
     public static class StagePressure
     {
         /// <summary>Credits per second at this point of the stage (0 = start, 1 = end), without a streak bonus.</summary>
-        public static float Income(IStageSettings stage, float progress)
-        {
-            float pressure = Mathf.Lerp(stage.PressureAtStart, stage.PressureAtEnd, progress);
-            return Mathf.Max(0f, stage.CreditsPerSecond) * Mathf.Max(0f, pressure);
-        }
+        public static float Income(IStageSettings stage, float progress) =>
+            Mathf.Max(0f, stage.CreditsPerSecond) * At(stage, progress);
+
+        /// <summary>How hard the stage pushes at this point: 1 = normal.</summary>
+        public static float At(IStageSettings stage, float progress) =>
+            Mathf.Max(0f, Mathf.Lerp(stage.PressureAtStart, stage.PressureAtEnd, progress));
     }
 }

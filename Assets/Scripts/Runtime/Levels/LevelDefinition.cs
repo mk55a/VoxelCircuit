@@ -24,6 +24,9 @@ namespace CylinderShooter.Levels
         [Tooltip("What one enemy of each type costs in this level. Share a table between levels to keep costs the " +
                  "same, or give a level its own.")]
         [SerializeField] private EnemyCostTable _costs;
+        [Tooltip("How situations follow each other (Assets/Tuning/Director/Situations/SituationRules). Only needed when a " +
+                 "stage lists situations.")]
+        [SerializeField] private SituationRulesProfile _situationRules;
         [Tooltip("0 to 1: right after an enemy or formation is picked, its chance is multiplied by this, so the same " +
                  "one isn't picked again and again. 1 = no effect.")]
         [SerializeField, Range(0f, 1f)] private float _varietyDip = 0.3f;
@@ -58,6 +61,7 @@ namespace CylinderShooter.Levels
         public IReadOnlyList<IWaveSettings> Waves => _waves;
         public int MaxEnemiesAlive => _maxEnemiesAlive;
         public ICostTable Costs => _costs != null ? _costs : null;
+        public ISituationRules SituationRules => _situationRules != null ? _situationRules : null;
         public EnemyCostTable CostTable => _costs;
         public float VarietyDip => _varietyDip;
         public float VarietyRecovery => _varietyRecovery;
@@ -137,6 +141,36 @@ namespace CylinderShooter.Levels
                              "so it can never spawn.");
             }
             if (!anyOn) into.Add($"{name} has no enemy switched on with a weight above 0, so nothing will spawn.");
+            SituationWarnings(asset, stage, name, into);
+        }
+
+        private void SituationWarnings(StageDefinition asset, IStageSettings stage, string name, List<string> into)
+        {
+            var rows = asset.SituationEntries;
+            if (rows.Count == 0) return;
+            if (_situationRules == null)
+                into.Add($"{name} lists situations, but the level has no 'Situation Rules' (Assets/Tuning/Director/" +
+                         "Situations/SituationRules), so it sends single groups instead.");
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var situation = rows[i]?.Definition;
+                if (situation == null)
+                {
+                    into.Add($"{name} has a situation row with no situation (element {i}).");
+                    continue;
+                }
+                if (rows[i].Weight <= 0f) continue;
+                if (stage.CreditCap > 0f && situation.SmallestCredits > stage.CreditCap)
+                    into.Add($"In {name}, '{situation.DisplayName}' needs {situation.SmallestCredits} credits but the Credit " +
+                             $"Cap is {stage.CreditCap}, so it can never come.");
+                bool anyFits = false;
+                foreach (var enemy in asset.EnemyEntries)
+                    anyFits |= enemy?.Definition != null && enemy.Enabled && enemy.Weight > 0f &&
+                               (enemy.Definition.Jobs & situation.Jobs) != 0;
+                if (!anyFits)
+                    into.Add($"In {name}, '{situation.DisplayName}' can never come: no enemy that is on has the job " +
+                             $"{situation.Jobs}.");
+            }
         }
 
         /// <summary>False, with a reason to show the designer, when the level can't be played.</summary>

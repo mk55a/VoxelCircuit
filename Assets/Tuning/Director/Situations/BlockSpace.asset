@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d903ee02e1898944193048e9bd5044a9, type: 3}
+  m_Name: BlockSpace
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Levels.SituationDefinition
+  _displayName: Block space
+  _sides: 0
+  _jobs: 2
+  _smallestCredits: 10
+  _fullCredits: 50
+  _shapes:
+  - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
+    _formation:
+      _formation: {fileID: 11400000, guid: 1d4b6560e6096fb49af75f599fced2d9, type: 2}
+      _minCount: 5
+      _maxCount: 25
+      _weight: 1
+  - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
+    _formation:
+      _formation: {fileID: 11400000, guid: d64e705cb1624d64c8b2f84b30f08127, type: 2}
+      _minCount: 10
+      _maxCount: 25
+      _weight: 1
+  - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
+    _formation:
+      _formation: {fileID: 11400000, guid: 6622c345f76d89d4ba7596c26c2213fb, type: 2}
+      _minCount: 10
+      _maxCount: 25
+      _weight: 1
+  - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
+    _formation:
+      _formation: {fileID: 11400000, guid: 64db22d93d3584045976b6a9be14d8d5, type: 2}
+      _minCount: 4
+      _maxCount: 6
+      _weight: 1

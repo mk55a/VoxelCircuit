@@ -1,4 +1,3 @@
-using System;
 using CylinderShooter.Cam;
 using CylinderShooter.Combat;
 using CylinderShooter.Core;
@@ -111,7 +110,7 @@ namespace CylinderShooter.Editor
                 new EnemyFormationOption(column, 3, 6));
 
             var costs = DirectorSetup.LoadOrCreate<EnemyCostTable>(SpawnTestCostsPath, out _);
-            Edit(costs, so =>
+            DirectorEdit.Edit(costs, so =>
             {
                 var list = so.FindProperty("_costs");
                 list.arraySize = 2;
@@ -135,7 +134,7 @@ namespace CylinderShooter.Editor
                 start: 0f, rate: 0.8f, cap: 8f, groupSize: 0.1f, patience: 8f, cooldown: 3f, maxAlive: 10,
                 SpawnSides.Behind, laneFocus: 0f, pincer: false,
                 Row(chaser, 1f, 0));
-            Edit(rest, so => so.FindProperty("_streakCounts").boolValue = false);
+            DirectorEdit.Edit(rest, so => so.FindProperty("_streakCounts").boolValue = false);
 
             var wave = DirectorSetup.LoadOrCreate<StandardWaveDefinition>(Folder + "/Wave_SpawnTest.asset", out _);
             DirectorSetup.SetList(wave, "_stages", warmUp, mines, peak, rest);
@@ -153,7 +152,7 @@ namespace CylinderShooter.Editor
             params EnemyFormationOption[] formations)
         {
             var enemy = DirectorSetup.LoadOrCreate<EnemyDefinition>($"{Folder}/{name}.asset", out _);
-            Edit(enemy, so =>
+            DirectorEdit.Edit(enemy, so =>
             {
                 so.FindProperty("_prefab").objectReferenceValue = prefab;
                 so.FindProperty("_prewarm").intValue = prewarm;
@@ -161,13 +160,7 @@ namespace CylinderShooter.Editor
                 var list = so.FindProperty("_formations");
                 list.arraySize = formations.Length;
                 for (int i = 0; i < formations.Length; i++)
-                {
-                    var element = list.GetArrayElementAtIndex(i);
-                    element.FindPropertyRelative("_formation").objectReferenceValue = formations[i].Formation;
-                    element.FindPropertyRelative("_minCount").intValue = formations[i].MinCount;
-                    element.FindPropertyRelative("_maxCount").intValue = formations[i].MaxCount;
-                    element.FindPropertyRelative("_weight").floatValue = formations[i].Weight;
-                }
+                    DirectorEdit.Write(list.GetArrayElementAtIndex(i), formations[i]);
                 so.FindProperty("_entries").arraySize = 0;
             });
             return enemy;
@@ -181,7 +174,7 @@ namespace CylinderShooter.Editor
             SpawnSides sides, float laneFocus, bool pincer, params StageEnemyEntry[] enemies)
         {
             var stage = DirectorSetup.LoadOrCreate<StageDefinition>($"{Folder}/{name}.asset", out _);
-            Edit(stage, so =>
+            DirectorEdit.Edit(stage, so =>
             {
                 so.FindProperty("_endMode").enumValueIndex = (int)endMode;
                 so.FindProperty("_duration").floatValue = duration;
@@ -199,16 +192,7 @@ namespace CylinderShooter.Editor
                 so.FindProperty("_sides").enumValueIndex = (int)sides;
                 so.FindProperty("_laneFocus").floatValue = laneFocus;
                 so.FindProperty("_allowPincer").boolValue = pincer;
-                var list = so.FindProperty("_enemies");
-                list.arraySize = enemies.Length;
-                for (int i = 0; i < enemies.Length; i++)
-                {
-                    var element = list.GetArrayElementAtIndex(i);
-                    element.FindPropertyRelative("_enemy").objectReferenceValue = enemies[i].Definition;
-                    element.FindPropertyRelative("_enabled").boolValue = enemies[i].Enabled;
-                    element.FindPropertyRelative("_weight").floatValue = enemies[i].Weight;
-                    element.FindPropertyRelative("_maxAlive").intValue = enemies[i].MaxAlive;
-                }
+                DirectorEdit.Write(so.FindProperty("_enemies"), enemies);
             });
             return stage;
         }
@@ -217,14 +201,6 @@ namespace CylinderShooter.Editor
         {
             element.FindPropertyRelative("_enemy").objectReferenceValue = enemy;
             element.FindPropertyRelative("_cost").floatValue = cost;
-        }
-
-        private static void Edit(Object target, Action<SerializedObject> change)
-        {
-            var so = new SerializedObject(target);
-            change(so);
-            so.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.SetDirty(target);
         }
     }
 }

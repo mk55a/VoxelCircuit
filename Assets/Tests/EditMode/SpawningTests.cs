@@ -21,6 +21,8 @@ namespace CylinderShooter.Tests
             public string DisplayName => "Formation";
             public int MinCount { get; }
             public int MaxCount { get; }
+            public int CountStep { get; set; } = 1;
+            public float HeightFor(int count) => 0f;
             public float Weight { get; set; }
         }
 
@@ -35,6 +37,7 @@ namespace CylinderShooter.Tests
 
             public string DisplayName { get; }
             public int MaxAlive { get; }
+            public EnemyJobs Jobs { get; set; } = EnemyJobs.Chase;
             public IReadOnlyList<IFormationOption> Formations { get; }
             public IReadOnlyList<IEntryOption> Entries => Array.Empty<IEntryOption>();
         }
@@ -72,6 +75,7 @@ namespace CylinderShooter.Tests
             public int MaxAlive { get; set; }
             public List<IStageEnemy> Rows { get; } = new List<IStageEnemy>();
             public IReadOnlyList<IStageEnemy> Enemies => Rows;
+            public IReadOnlyList<IStageSituation> Situations => null;
             public SpawnSides Sides { get; set; } = SpawnSides.Either;
             public float LaneFocus { get; set; }
             public bool AllowPincer { get; set; }
@@ -94,6 +98,7 @@ namespace CylinderShooter.Tests
             public int MaxEnemiesAlive { get; set; } = 150;
             public Costs Table { get; } = new Costs();
             public ICostTable Costs => Table;
+            public ISituationRules SituationRules => null;
             public float VarietyDip { get; set; } = 1f;
             public float VarietyRecovery { get; set; } = 8f;
             public float GroupSizeSpread { get; set; }

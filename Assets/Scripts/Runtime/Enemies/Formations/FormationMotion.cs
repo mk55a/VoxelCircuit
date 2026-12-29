@@ -11,6 +11,7 @@ namespace CylinderShooter.Formations
         private readonly int _rows;
         private readonly float _horizontalSpacing;
         private readonly float _verticalSpacing;
+        private readonly float _rowShift;
         private readonly float _radius;
         private readonly float _speed;
         private readonly float _detectionRange;
@@ -38,6 +39,7 @@ namespace CylinderShooter.Formations
             _rows = definition.RowsFor(_count);
             _horizontalSpacing = definition.HorizontalSpacing;
             _verticalSpacing = definition.VerticalSpacing;
+            _rowShift = definition.RowShift;
             _speed = definition.Speed;
             _detectionRange = definition.DetectionRange;
             _amplitude = definition.WaveAmplitude;
@@ -59,7 +61,8 @@ namespace CylinderShooter.Formations
 
         /// <summary>Metres from the centre to the outermost member's centre, along the ring.</summary>
         public float HalfWidth => _shape == FormationShape.VerticalLine ? 0f
-            : ((_shape == FormationShape.Grid ? System.Math.Min(_columns, _count) : _count) - 1) * 0.5f * _horizontalSpacing;
+            : ((_shape == FormationShape.Grid ? System.Math.Min(_columns, _count) : _count) - 1) * 0.5f * _horizontalSpacing
+              + Mathf.Abs(_rowShift) * (_rows - 1) * 0.5f;
 
         /// <summary>Metres from the centre to the outermost member's centre, up or down, with the wave's swing.</summary>
         public float HalfHeight => _shape == FormationShape.VerticalLine ? (_count - 1) * 0.5f * _verticalSpacing
@@ -88,7 +91,9 @@ namespace CylinderShooter.Formations
             else
             {
                 x = (slot % _columns - (_columns - 1) * 0.5f) * _horizontalSpacing;
-                y = (slot / _columns - (_rows - 1) * 0.5f) * _verticalSpacing;
+                float row = slot / _columns - (_rows - 1) * 0.5f;
+                y = row * _verticalSpacing;
+                x -= _direction * _rowShift * row;
             }
 
             if (_shape == FormationShape.WaveQueue)

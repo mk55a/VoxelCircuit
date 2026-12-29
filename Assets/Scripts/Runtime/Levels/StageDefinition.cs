@@ -60,6 +60,12 @@ namespace CylinderShooter.Levels
                  "Alive = its limit in this stage (0 = its own limit only). Missing or off = can't spawn.")]
         [SerializeField] private List<StageEnemyEntry> _enemies = new List<StageEnemyEntry>();
 
+        [Header("Situations")]
+        [Tooltip("The situations this stage may use (Assets/Tuning/Director/Situations). With any here, the director sends " +
+                 "whole situations, the next one as the last one is nearly cleared, and Group Size, Patience, Cooldown, Sides " +
+                 "and Allow Pincer aren't used. Empty = single groups, with those settings.")]
+        [SerializeField] private List<StageSituationEntry> _situations = new List<StageSituationEntry>();
+
         [Header("Where")]
         [Tooltip("Which side of the player groups come from, relative to where the ship is heading.")]
         [SerializeField] private SpawnSides _sides = SpawnSides.Either;
@@ -90,10 +96,26 @@ namespace CylinderShooter.Levels
         public int MaxAlive => _maxAlive;
         public IReadOnlyList<IStageEnemy> Enemies => _enemies;
         public IReadOnlyList<StageEnemyEntry> EnemyEntries => _enemies;
+        public IReadOnlyList<IStageSituation> Situations => _situations;
+        public IReadOnlyList<StageSituationEntry> SituationEntries => _situations;
         public SpawnSides Sides => _sides;
         public float LaneFocus => _laneFocus;
         public bool AllowPincer => _allowPincer;
         public bool StreakCounts => _streakCounts;
+    }
+
+    /// <summary>One row of a stage's situation list.</summary>
+    [Serializable]
+    public sealed class StageSituationEntry : IStageSituation
+    {
+        [SerializeField] private SituationDefinition _situation;
+        [Tooltip("Chance of being picked, compared with the other rows. 0 = never.")]
+        [SerializeField, Min(0f)] private float _weight = 1f;
+
+        // Unity's "missing" reference isn't C# null, so turn it into one for code that only knows the interface.
+        public ISituation Situation => _situation != null ? _situation : null;
+        public SituationDefinition Definition => _situation;
+        public float Weight => _weight;
     }
 
     /// <summary>One row of a stage's enemy list.</summary>

@@ -28,7 +28,7 @@ namespace CylinderShooter.Tests
                 CollectionAssert.AreEqual(new[]
                 {
                     "Jump to", "Director timeline", "Enemy spawning", "Stage and wave", "Run and time",
-                    "Spawn a group now", "Log"
+                    "Play a situation now", "Spawn a group now", "Log"
                 }, titles, "Sections, top to bottom: Jump to sits at the top, beside the run's status.");
                 bool restartWave = false;
                 root.Query<Button>().ForEach(b => restartWave |= b.text == "Restart wave");

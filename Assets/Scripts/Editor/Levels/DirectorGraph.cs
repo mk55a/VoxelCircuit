@@ -110,6 +110,7 @@ namespace CylinderShooter.Editor
             Key(states, StateColor(DirectorState.TooExpensive), "stuck (too expensive / nothing on)");
             Key(states, StateColor(DirectorState.StoppedBuying), "stopped buying");
             Key(states, StateColor(DirectorState.PlayerGone), "no player");
+            Key(states, StateColor(DirectorState.Watching), "situation being fought");
 
             _enemyLegend = new VisualElement();
             _enemyLegend.AddToClassList("graph-legend");
@@ -188,6 +189,7 @@ namespace CylinderShooter.Editor
                 case DirectorState.TooExpensive:
                 case DirectorState.NothingEnabled: return new Color(0.6f, 0.1f, 0.1f, 1f);
                 case DirectorState.PlayerGone: return new Color(0.2f, 0.8f, 0.75f, 0.8f);
+                case DirectorState.Watching: return new Color(0.3f, 0.75f, 0.35f, 0.7f);
                 case DirectorState.StoppedBuying: return new Color(0.5f, 0.5f, 0.5f, 0.8f);
                 default: return new Color(0f, 0f, 0f, 0f);
             }

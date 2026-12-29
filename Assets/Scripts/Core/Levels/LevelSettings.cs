@@ -79,6 +79,12 @@ namespace CylinderShooter.Core
         /// <summary>The enemies this stage may use. An enemy missing here, or switched off, can't spawn.</summary>
         IReadOnlyList<IStageEnemy> Enemies { get; }
 
+        /// <summary>
+        /// The situations this stage may use. With any here, the director sends situations one after another and Sides,
+        /// Group Size, Patience, Cooldown and Allow Pincer aren't used. Empty = single groups.
+        /// </summary>
+        IReadOnlyList<IStageSituation> Situations { get; }
+
         SpawnSides Sides { get; }
 
         /// <summary>0 to 1: chance that a group is sent into the height lane the player uses most.</summary>
@@ -126,6 +132,9 @@ namespace CylinderShooter.Core
 
         /// <summary>What one enemy of each type costs in this level.</summary>
         ICostTable Costs { get; }
+
+        /// <summary>How situations follow each other. Null = no situations in this level.</summary>
+        ISituationRules SituationRules { get; }
 
         /// <summary>0 to 1: an enemy's or formation's chance is multiplied by this right after it is picked.</summary>
         float VarietyDip { get; }

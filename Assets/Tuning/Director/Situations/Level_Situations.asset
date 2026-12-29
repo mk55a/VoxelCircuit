@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47c225bd9d421604888da2a157c96074, type: 3}
+  m_Name: Level_Situations
+  m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Levels.LevelDefinition
+  _displayName: 
+  _waves:
+  - {fileID: 11400000, guid: f1a7670d7b233ae4285f3b8ac5d6d8ae, type: 2}
+  - {fileID: 11400000, guid: 54f2f937987363f429cc391515a2b4b6, type: 2}
+  - {fileID: 11400000, guid: 3bb4f0034cf17134bbd8061d2750339b, type: 2}
+  - {fileID: 11400000, guid: 6063dfc547e57e048b182a029b84a888, type: 2}
+  - {fileID: 11400000, guid: 3bb4f0034cf17134bbd8061d2750339b, type: 2}
+  - {fileID: 11400000, guid: c1c006624a07f7e4f961522e6baaaba2, type: 2}
+  - {fileID: 11400000, guid: 3bb4f0034cf17134bbd8061d2750339b, type: 2}
+  _maxEnemiesAlive: 150
+  _costs: {fileID: 11400000, guid: 04ef460dd958b754dab1a9590e28187f, type: 2}
+  _situationRules: {fileID: 11400000, guid: 389460d08434bec4c897e677ebed5fa2, type: 2}
+  _varietyDip: 0.3
+  _varietyRecovery: 8
+  _groupSizeSpread: 0.2
+  _sideBalance: 0.85
+  _sideMemory: 12
+  _laneMemory: 8
+  _pincerWindow: 6
+  _streakShare: 0.7
+  _streakWindow: 8
+  _streakBonus: 1.5

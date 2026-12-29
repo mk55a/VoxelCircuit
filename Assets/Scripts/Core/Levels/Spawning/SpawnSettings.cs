@@ -14,6 +14,9 @@ namespace CylinderShooter.Core
         /// <summary>Most of this type alive at once. 0 = no limit of its own.</summary>
         int MaxAlive { get; }
 
+        /// <summary>What it does to the player, so a situation can ask for it.</summary>
+        EnemyJobs Jobs { get; }
+
         IReadOnlyList<IFormationOption> Formations { get; }
 
         /// <summary>How groups of this enemy may enter. Empty = just off-screen.</summary>
@@ -26,6 +29,13 @@ namespace CylinderShooter.Core
         string DisplayName { get; }
         int MinCount { get; }
         int MaxCount { get; }
+
+        /// <summary>Counts that make a complete shape: a grid's columns, otherwise 1. Situations send whole rows.</summary>
+        int CountStep { get; }
+
+        /// <summary>Metres from the lowest to the highest member with this many in it, including a wave's swing.</summary>
+        float HeightFor(int count);
+
         float Weight { get; }
     }
 

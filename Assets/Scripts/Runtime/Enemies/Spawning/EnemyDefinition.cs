@@ -31,6 +31,9 @@ namespace CylinderShooter.Enemies
         [SerializeField] private Mesh _spawnInMesh;
 
         [Header("Director")]
+        [Tooltip("What it does to the player. Situations ask for a job (for example Block Space), not for an enemy. " +
+                 "Chase: comes after the player. Block: takes away space. Shoot: fills the air with shots.")]
+        [SerializeField] private EnemyJobs _jobs = EnemyJobs.Chase;
         [Tooltip("Formations this enemy may fly in. The director picks one by weight, then a count between Min and Max.")]
         [SerializeField] private List<EnemyFormationOption> _formations = new List<EnemyFormationOption>();
         [Tooltip("How groups of this enemy may enter. The director picks one by weight. Empty = just off-screen.")]
@@ -38,6 +41,7 @@ namespace CylinderShooter.Enemies
 
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public int MaxAlive => _maxAlive;
+        public EnemyJobs Jobs => _jobs;
         public int Prewarm => _prewarm;
         public int KillScore => _killScore;
         public Mesh SpawnInMesh => _spawnInMesh;
@@ -82,6 +86,9 @@ namespace CylinderShooter.Enemies
         public string DisplayName => _formation != null ? _formation.name : "(no formation)";
         public int MinCount => Mathf.Max(1, _minCount);
         public int MaxCount => Mathf.Max(MinCount, _maxCount);
+        public int CountStep => _formation != null && _formation.Shape == FormationShape.Grid ? Mathf.Max(1, _formation.Columns) : 1;
+
+        public float HeightFor(int count) => _formation != null ? _formation.HalfHeightFor(count) * 2f : 0f;
 
         // A missing formation can't be flown, so it is never picked.
         public float Weight => _formation != null ? _weight : 0f;

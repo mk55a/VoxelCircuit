@@ -110,6 +110,14 @@ A good scenario answers: what did I need, what did I try first, why wasn't it en
 - **Evidence to collect:** seconds with an empty screen in Mines before and after, played by the same person.
 - **Result:**
 
+## L. The pressure goes up and down inside a stage
+- **Need:** only a rest is a break; a peak presses all the time and grows, sometimes with a spike.
+- **Then (v5):** single groups bought at a steady income, without looking at what is left on screen.
+- **Why not enough:** saving for a big group, or a fast player, leaves the screen quiet.
+- **Now (v6):** situations; the next one arrives as the last one is being cleared (decisions 39 and 40).
+- **Evidence to collect:** quiet seconds in the Peak of both test levels, played by the same person.
+- **Result:**
+
 ---
 
 ## What to save along the way

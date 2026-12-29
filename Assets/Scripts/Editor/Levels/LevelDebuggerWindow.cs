@@ -42,6 +42,7 @@ namespace CylinderShooter.Editor
         private Label _logLabel;
         private Toggle _pause;
         private PopupField<EnemyDefinition> _enemyPicker;
+        private PopupField<SituationDefinition> _situationPicker;
         private VisualElement _formationHolder;
         private PopupField<EnemyFormationOption> _formationPicker;
         private IntegerField _count;
@@ -80,6 +81,8 @@ namespace CylinderShooter.Editor
             BuildStageAndWave();
             BuildRunAndTime(Section(_playing, "Run and time",
                 "The whole run, the enemies on screen, and the clocks."));
+            BuildSituations(Section(_playing, "Play a situation now",
+                "Free and at full strength, with the enemies the running stage has switched on."));
             BuildSpawn(Section(_playing, "Spawn a group now",
                 "Free, just off-screen, in the player's lane. Doesn't touch the director's credits or plan."));
             _logLabel = AddLabel(Section(_playing, "Log", "Newest first."), "log");
@@ -241,6 +244,34 @@ namespace CylinderShooter.Editor
             _spawnMessage = AddLabel(section, "status");
         }
 
+        private void BuildSituations(VisualElement section)
+        {
+            var situations = new List<SituationDefinition>();
+            foreach (string guid in AssetDatabase.FindAssets("t:SituationDefinition"))
+            {
+                var situation = AssetDatabase.LoadAssetAtPath<SituationDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (situation != null) situations.Add(situation);
+            }
+            if (situations.Count == 0)
+            {
+                AddLabel(section, "status").text =
+                    "No situations yet (Cylinder Shooter > Director > Create Or Reset Situation Test Level).";
+                return;
+            }
+            _situationPicker = new PopupField<SituationDefinition>("Situation", situations, 0, s => s.DisplayName, s => s.DisplayName);
+            section.Add(_situationPicker);
+            Row(section).Add(new Button(PlaySelectedSituation) { text = "Play now" });
+        }
+
+        private void PlaySelectedSituation()
+        {
+            var director = _debug?.Director;
+            if (director == null || _situationPicker?.value == null) return;
+            string problem = director.PlaySituation(_situationPicker.value);
+            if (problem != null) Log($"'{_situationPicker.value.DisplayName}' can't play: {problem}");
+            Refresh();
+        }
+
         private void BuildFormationPicker()
         {
             _formationHolder.Clear();
@@ -379,6 +410,7 @@ namespace CylinderShooter.Editor
             if (settings != null && !Mathf.Approximately(settings.PressureAtStart, settings.PressureAtEnd))
                 text.Append($", pressure {Mathf.Lerp(settings.PressureAtStart, settings.PressureAtEnd, stage.Progress) * 100f:0}%");
             text.Append($"\nDoing: {Describe(director)}");
+            AppendSituation(text, director);
             var plan = director.Plan;
             if (plan.IsSet)
             {
@@ -399,6 +431,24 @@ namespace CylinderShooter.Editor
             _director.text = text.ToString();
         }
 
+        private static void AppendSituation(StringBuilder text, SpawnDirector director)
+        {
+            var running = director.Situations.Current;
+            if (running.Situation != null)
+            {
+                text.Append($"\nSituation: {Describe(running)}, ");
+                text.Append(running.HasNext
+                    ? $"{running.Handled} of {running.Groups.Count} groups sent"
+                    : $"{director.Situations.Cleared * 100f:0}% cleared, {director.Situations.Age:0.0} s old");
+            }
+            if (director.UsesSituations && director.Situations.Planner.TooExpensive != null)
+                text.Append($"\nWaiting for credits for: {director.Situations.Planner.TooExpensive.DisplayName}");
+        }
+
+        private static string Describe(SituationPlan plan) =>
+            $"{plan.Situation.DisplayName} ({plan.Strength * 100f:0}% strong; left {plan.CostFrom(-1):0.#}, " +
+            $"right {plan.CostFrom(1):0.#} credits)";
+
         private static string Describe(SpawnDirector director)
         {
             switch (director.State)
@@ -409,7 +459,8 @@ namespace CylinderShooter.Editor
                 case DirectorState.NothingEnabled: return "nothing to buy: no enemy is on with a weight, formations and a cost";
                 case DirectorState.StageFull: return "waiting for room (a limit is reached)";
                 case DirectorState.TooExpensive: return "nothing affordable: the smallest group costs more than the credit cap";
-                case DirectorState.Saving: return "saving for the plan";
+                case DirectorState.Saving: return director.UsesSituations ? "saving for a situation" : "saving for the plan";
+                case DirectorState.Watching: return "waiting until the situation is nearly cleared";
                 case DirectorState.CoolingDown: return $"cooling down ({director.CooldownLeft:0.0} s)";
                 case DirectorState.NoPlace: return "can afford the plan, looking for a free place";
                 default: return "spawned a group";
@@ -441,7 +492,11 @@ namespace CylinderShooter.Editor
                 old.StageEnded -= LogStageEnded;
                 old.WaveEnded -= LogWaveEnded;
                 old.RunEnded -= LogRunEnded;
-                if (_debug.Director != null) _debug.Director.GroupSpawned -= LogGroupSpawned;
+                if (_debug.Director != null)
+                {
+                    _debug.Director.GroupSpawned -= LogGroupSpawned;
+                    _debug.Director.SituationStarted -= LogSituationStarted;
+                }
             }
             _debug = debug;
             _log.Clear();
@@ -455,7 +510,11 @@ namespace CylinderShooter.Editor
             run.StageEnded += LogStageEnded;
             run.WaveEnded += LogWaveEnded;
             run.RunEnded += LogRunEnded;
-            if (_debug.Director != null) _debug.Director.GroupSpawned += LogGroupSpawned;
+            if (_debug.Director != null)
+            {
+                _debug.Director.GroupSpawned += LogGroupSpawned;
+                _debug.Director.SituationStarted += LogSituationStarted;
+            }
             _graph?.Clear();
             _graphWave = -1;
             _graphStage = -1;
@@ -507,6 +566,8 @@ namespace CylinderShooter.Editor
         private void LogRunStarted() => Log("Run started");
         private void LogWaveStarted(WaveInfo wave) => Log($"Wave '{wave.Name}' started");
         private void LogStageStarted(StageInfo stage) => Log($"  Stage '{stage.Name}' started");
+
+        private void LogSituationStarted(SituationPlan plan) => Log($"  > {Describe(plan)}");
 
         private void LogGroupSpawned(GroupPlan plan)
         {

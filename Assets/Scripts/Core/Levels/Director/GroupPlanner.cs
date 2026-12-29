@@ -36,6 +36,9 @@ namespace CylinderShooter.Core
             Age = 0f;
         }
 
+        public void CopyFrom(GroupPlan other) => Set(other.Enemy, other.Formation, other.Entry, other.Count, other.MinCount,
+            other.CostEach, other.Lane, other.ScreenSide);
+
         /// <summary>Makes the group smaller (never below its minimum) and starts its patience again.</summary>
         public void Shrink(int count)
         {
@@ -157,7 +160,7 @@ namespace CylinderShooter.Core
             float t = Mathf.Clamp01(stage.GroupSize + (random.Value() * 2f - 1f) * spread);
             int count = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(lo, hi, t)), lo, hi);
 
-            var entry = PickEntry(enemy, random);
+            var entry = PickEntry(enemy, random, _weights);
             int lane = random.Value() < Mathf.Clamp01(stage.LaneFocus)
                 ? lanes.Favourite
                 : Mathf.Min(LaneTracker.LaneCount - 1, (int)(random.Value() * LaneTracker.LaneCount));
@@ -169,10 +172,13 @@ namespace CylinderShooter.Core
         }
 
         /// <summary>How many more of this row's enemy may be alive now, under every limit.</summary>
-        public static int Room(IStageEnemy row, IStageSettings stage, IDirectorSettings level, IEnemyCensus census)
+        /// <param name="planned">Enemies of any type already planned but not sent yet.</param>
+        /// <param name="plannedOfType">The same, of this row's enemy.</param>
+        public static int Room(IStageEnemy row, IStageSettings stage, IDirectorSettings level, IEnemyCensus census,
+            int planned = 0, int plannedOfType = 0)
         {
-            int total = census.TotalAlive;
-            int alive = census.AliveOf(row.Enemy);
+            int total = census.TotalAlive + planned;
+            int alive = census.AliveOf(row.Enemy) + plannedOfType;
             int room = level.MaxEnemiesAlive - total;
             if (stage.MaxAlive > 0) room = Mathf.Min(room, stage.MaxAlive - total);
             if (row.MaxAlive > 0) room = Mathf.Min(room, row.MaxAlive - alive);
@@ -180,7 +186,7 @@ namespace CylinderShooter.Core
             return Mathf.Max(0, room);
         }
 
-        private static bool IsUsable(IStageEnemy row, IDirectorSettings level, out float cost)
+        internal static bool IsUsable(IStageEnemy row, IDirectorSettings level, out float cost)
         {
             cost = 0f;
             return row != null && row.Enabled && row.Weight > 0f && row.Enemy != null &&
@@ -200,16 +206,16 @@ namespace CylinderShooter.Core
             return smallest;
         }
 
-        private static int MinOf(IFormationOption option) => Mathf.Max(1, option.MinCount);
-        private static int MaxOf(IFormationOption option) => Mathf.Max(MinOf(option), option.MaxCount);
+        internal static int MinOf(IFormationOption option) => Mathf.Max(1, option.MinCount);
+        internal static int MaxOf(IFormationOption option) => Mathf.Max(MinOf(option), option.MaxCount);
 
-        private IEntryOption PickEntry(IEnemyType enemy, IRandomSource random)
+        internal static IEntryOption PickEntry(IEnemyType enemy, IRandomSource random, List<float> weights)
         {
             var entries = enemy.Entries;
             if (entries == null || entries.Count == 0) return null;
-            _weights.Clear();
-            for (int i = 0; i < entries.Count; i++) _weights.Add(entries[i] != null ? entries[i].Weight : 0f);
-            int index = WeightedPick.Choose(_weights, random.Value());
+            weights.Clear();
+            for (int i = 0; i < entries.Count; i++) weights.Add(entries[i] != null ? entries[i].Weight : 0f);
+            int index = WeightedPick.Choose(weights, random.Value());
             return index < 0 ? null : entries[index];
         }
 

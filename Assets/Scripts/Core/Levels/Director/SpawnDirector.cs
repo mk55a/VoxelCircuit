@@ -25,7 +25,9 @@ namespace CylinderShooter.Core
         /// <summary>Can afford the plan, but the spawner found no free place this frame.</summary>
         NoPlace,
         /// <summary>A group just spawned.</summary>
-        Spawned
+        Spawned,
+        /// <summary>The player is still busy with the running situation; the next one comes when it is nearly cleared.</summary>
+        Watching
     }
 
     /// <summary>
@@ -33,6 +35,8 @@ namespace CylinderShooter.Core
     /// group, saves until it can afford it, waits out the cooldown, and asks the gate and the spawner to bring it in. A
     /// plan that takes longer than the stage's patience is shrunk to what is affordable, or replaced. The designer sets
     /// the pressure (credits) and the enemies; this decides what, how many, where and when.
+    /// A stage that lists situations is played differently: whole situations, one after another, each made as strong as
+    /// the credits allow, the next one arriving as the last one is being cleared.
     /// </summary>
     public sealed class SpawnDirector : IDisposable
     {
@@ -48,6 +52,7 @@ namespace CylinderShooter.Core
         private readonly GroupPlanner _planner = new GroupPlanner();
         private readonly CreditWallet _wallet = new CreditWallet();
         private readonly DifficultyStage _stageInMode = new DifficultyStage();
+        private readonly SituationRunner _situations;
         private float _now;
         private float _cooldownLeft;
 
@@ -65,6 +70,7 @@ namespace CylinderShooter.Core
             _player = player;
             _kills = kills;
             Difficulty = difficulty;
+            _situations = new SituationRunner(_planner);
             _run.StageStarted += HandleStageStarted;
             _run.StageEnded += HandleStageEnded;
             _run.RunEnded += HandleRunEnded;
@@ -74,6 +80,9 @@ namespace CylinderShooter.Core
 
         /// <summary>A group came in: enemy, formation, count, cost.</summary>
         public event Action<GroupPlan> GroupSpawned;
+
+        /// <summary>A situation begins; its groups follow.</summary>
+        public event Action<SituationPlan> SituationStarted;
 
         /// <summary>A plan was given up because it can never spawn, with the reason.</summary>
         public event Action<string> GroupDropped;
@@ -87,6 +96,12 @@ namespace CylinderShooter.Core
         /// <summary>Who is alive, and what each enemy costs here: together, how tense it is.</summary>
         public IEnemyCensus Census => _census;
         public ICostTable Costs => _level.Costs;
+
+        /// <summary>The running situation, how much of it is cleared, and the one waited for.</summary>
+        public SituationRunner Situations => _situations;
+
+        /// <summary>The running stage sends situations, not single groups.</summary>
+        public bool UsesSituations => PlaysSituations(Stage);
 
         /// <summary>The mode being played. Null = the stages exactly as designed.</summary>
         public IDifficultySettings Difficulty { get; }
@@ -140,6 +155,8 @@ namespace CylinderShooter.Core
             // Not even saving: otherwise the new ship would be met by everything that was held back.
             if (_player != null && !_player.IsPresent)
             {
+                // The new ship starts with a new situation, not with the rest of the one that killed the old one.
+                if (_situations.Current.HasNext) DropSituation();
                 State = DirectorState.PlayerGone;
                 return;
             }
@@ -151,6 +168,14 @@ namespace CylinderShooter.Core
             {
                 State = DirectorState.StoppedBuying;
                 Plan.Clear();
+                _situations.Current.Clear();
+                return;
+            }
+
+            // One started by hand is also finished in a stage without situations.
+            if (PlaysSituations(stage) || _situations.Current.HasNext)
+            {
+                RunSituations(stage, StagePressure.At(stage, stageRunner.Progress), deltaTime);
                 return;
             }
 
@@ -176,6 +201,11 @@ namespace CylinderShooter.Core
         {
             var stage = Stage;
             if (stage == null) return false;
+            if (PlaysSituations(stage))
+            {
+                _situations.MakeDue();
+                return true;
+            }
             if (!Plan.IsSet && !MakePlan(stage)) return false;
             return Spawn(stage, true);
         }
@@ -185,7 +215,32 @@ namespace CylinderShooter.Core
         {
             var stage = Stage;
             Plan.Clear();
-            if (stage != null) MakePlan(stage);
+            if (PlaysSituations(stage)) DropSituation();
+            else if (stage != null) MakePlan(stage);
+        }
+
+        /// <summary>
+        /// Debugging: play one situation now, free and at full strength, with the running stage's enemies. Returns null
+        /// on success, otherwise why not.
+        /// </summary>
+        public string PlaySituation(ISituation situation)
+        {
+            var stage = Stage;
+            if (stage == null) return "no stage is running";
+            if (situation == null) return "choose a situation";
+            if (_level.SituationRules == null) return "this level has no Situation Rules";
+            Plan.Clear();
+            var failure = _situations.Planner.TryPlan(_situations.Current, stage, _level, _census, _lanes, _random, _now,
+                0f, 1f, 0f, situation);
+            if (failure == PlanFailure.None)
+            {
+                _situations.Begin(true);
+                _cooldownLeft = 0f;
+                SituationStarted?.Invoke(_situations.Current);
+                return null;
+            }
+            return failure == PlanFailure.NothingEnabled ? "this stage has no enemy switched on for it" :
+                failure == PlanFailure.NoRoom ? "its enemies are at their limit" : "its Full Credits are too low for any group";
         }
 
         /// <summary>Debugging: add credits (never over the cap).</summary>
@@ -221,6 +276,87 @@ namespace CylinderShooter.Core
             _run.RunEnded -= HandleRunEnded;
             if (_player != null) _player.Hit -= HandleHit;
             if (_kills != null) _kills.KilledByPlayer -= HandleKill;
+        }
+
+        private bool PlaysSituations(IStageSettings stage) =>
+            stage?.Situations != null && stage.Situations.Count > 0 && _level.SituationRules != null;
+
+        private void DropSituation()
+        {
+            Plan.Clear();
+            _situations.Reset();
+        }
+
+        private void RunSituations(IStageSettings stage, float pressure, float deltaTime)
+        {
+            var rules = _level.SituationRules;
+            float tension = TensionOf(stage);
+            _situations.Tick(deltaTime, tension);
+            if (_situations.Current.HasNext)
+            {
+                SendNextGroup(stage, rules, deltaTime);
+                return;
+            }
+            float walletFull = stage.CreditCap > 0f ? _wallet.Credits / stage.CreditCap : 0f;
+            if (!_situations.IsDue(rules, pressure, walletFull))
+            {
+                State = DirectorState.Watching;
+                return;
+            }
+            if (!_situations.MayChoose(rules, _wallet.Credits, pressure, tension))
+            {
+                State = DirectorState.Saving;
+                return;
+            }
+            var failure = _situations.Planner.TryPlan(_situations.Current, stage, _level, _census, _lanes, _random, _now,
+                _wallet.Credits, pressure, tension);
+            switch (failure)
+            {
+                case PlanFailure.None:
+                    _situations.Begin(false);
+                    _cooldownLeft = 0f;
+                    SituationStarted?.Invoke(_situations.Current);
+                    SendNextGroup(stage, rules, 0f);
+                    break;
+                case PlanFailure.TooExpensive:
+                    _situations.WaitForCredits();
+                    State = DirectorState.Saving;
+                    break;
+                case PlanFailure.NothingEnabled: State = DirectorState.NothingEnabled; break;
+                default: State = DirectorState.StageFull; break;
+            }
+        }
+
+        private void SendNextGroup(IStageSettings stage, ISituationRules rules, float deltaTime)
+        {
+            if (_cooldownLeft > 0f)
+            {
+                State = DirectorState.CoolingDown;
+                return;
+            }
+            if (!Plan.IsSet) Plan.CopyFrom(_situations.Current.Next);
+            Plan.Age += deltaTime;
+            float cost = Plan.Cost;
+            bool sent = Spawn(stage, _situations.IsFree);
+            if (sent) _cooldownLeft = Mathf.Max(0f, rules.GroupGap);
+            // No place for it for a while: the others go first, and after a second try the situation goes on without it.
+            else if (Plan.IsSet && Plan.Age > rules.GroupPatience)
+            {
+                Plan.Clear();
+                if (_situations.Current.PostponeNext()) return;
+            }
+            if (!Plan.IsSet) _situations.Handled(sent ? cost : 0f);
+        }
+
+        /// <summary>Cost of the stage's enemies that are alive.</summary>
+        private float TensionOf(IStageSettings stage)
+        {
+            float tension = 0f;
+            var rows = stage.Enemies;
+            for (int i = 0; i < rows.Count; i++)
+                if (rows[i]?.Enemy != null && _level.Costs != null && _level.Costs.TryGetCost(rows[i].Enemy, out float cost))
+                    tension += cost * _census.AliveOf(rows[i].Enemy);
+            return tension;
         }
 
         private bool MakePlan(IStageSettings stage)
@@ -313,20 +449,20 @@ namespace CylinderShooter.Core
             _wallet.Reset(stage?.StartingCredits ?? 0f);
             // Otherwise a peak's streak would fill the rest that follows it.
             if (stage is { StreakCounts: false }) Streak.Clear();
-            Plan.Clear();
+            DropSituation();
             _cooldownLeft = 0f;
             LastProblem = null;
         }
 
         private void HandleStageEnded(StageInfo info, EndReason reason)
         {
-            Plan.Clear();
+            DropSituation();
             State = DirectorState.Idle;
         }
 
         private void HandleRunEnded(EndReason reason)
         {
-            Plan.Clear();
+            DropSituation();
             State = DirectorState.Idle;
             _wallet.Reset(0f);
             Streak.Clear();

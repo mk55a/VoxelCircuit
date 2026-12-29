@@ -35,6 +35,7 @@ namespace CylinderShooter.Tests
             public float Cooldown => 0f;
             public int MaxAlive => 0;
             public IReadOnlyList<IStageEnemy> Enemies => Array.Empty<IStageEnemy>();
+            public IReadOnlyList<IStageSituation> Situations => null;
             public SpawnSides Sides => SpawnSides.Either;
             public float LaneFocus => 0f;
             public bool AllowPincer => false;
