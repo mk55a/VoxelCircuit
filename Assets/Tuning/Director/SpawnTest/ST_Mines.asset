@@ -18,7 +18,9 @@ MonoBehaviour:
   _maxDuration: 30
   _startingCredits: 8
   _creditsPerSecond: 3
-  _creditCap: 24
+  _pressureAtStart: 1
+  _pressureAtEnd: 2
+  _creditCap: 60
   _groupSize: 0.5
   _patience: 6
   _cooldown: 2
@@ -27,10 +29,10 @@ MonoBehaviour:
   - _enemy: {fileID: 11400000, guid: b17076f0d8a250446b83ba5f21f16ba5, type: 2}
     _enabled: 1
     _weight: 1
-    _maxAlive: 20
+    _maxAlive: 0
   - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
     _enabled: 1
-    _weight: 3
+    _weight: 2
     _maxAlive: 0
   - _enemy: {fileID: 11400000, guid: 36f886bce876ae24b92a388b678ce8a7, type: 2}
     _enabled: 1
@@ -44,6 +46,8 @@ MonoBehaviour:
     _enabled: 1
     _weight: 1
     _maxAlive: 1
+  _situations: []
   _sides: 0
   _laneFocus: 0.6
   _allowPincer: 0
+  _streakCounts: 1

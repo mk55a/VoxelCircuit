@@ -11903,7 +11903,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a92319c1d65033a4da0d7d839d31fec2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Levels.LevelManager
-  _level: {fileID: 11400000, guid: 72d27d92006269e4a8b5ceb0025a601c, type: 2}
+  _level: {fileID: 11400000, guid: 709e6561cbe486c439ccd25469267b2f, type: 2}
+  _difficulty: {fileID: 11400000, guid: 2e7770dc2ea529548a834ffc0b99e2ec, type: 2}
   _startAutomatically: 1
 --- !u!4 &1044037594
 Transform:
@@ -23152,6 +23153,7 @@ MonoBehaviour:
   _shield: {fileID: 1477778514}
   _boostRam: {fileID: 1392837438}
   _boostGauge: {fileID: 1392837437}
+  _shockwaveStock: {fileID: 0}
 --- !u!4 &1945493274
 Transform:
   m_ObjectHideFlags: 0

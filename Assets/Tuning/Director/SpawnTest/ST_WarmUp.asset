@@ -13,12 +13,14 @@ MonoBehaviour:
   m_Name: ST_WarmUp
   m_EditorClassIdentifier: Game.Runtime::CylinderShooter.Levels.StageDefinition
   _displayName: 
-  _endMode: 1
+  _endMode: 0
   _duration: 25
   _maxDuration: 40
   _startingCredits: 10
-  _creditsPerSecond: 1.5
-  _creditCap: 30
+  _creditsPerSecond: 2
+  _pressureAtStart: 1
+  _pressureAtEnd: 1.5
+  _creditCap: 45
   _groupSize: 0.3
   _patience: 6
   _cooldown: 2
@@ -32,6 +34,8 @@ MonoBehaviour:
     _enabled: 0
     _weight: 1
     _maxAlive: 0
+  _situations: []
   _sides: 0
   _laneFocus: 0.3
   _allowPincer: 0
+  _streakCounts: 1
