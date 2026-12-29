@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 528471b9ce7b00e40808f8a32063e492, type: 3}
+  m_Name: LevelPlan
+  m_EditorClassIdentifier: Game.Editor::CylinderShooter.Editor.LevelPlanProfile
+  _runs: 100
+  _defaultLifetime: 5
+  _lifetimes:
+  - _enemy: {fileID: 11400000, guid: f7a980a3d65b1ad4bab8fa4c6754ec8c, type: 2}
+    _seconds: 10.7
+  - _enemy: {fileID: 11400000, guid: b17076f0d8a250446b83ba5f21f16ba5, type: 2}
+    _seconds: 6.5
+  - _enemy: {fileID: 11400000, guid: 1ef9bc9193987544cb7e3a91454f8b1f, type: 2}
+    _seconds: 15.4
+  - _enemy: {fileID: 11400000, guid: 36f886bce876ae24b92a388b678ce8a7, type: 2}
+    _seconds: 15.8
+  - _enemy: {fileID: 11400000, guid: 822fc65f887256a43b07192729087a44, type: 2}
+    _seconds: 10.5

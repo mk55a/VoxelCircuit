@@ -380,6 +380,27 @@ Entries 1 to 12 were written on 2026-11-25 from the conversation, not at the tim
 - **Result:** simulated average in Peak: 34 / 48 / 62. The real scene started on Hard with 2 ships and 1.3 times the income. Play: open.
 - **Recording:** the version before 35 to 37 is commit `485e173`.
 
+### 38. Built: the Level Plan window
+2026-12-29 · **Accepted, built, not used for a real level yet** · Owner (the window, one curve per mode, Compare: 32, 34), Claude (how)
+- **Built:** *Cylinder Shooter > Director > Level Plan*. One line per mode, redrawn about a second after a stage, wave, cost or mode
+  changes; the line from before the change stays in grey; *Compare this run with the plan* in the Level Debugger draws a real run on top.
+- **The line is called tension:** what the enemies alive cost together. "Pressure" is what a designer sets on a stage.
+- **How it works (technical):** `LevelSimulator` plays the real level with the real director, and stand-ins only for enemies and
+  player. That is possible because the director never asks Unity for anything: it is given the time and only knows interfaces. A second copy of the
+  rules (like the first script in 32) would drift away from the game.
+- **Lined up by stage, not by second:** a stage that waits for a clear is longer in one run than in another; averaged by the clock, one run's
+  Peak would mix with another's Rest. Each stage is stretched to its designed width. Cost: a slow stage looks as wide as a fast one, so the table shows the real seconds.
+- **The same measuring for plan and play:** `TensionRecorder` watches both, so a gap between the lines is never a difference in measuring.
+- **The same dice every time** (fixed seeds): a line that moved, moved because of the design, not because of luck.
+- **Doesn't freeze the editor:** 100 runs of the test level take about 0.09 s; the work is cut into pieces of 8 ms per editor frame. On the main
+  thread, because other threads may not read Unity's assets.
+- **Trade-off:** the plan has to be told how long enemies live, and that is a guess (Chaser 3.5 s, Bomber 5 s, the others 6.5 s). A real run
+  measures it, and *Use the times of my run* takes it over. The stand-in player keeps up with every mode and never loses a ship.
+- **Found with it:** `GameDirector` has 5 enemies placed by hand (2 Chasers, 3 Drifters) that the director doesn't know. A stage that waits
+  for a clear waits for them too, so WarmUp can't end until they are gone. The window says so when it happens. Not changed: the owner decides.
+- **Result:** checked in the real editor with a script: change, redraw, play, compare. Whether it makes designing easier: open.
+- **Recording:** `media/38-level-plan-window.png` (Peak changed from even to 0.3 to 1.7; the white line is a test run nobody steered). Still to record: a run really played on top of the plan.
+
 ---
 
 ## Template

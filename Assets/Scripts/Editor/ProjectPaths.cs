@@ -18,6 +18,7 @@ namespace CylinderShooter.Editor
         public const string GunnerEnemy = SpawnTestFolder + "/Enemy_Gunner.asset";
         public const string SpitterEnemy = SpawnTestFolder + "/Enemy_Spitter.asset";
         public const string LancerEnemy = SpawnTestFolder + "/Enemy_Lancer.asset";
+        public const string LevelPlanProfile = DirectorFolder + "/LevelPlan.asset";
         public const string LevelDebuggerStyle = "Assets/Scripts/Editor/Levels/LevelDebugger.uss";
 
         public const string CylinderConfig = TuningFolder + "/World/CylinderConfig.asset";

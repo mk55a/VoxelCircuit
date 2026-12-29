@@ -27,6 +27,7 @@ namespace CylinderShooter.Editor
         private IRunDebug _debug;
         private VisualElement _playing;
         private VisualElement _changes;
+        private VisualElement _compare;
         private VisualElement _jumpList;
         private DirectorGraph _graph;
         private Label _director;
@@ -63,6 +64,13 @@ namespace CylinderShooter.Editor
 
             _notice = AddLabel(scroll, "notice");
             BuildChanges(scroll);
+            // Outside the play-only part: a run is worth comparing most when it is over.
+            _compare = Row(scroll);
+            _compare.Add(new Button(() => LevelPlanWindow.Compare(RunRecorder.Copy()))
+            {
+                text = "Compare this run with the plan",
+                tooltip = "Draws the run (so far) over its difficulty mode in the Level Plan window."
+            });
             _playing = new VisualElement();
             scroll.Add(_playing);
             BuildOverview();
@@ -273,6 +281,7 @@ namespace CylinderShooter.Editor
 
             SetVisible(_playing, _debug != null);
             SetVisible(_notice, _debug == null);
+            SetVisible(_compare, RunRecorder.HasRun);
             RefreshChanges();
             if (_debug == null)
             {

@@ -411,7 +411,11 @@ Namespaces were **not** changed by the folder reorganisation (for example `ShipC
   and **Easy / Experienced / Hard** (`DifficultyProfile` in `Tuning/Director/Difficulty`, on the Level Manager's *Difficulty*; empty = as designed).
   `DifficultyStage` wraps the stage for the director: read `SpawnDirector.Stage`, not the asset, for what is really played. EditMode 437/438,
   PlayMode 96/96. Not played by hand. **The director never eases off for a struggling player** (owner). `Level_SpawnTest` becomes Level 1 once it feels solid (owner).
-  Next: a separate **Level Plan** window (the curve per mode before playing; *Compare* in the Level Debugger), then a seed box. Situations: not agreed yet.
+  **Built (2026-12-29): the Level Plan window** (decision 38; *Cylinder Shooter > Director > Level Plan*). `Core/Levels/Planning/`: `LevelSimulator` plays
+  the real director with stand-ins, `TensionRecorder` measures simulated and real runs alike (tension = cost of the enemies alive), `TensionCurve` averages them
+  stage by stage. `Editor/Levels/Plan/`: the window, `TensionChart`, `RunRecorder` (records every run in the editor). Guessed enemy lifetimes:
+  `Tuning/Director/LevelPlan`. Keep the director free of Unity calls, or this stops working. EditMode 453/454. Not used by hand.
+  `GameDirector` has 5 hand-placed enemies (2 Chasers, 3 Drifters) that keep WarmUp from ending; the owner decides. Next: a seed box. Situations: not agreed yet.
 - **Front-end UI** (dev log 01, 2026-11-30): the curved main menu is built with UI Toolkit (Home: Play, Controls; Play: Level 1
   = `GameDirector`, Levels 2 and 3 locked). EditMode 222/224 (the two known failures), PlayMode 39/39. Not played by
   hand yet. Not built: the in-game HUD (score, combo, lives "x3"; scoring is undesigned), a way back to the menu from

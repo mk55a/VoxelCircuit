@@ -226,7 +226,9 @@ the smallest group.
 | `EnemyPool` | Runtime | Also the kill feed (enemies destroyed in play, not removed by a skip) |
 | `PlayerWatch` | Runtime | The ship's height and heading, and lives lost, for the director |
 | `LevelManager` | Runtime | Builds the run and the director, ticks both |
+| `LevelSimulator`, `TensionRecorder`, `TensionCurve` | Core | Plays a level without a scene, and measures how tense a run is |
 | Level Debugger, `DirectorGraph` | Editor | Section 9 |
+| `LevelPlanWindow`, `TensionChart`, `RunRecorder` | Editor | Level Plan: the curve per mode before playing, and a real run on top (entry 38) |
 
 Removed: `SquadDefinition`, `SquadScheduler`, `EnemyRoster`, stage Role and Intensity, wave Roster, stage Allowed Enemies
 and Scripted Squads, `StageIntensityGraph`.
@@ -256,7 +258,6 @@ and Scripted Squads, `StageIntensityGraph`.
 | Idea | Needs first |
 |---|---|
 | **Bigger groups when the player copes** (never smaller when struggling: decision 28) | Measurements: how long enemies live after they arrive (killed on entry = too easy), close calls (an enemy within a few metres), hits and deaths. Show them in the debugger, playtest, then decide the rule |
-| Level Plan window (the curve before playing, compared with a real run) | Decided, next (32, 34) |
 | Situations (several enemies bought together) | The owner to agree (30) |
 | The mode in the menu, a best score per mode | The modes played and tuned |
 | Entries from above / below | The formations work |

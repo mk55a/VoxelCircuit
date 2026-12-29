@@ -84,6 +84,10 @@ namespace CylinderShooter.Core
         public LaneTracker Lanes => _lanes;
         public StreakMeter Streak { get; } = new StreakMeter();
 
+        /// <summary>Who is alive, and what each enemy costs here: together, how tense it is.</summary>
+        public IEnemyCensus Census => _census;
+        public ICostTable Costs => _level.Costs;
+
         /// <summary>The mode being played. Null = the stages exactly as designed.</summary>
         public IDifficultySettings Difficulty { get; }
 
